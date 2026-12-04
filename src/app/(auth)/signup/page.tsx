@@ -1,27 +1,60 @@
-// TEST UI
-import Link from "next/link";
-import { checkUsername, signUp } from "@/actions/auth";
-import { ActionForm } from "@/components/dev/ActionForm";
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import { AuthShell } from "@/components/auth/AuthShell";
+import { RegisterForm } from "@/components/auth/RegisterForm";
+import { loadAllowedSignupDomains } from "@/lib/data/dashboard";
+import { IS_SUPABASE_CONFIGURED } from "@/lib/env";
+import { safeNextPath } from "@/lib/security/redirect";
 
-export default function SignupPage() {
+export const metadata: Metadata = {
+  title: "Register",
+};
+
+async function SignupContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
+  const [params, allowedDomains] = await Promise.all([
+    searchParams,
+    loadAllowedSignupDomains(),
+  ]);
+  const nextPath = params.next ? safeNextPath(params.next) : undefined;
+
   return (
-    <main style={{ padding: 24 }}>
-      <h1>Create account</h1>
-      <ActionForm
-        action={signUp}
-        submitLabel="Sign up"
-        fields={[
-          { name: "email", type: "email" },
-          { name: "username", placeholder: "3–20: a-z 0-9 _ ." },
-          { name: "displayName", label: "Display name" },
-          { name: "password", type: "password", placeholder: "8+ chars, a letter and a number" },
-        ]}
+    <AuthShell
+      activeTab="signup"
+      heading="Create Your Account"
+      subheading="Join PsychQuest to track module reading, flashcards, and challenge scores"
+      nextPath={nextPath}
+    >
+      <RegisterForm
+        nextPath={nextPath}
+        allowedDomains={allowedDomains}
+        isSupabaseConfigured={IS_SUPABASE_CONFIGURED}
       />
-      <h2>Check username availability</h2>
-      <ActionForm action={checkUsername} passField="username" submitLabel="Check" fields={[{ name: "username" }]} />
-      <p>
-        <Link href="/login">Already have an account?</Link>
-      </p>
-    </main>
+    </AuthShell>
+  );
+}
+
+export default function SignupPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <AuthShell
+          activeTab="signup"
+          heading="Create Your Account"
+          subheading="Join PsychQuest to track module reading, flashcards, and challenge scores"
+        >
+          <div className="h-96 animate-pulse rounded-2xl bg-[#EEF3E9]" />
+        </AuthShell>
+      }
+    >
+      <SignupContent searchParams={searchParams} />
+    </Suspense>
   );
 }

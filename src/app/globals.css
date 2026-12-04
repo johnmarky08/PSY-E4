@@ -1,26 +1,584 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: Inter, "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-serif: Georgia, "Playfair Display", Cambria, "Times New Roman", ui-serif, serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Provided Botanical Green Palettes */
+  --color-deep-moss: #0F2E12;
+  --color-hunter-green: #245A1F;
+  --color-forest-green: #3F7A2E;
+  --color-leaf-green: #6E9A47;
+  --color-tea-green: #A9C78B;
+
+  --color-moss-950: #0F2E12;
+  --color-moss-900: #245A1F;
+  --color-moss-800: #3F7A2E;
+  --color-moss-700: #4b6043;
+  --color-moss-650: #606F49;
+  --color-moss-600: #6E9A47;
+  --color-moss-550: #658354;
+  --color-moss-500: #728359;
+  --color-moss-450: #75975e;
+  --color-moss-400: #849669;
+  --color-moss-350: #87ab69;
+  --color-moss-300: #95bb72;
+  --color-moss-250: #97A97C;
+  --color-moss-200: #A9C78B;
+  --color-moss-180: #a3c585;
+  --color-moss-160: #A6B98B;
+  --color-moss-140: #b3cf99;
+  --color-moss-120: #B5C99A;
+  --color-moss-100: #c7ddb5;
+  --color-moss-80: #C2D5AA;
+  --color-moss-60: #CFE1B9;
+  --color-moss-50: #ddead1;
+  --color-moss-25: #DCEBCA;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --pq-header-h: 56px;
+  --pq-page-progress: 0;
+  --pq-scrolly-scene-h: 224px;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* Strictly vertical page scrolling (lock horizontal page scroll on mobile & desktop without breaking sticky) */
+html,
+body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  overscroll-behavior-x: none;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@supports (overflow: clip) {
+  html,
+  body {
+    overflow-x: clip;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  scrollbar-width: thin;
+  scrollbar-color: #3F7A2E #e3eed8;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-snap-type: y proximity;
   }
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  background-color: #F3F6F0;
+  color: #0F2E12;
+  overscroll-behavior-y: none;
+}
+
+a,
+button,
+input,
+select,
+textarea,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+/* ==========================================================================
+   Mobile-First Custom Botanical Scrollbar Design (0px+ mobile & md+ desktop)
+   ========================================================================== */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #3F7A2E #e3eed8;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background-color: #e3eed8;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #6E9A47 0%, #3F7A2E 52%, #245A1F 100%);
+  border-radius: 9999px;
+  border: 1px solid #e3eed8;
+}
+
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  background: linear-gradient(180deg, #3F7A2E 0%, #0F2E12 100%);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+@media (min-width: 768px) {
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 7px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border-width: 1.5px;
+  }
+}
+
+/* Designed slim horizontal pill scrollbar for inner mobile chip & snap rails */
+.pq-scroll-x {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #6E9A47 #EEF3E9;
+}
+
+.pq-scroll-x::-webkit-scrollbar {
+  height: 4px;
+}
+
+.pq-scroll-x::-webkit-scrollbar-track {
+  background-color: #EEF3E9;
+  border-radius: 9999px;
+  margin-inline: 6px;
+}
+
+.pq-scroll-x::-webkit-scrollbar-thumb {
+  background: linear-gradient(90deg, #6E9A47 0%, #3F7A2E 100%);
+  border-radius: 9999px;
+  border: none;
+}
+
+.pq-scroll-x::-webkit-scrollbar-thumb:active {
+  background: #245A1F;
+}
+
+/* Designed slim vertical scrollbar for mobile bottom sheets & scrollable panels */
+.pq-scroll-y {
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #3F7A2E #EEF3E9;
+}
+
+.pq-scroll-y::-webkit-scrollbar {
+  width: 5px;
+}
+
+.pq-scroll-y::-webkit-scrollbar-track {
+  background-color: #EEF3E9;
+  border-radius: 9999px;
+  margin-block: 8px;
+}
+
+.pq-scroll-y::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #6E9A47 0%, #245A1F 100%);
+  border-radius: 9999px;
+  border: none;
+}
+
+/* ==========================================================================
+   Mobile Navigation Show & Entrance Animations
+   ========================================================================== */
+@keyframes pqHeaderSlideIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pqBottomNavEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 100%, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pqBottomNavItemEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Top bar entrance on mobile (< md); ends at transform: none so fixed children work cleanly */
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .pq-mobile-header-enter {
+    animation: pqHeaderSlideIn 480ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .pq-mobile-bottom-nav-enter {
+    animation: pqBottomNavEnter 520ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .pq-mobile-nav-item-enter {
+    animation: pqBottomNavItemEnter 480ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation-delay: var(--nav-delay, 0ms);
+  }
+}
+
+/* Fixed bottom mobile primary nav show/tuck choreography */
+.pq-mobile-bottom-nav {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  transition:
+    transform 460ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 340ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 340ms ease;
+  box-shadow: 0 -8px 28px -8px rgba(15, 46, 18, 0.38);
+  will-change: transform, opacity;
+}
+
+.pq-mobile-bottom-nav[data-nav-shown="false"] {
+  transform: translate3d(0, calc(100% + env(safe-area-inset-bottom, 0px) + 8px), 0);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pq-mobile-nav-item {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity 420ms cubic-bezier(0.16, 1, 0.3, 1) var(--nav-delay, 0ms),
+    transform 460ms cubic-bezier(0.16, 1, 0.3, 1) var(--nav-delay, 0ms);
+}
+
+.pq-mobile-bottom-nav[data-nav-shown="false"] .pq-mobile-nav-item {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+}
+
+/* ==========================================================================
+   8-Pattern Scroll Choreography Primitives
+   1. Sticky positioning  — Headers pin, then hand off (.pq-sticky-handoff)
+   2. Scroll snap         — Panels lock into place (.pq-snap-x / .pq-scrolly-step)
+   3. Scroll triggered    — Fades in on enter (.sr-reveal / [data-sr])
+   4. Scroll driven       — Progress follows scroll ([data-sr-progress-bar])
+   5. Zoom on scroll      — Image grows as it passes ([data-sr-zoom])
+   6. Parallax            — Background moves slower ([data-sr-parallax])
+   7. Horizontal scroll   — Vertical -> sideways track ([data-sr-hscroll])
+   8. Scrollytelling      — Steps play, scene stays put ([data-sr-scrolly])
+   ========================================================================== */
+
+/* 1. Sticky positioning: Headers pin beneath AppNav, then hand off per section */
+.pq-sticky-handoff {
+  position: sticky;
+  top: var(--pq-header-h, 56px);
+  z-index: 20;
+}
+
+/* 2. Scroll snap: Horizontal rails & Vertical Scrollytelling step lock-in */
+.pq-snap-x {
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 0.25rem;
+}
+
+.pq-snap-item {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+/* Vertical scroll-snap slot for Section 02 Scrollytelling steps:
+   On mobile (< sm), snaps cleanly right below AppNav + Section 02 sticky header + Pinned Stage.
+   On sm+, snaps aligned with the side-by-side Pinned Stage column. */
+.pq-scrolly-step {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  scroll-margin-top: calc(
+    var(--pq-header-h, 56px) + 2.85rem + var(--pq-scrolly-scene-h, 224px) + 0.75rem
+  );
+}
+
+@media (min-width: 640px) {
+  .pq-scrolly-step {
+    scroll-margin-top: calc(var(--pq-header-h, 64px) + 4.1rem);
+  }
+}
+
+/* Section 02 Scrollytelling Panel: unified hover + active-stage hover state */
+.pq-scrolly-panel {
+  position: relative;
+  overflow: hidden;
+  border-color: #ddead1;
+  background-color: #ffffff;
+  box-shadow: 0 2px 10px rgba(15, 46, 18, 0.06);
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform 460ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 460ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 360ms ease,
+    background-color 360ms ease,
+    opacity 420ms ease;
+}
+
+.pq-scrolly-panel[data-stage-active="false"] {
+  opacity: 0.84;
+}
+
+.pq-scrolly-panel:hover,
+.pq-scrolly-panel[data-stage-active="true"] {
+  opacity: 1;
+  border-color: #3F7A2E;
+  background-image: linear-gradient(
+    135deg,
+    rgba(221, 234, 209, 0.72) 0%,
+    rgba(255, 255, 255, 0.98) 54%,
+    rgba(240, 247, 234, 0.92) 100%
+  );
+  transform: translate3d(0, -4px, 0);
+  box-shadow:
+    0 18px 38px -12px rgba(15, 46, 18, 0.2),
+    0 4px 14px -3px rgba(63, 122, 46, 0.14);
+}
+
+.pq-scrolly-panel .pq-panel-glow {
+  opacity: 0;
+  transform: scale(0.9);
+  transition:
+    opacity 480ms ease,
+    transform 560ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pq-scrolly-panel:hover .pq-panel-glow,
+.pq-scrolly-panel[data-stage-active="true"] .pq-panel-glow {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.pq-scrolly-panel .pq-panel-title {
+  color: #0F2E12;
+  transition: color 320ms ease;
+}
+
+.pq-scrolly-panel:hover .pq-panel-title,
+.pq-scrolly-panel[data-stage-active="true"] .pq-panel-title {
+  color: #1B4D18;
+}
+
+.pq-scrolly-panel .pq-panel-cta {
+  border: 1.5px solid rgba(63, 122, 46, 0.42);
+  background-color: #F4F7F1;
+  color: #245A1F;
+  transition:
+    background-color 340ms ease,
+    border-color 340ms ease,
+    color 340ms ease,
+    box-shadow 340ms ease,
+    transform 340ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pq-scrolly-panel:hover .pq-panel-cta,
+.pq-scrolly-panel[data-stage-active="true"] .pq-panel-cta {
+  border-color: #245A1F;
+  background-color: #245A1F;
+  color: #ffffff;
+  box-shadow: 0 8px 20px -6px rgba(15, 46, 18, 0.34);
+}
+
+.pq-scrolly-panel .pq-panel-cta-arrow {
+  display: inline-block;
+  transform: translate3d(0, 0, 0);
+  transition: transform 340ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pq-scrolly-panel:hover .pq-panel-cta-arrow,
+.pq-scrolly-panel[data-stage-active="true"] .pq-panel-cta-arrow {
+  transform: translate3d(4px, 0, 0);
+}
+
+/* Smooth staggered reveal of text & elements inside Scrollytelling stages & step panels */
+.pq-stage-scene {
+  opacity: 0;
+  transform: translate3d(0, 12px, 0) scale(0.985);
+  pointer-events: none;
+  transition:
+    opacity 460ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.pq-stage-scene[data-scene-active="true"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  pointer-events: auto;
+}
+
+.pq-stage-el {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  transition:
+    opacity 480ms cubic-bezier(0.16, 1, 0.3, 1) var(--stagger, 0ms),
+    transform 540ms cubic-bezier(0.16, 1, 0.3, 1) var(--stagger, 0ms);
+}
+
+.pq-stage-scene[data-scene-active="true"] .pq-stage-el {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.pq-stage-bar-y {
+  transform: scaleY(0);
+  transform-origin: bottom center;
+  transition: transform 680ms cubic-bezier(0.16, 1, 0.3, 1) var(--stagger, 120ms);
+}
+
+.pq-stage-scene[data-scene-active="true"] .pq-stage-bar-y {
+  transform: scaleY(1);
+}
+
+.pq-stage-bar-x {
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 720ms cubic-bezier(0.16, 1, 0.3, 1) var(--stagger, 140ms);
+}
+
+.pq-stage-scene[data-scene-active="true"] .pq-stage-bar-x {
+  transform: scaleX(1);
+}
+
+.pq-step-reveal-el {
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+  transition:
+    opacity 540ms cubic-bezier(0.16, 1, 0.3, 1) var(--step-delay, 0ms),
+    transform 600ms cubic-bezier(0.16, 1, 0.3, 1) var(--step-delay, 0ms);
+}
+
+.pq-scrolly-panel[data-step-revealed="true"] .pq-step-reveal-el {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* 3. Scroll triggered: Fades in on enter */
+.sr-reveal {
+  opacity: 0;
+  transform: translate3d(var(--sr-x, 0), var(--sr-y, 16px), 0);
+  transition-property: opacity, transform;
+  transition-duration: 680ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: var(--sr-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+@media (min-width: 768px) {
+  .sr-reveal {
+    transition-duration: 900ms;
+  }
+}
+
+.sr-reveal.sr-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* 4. Scroll driven: Progress bar follows scroll position (0 -> 1) */
+[data-sr-progress-bar] {
+  transform: scaleX(var(--pq-page-progress, 0));
+  transform-origin: left center;
+  will-change: transform;
+}
+
+/* 5. Zoom on scroll: Image/illustration grows smoothly inside clipped frame as it passes */
+[data-sr-zoom] {
+  transform: scale3d(var(--pq-zoom, 0.94), var(--pq-zoom, 0.94), 1);
+  transition: transform 120ms linear;
+  will-change: transform;
+}
+
+/* 6. Parallax: Background layer moves slower than foreground scroll */
+[data-sr-parallax] {
+  transform: translate3d(0, var(--pq-parallax-y, 0px), 0);
+  will-change: transform;
+}
+
+/* 7. Horizontal scroll: Vertical scroll translates sideways track inside clipped sticky stage */
+[data-sr-hscroll-track] {
+  transform: translate3d(var(--pq-hscroll-x, 0px), 0, 0);
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sr-reveal,
+  .pq-stage-scene,
+  .pq-stage-el,
+  .pq-step-reveal-el,
+  .pq-mobile-bottom-nav,
+  .pq-mobile-nav-item {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .pq-stage-bar-y,
+  .pq-stage-bar-x,
+  [data-sr-zoom],
+  [data-sr-parallax],
+  [data-sr-hscroll-track] {
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+/* ==========================================================================
+   Elevation Shadows
+   ========================================================================== */
+.shadow-sheet {
+  box-shadow: 0 -6px 24px -8px rgba(15, 46, 18, 0.14);
+}
+
+.shadow-card {
+  box-shadow:
+    0 10px 28px -12px rgba(15, 46, 18, 0.12),
+    0 2px 8px -2px rgba(15, 46, 18, 0.06);
+}
+
+@media (min-width: 640px) {
+  .shadow-card {
+    box-shadow:
+      0 18px 45px -18px rgba(15, 46, 18, 0.15),
+      0 4px 14px -4px rgba(15, 46, 18, 0.07);
+  }
+}
+
+.shadow-adjusted {
+  box-shadow: 0 14px 34px -8px rgba(15, 46, 18, 0.26);
+}
+
+.shadow-news {
+  box-shadow: 0 2px 10px rgba(15, 46, 18, 0.06);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.25s ease;
+}
+
+@media (hover: hover) {
+  .shadow-news:hover {
+    box-shadow: 0 12px 26px rgba(15, 46, 18, 0.14);
+  }
 }

@@ -2,7 +2,12 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV !== "production";
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-const supabaseOrigin = supabaseUrl ? new URL(supabaseUrl).origin : "";
+let supabaseOrigin = "";
+try {
+  supabaseOrigin = supabaseUrl ? new URL(supabaseUrl).origin : "";
+} catch {
+  supabaseOrigin = "";
+}
 const supabaseWs = supabaseOrigin.replace(/^http/, "ws");
 
 /**
@@ -17,10 +22,10 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${supabaseOrigin}`,
   "font-src 'self' data:",
-  `connect-src 'self' ${supabaseOrigin} ${supabaseWs}${isDev ? " ws://localhost:*" : ""}`,
+  `connect-src 'self' ${supabaseOrigin} ${supabaseWs}${isDev ? " ws: wss:" : ""}`,
   "worker-src 'self' blob:",
   "frame-src 'none'",
-  "frame-ancestors 'none'",
+  ...(isDev ? [] : ["frame-ancestors 'none'"]),
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -31,7 +36,7 @@ const csp = [
 
 const securityHeaders = [
   { key: "Content-Security-Policy", value: csp },
-  { key: "X-Frame-Options", value: "DENY" },
+  ...(isDev ? [] : [{ key: "X-Frame-Options", value: "DENY" }]),
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
@@ -43,6 +48,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  allowedDevOrigins: ["*.e2b.app"],
   turbopack: {
     rules: {
       "*.css": {
@@ -55,6 +61,7 @@ const nextConfig: NextConfig = {
     serverActions: {
       // whole-module saves send the TipTap JSON (up to 200k characters of text)
       bodySizeLimit: "4mb",
+      ...(isDev ? { allowedOrigins: ["*.e2b.app", "localhost:3000"] } : {}),
     },
   },
   async headers() {

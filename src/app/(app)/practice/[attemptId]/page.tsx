@@ -1,31 +1,44 @@
-// TEST UI — practice / weak-spots play.
 import { Suspense } from "react";
-import { notFound, redirect } from "next/navigation";
-import { requireUserPage } from "@/lib/auth/guards";
-import { getAttemptForPlay } from "@/lib/data/quiz";
-import { QuizPlayer } from "@/components/quiz/QuizPlayer";
-import { uuid } from "@/lib/validation/common";
+import { InDevelopment } from "@/components/layout/InDevelopment";
 
-type Props = { params: Promise<{ attemptId: string }> };
-
-export default function PracticePlayPage(props: Props) {
+async function PracticeAttemptContent({
+  params,
+}: {
+  params: Promise<{ attemptId: string }>;
+}) {
+  const { attemptId } = await params;
   return (
-    <main>
-      <h1>Practice</h1>
-      <Suspense fallback={<p>Loading…</p>}>
-        <Play {...props} />
-      </Suspense>
-    </main>
+    <InDevelopment
+      sectionLabel="Practice Center"
+      pageTitle="Practice Quiz Player"
+      routeBadge={`/practice/${attemptId}`}
+      subRoutes={[
+        { label: "Practice Setup", href: "/practice" },
+        { label: "Flashcards", href: "/practice/flashcards" },
+        { label: "Weak Spots", href: "/practice/weak-spots" },
+        { label: "Quiz Player", href: `/practice/${attemptId}`, active: true },
+        { label: "Quiz Results", href: `/practice/${attemptId}/results` },
+      ]}
+    />
   );
 }
 
-async function Play({ params }: Props) {
-  const ctx = await requireUserPage();
-  const { attemptId } = await params;
-  if (!uuid.safeParse(attemptId).success) notFound();
-  const data = await getAttemptForPlay(ctx, attemptId);
-  if (!data) notFound();
-  if (data.attempt.mode === "challenge") redirect(`/challenge/${attemptId}`);
-  if (data.attempt.status !== "in_progress") redirect(`/practice/${attemptId}/results`);
-  return <QuizPlayer attemptId={attemptId} items={data.items} mode={data.attempt.mode} deadline={null} />;
+export default function PracticeAttemptPage({
+  params,
+}: {
+  params: Promise<{ attemptId: string }>;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <InDevelopment
+          sectionLabel="Practice Center"
+          pageTitle="Practice Quiz Player"
+          routeBadge="/practice/[attemptId]"
+        />
+      }
+    >
+      <PracticeAttemptContent params={params} />
+    </Suspense>
+  );
 }

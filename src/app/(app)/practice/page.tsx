@@ -1,22 +1,18 @@
-// TEST UI — practice setup form, then startAttempt.
-import { Suspense } from "react";
-import { requireUserPage } from "@/lib/auth/guards";
-import { listLibraryModules } from "@/lib/data/modules";
-import { StartAttemptForm } from "@/components/dev/StartAttempt";
+import { InDevelopment } from "@/components/layout/InDevelopment";
 
 export default function PracticePage() {
   return (
-    <main>
-      <h1>Practice Center</h1>
-      <Suspense fallback={<p>Loading…</p>}>
-        <Setup />
-      </Suspense>
-    </main>
+    <InDevelopment
+      sectionLabel="Practice Center"
+      pageTitle="Practice Setup"
+      routeBadge="/practice"
+      subRoutes={[
+        { label: "Practice Setup", href: "/practice", active: true },
+        { label: "Flashcards", href: "/practice/flashcards" },
+        { label: "Weak Spots", href: "/practice/weak-spots" },
+        { label: "Quiz Player", href: "/practice/sample-attempt" },
+        { label: "Quiz Results", href: "/practice/sample-attempt/results" },
+      ]}
+    />
   );
-}
-
-async function Setup() {
-  const ctx = await requireUserPage();
-  const modules = await listLibraryModules(ctx, { sort: "az" });
-  return <StartAttemptForm mode="practice" modules={modules.map((m) => ({ id: m.id, title: m.title }))} />;
 }

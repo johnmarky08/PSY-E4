@@ -1,12 +1,19 @@
-// TEST UI — reached from the email link via /auth/callback (recovery session).
-import { updatePassword } from "@/actions/auth";
-import { ActionForm } from "@/components/dev/ActionForm";
+import type { Metadata } from "next";
+import { AuthShell } from "@/components/auth/AuthShell";
+import { ResetPasswordForm } from "@/components/auth/ResetPasswordForm";
+
+export const metadata: Metadata = {
+  title: "Reset Password",
+};
 
 export default function ResetPasswordPage() {
   return (
-    <main style={{ padding: 24 }}>
-      <h1>Set a new password</h1>
-      <ActionForm action={updatePassword} submitLabel="Update password" fields={[{ name: "password", type: "password" }]} />
-    </main>
+    <AuthShell
+      activeTab="recovery"
+      heading="Set New Password"
+      subheading="Complete your password recovery to sign back in"
+    >
+      <ResetPasswordForm />
+    </AuthShell>
   );
 }

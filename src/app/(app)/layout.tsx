@@ -1,52 +1,40 @@
-// Student app shell. The guard (signed in + active) streams in behind Suspense
-// (required with cacheComponents); RLS remains the real security boundary.
 import { Suspense } from "react";
-import Link from "next/link";
-import { requireUserPage } from "@/lib/auth/guards";
-import { signOut } from "@/actions/auth";
+import { AppNav } from "@/components/layout/AppNav";
+import { Footer } from "@/components/layout/Footer";
+import { PageShell } from "@/components/layout/PageShell";
+import { requireViewer } from "@/lib/data/dashboard";
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+async function AuthedAppChrome({ children }: { children: React.ReactNode }) {
+  const viewer = await requireViewer();
   return (
-    <div style={{ padding: 16 }}>
-      <nav style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
-        <Link href="/">Home</Link>
-        <Link href="/study">Study</Link>
-        <Link href="/practice">Practice</Link>
-        <Link href="/practice/flashcards">Flashcards</Link>
-        <Link href="/practice/weak-spots">Weak spots</Link>
-        <Link href="/challenge">Challenges</Link>
-        <Link href="/challenge/leaderboard">Leaderboard</Link>
-        <Link href="/search">Search</Link>
-        <Link href="/account">Account</Link>
-        <Suspense fallback={null}>
-          <UserMenu />
-        </Suspense>
-      </nav>
-      <Suspense fallback={<p>Loading…</p>}>
-        <Guard>{children}</Guard>
-      </Suspense>
+    <div className="flex min-h-dvh min-w-0 w-full max-w-full flex-col overflow-x-clip">
+      <AppNav
+        profile={viewer.profile}
+        dueFlashcardsCount={viewer.dueFlashcardsCount}
+        isPreviewMode={viewer.isPreviewMode}
+      />
+      <PageShell className="flex-1">{children}</PageShell>
+      <Footer hasMobileBottomNav />
     </div>
   );
 }
 
-async function Guard({ children }: { children: React.ReactNode }) {
-  await requireUserPage();
-  return <>{children}</>;
+function AppChromeSkeleton() {
+  return (
+    <div className="flex min-h-dvh min-w-0 w-full max-w-full flex-col overflow-x-clip bg-[#F3F6F0]">
+      <div className="h-14 border-b border-[#245A1F] bg-[#0F2E12] md:h-16" />
+      <div className="h-32 bg-[#0F2E12]" />
+      <div className="-mt-5 flex-1 rounded-t-[26px] bg-[#FCFDFB] p-4 sm:mx-auto sm:-mt-10 sm:w-full sm:max-w-7xl sm:rounded-3xl sm:p-8">
+        <div className="h-40 animate-pulse rounded-2xl bg-[#ddead1]/70" />
+      </div>
+    </div>
+  );
 }
 
-async function UserMenu() {
-  const { profile } = await requireUserPage();
+export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <span>
-      @{profile.username}
-      {profile.role === "admin" && (
-        <>
-          {" "}· <Link href="/admin">Admin</Link>
-        </>
-      )}{" "}
-      <form action={signOut} style={{ display: "inline" }}>
-        <button type="submit">Sign out</button>
-      </form>
-    </span>
+    <Suspense fallback={<AppChromeSkeleton />}>
+      <AuthedAppChrome>{children}</AuthedAppChrome>
+    </Suspense>
   );
 }

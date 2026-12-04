@@ -1,55 +1,37 @@
-// TEST UI — manual flashcards CRUD + reorder.
 import { Suspense } from "react";
-import { notFound } from "next/navigation";
-import { requireAdminPage } from "@/lib/auth/guards";
-import { listManualFlashcards } from "@/lib/data/admin";
-import { createFlashcard, deleteFlashcard, reorderFlashcards, updateFlashcard } from "@/actions/flashcards";
-import { ActionButton, ActionForm } from "@/components/dev/ActionForm";
-import { uuid } from "@/lib/validation/common";
+import { InDevelopment } from "@/components/layout/InDevelopment";
+import { requireAdminViewer } from "@/lib/data/dashboard";
+import { AdminModuleSubRoutes } from "@/lib/nav-data";
 
-type Props = { params: Promise<{ id: string }> };
-
-export default function AdminFlashcardsPage(props: Props) {
+async function AdminModuleFlashcardsContent({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const [, { id }] = await Promise.all([requireAdminViewer(), params]);
   return (
-    <main>
-      <h1>Manual flashcards</h1>
-      <Suspense fallback={<p>Loading…</p>}>
-        <Cards {...props} />
-      </Suspense>
-    </main>
+    <InDevelopment
+      compact
+      sectionLabel="Module Workspace"
+      pageTitle="Manual Flashcards"
+      routeBadge={`/admin/modules/${id}/flashcards`}
+      subRoutes={AdminModuleSubRoutes(id).map((r) => ({
+        label: r.name,
+        href: r.link,
+        active: r.name === "Flashcards",
+      }))}
+    />
   );
 }
 
-async function Cards({ params }: Props) {
-  const ctx = await requireAdminPage();
-  const { id } = await params;
-  if (!uuid.safeParse(id).success) notFound();
-  const cards = await listManualFlashcards(ctx, id);
+export default function AdminModuleFlashcardsPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
   return (
-    <>
-      <ol>
-        {cards.map((c) => (
-          <li key={c.id}>
-            {c.front} → {c.back} <ActionButton action={deleteFlashcard} arg={c.id} label="Delete" confirmText="Delete this card?" />
-          </li>
-        ))}
-      </ol>
-      {cards.length > 1 && (
-        <ActionButton action={reorderFlashcards} arg={{ moduleId: id, ids: [...cards].reverse().map((c) => c.id) }} label="Reverse order (reorder demo)" />
-      )}
-      <h2>New card</h2>
-      <ActionForm action={createFlashcard} fixed={{ moduleId: id }} submitLabel="Create" fields={[{ name: "front", type: "textarea" }, { name: "back", type: "textarea" }]} />
-      <h2>Edit card</h2>
-      <ActionForm
-        action={updateFlashcard}
-        fixed={{ moduleId: id }}
-        submitLabel="Update"
-        fields={[
-          { name: "id", label: "Card id", defaultValue: cards[0]?.id ?? "" },
-          { name: "front", type: "textarea" },
-          { name: "back", type: "textarea" },
-        ]}
-      />
-    </>
+    <Suspense fallback={<div className="h-64" />}>
+      <AdminModuleFlashcardsContent params={params} />
+    </Suspense>
   );
 }

@@ -1,47 +1,57 @@
-// TEST UI — bare login page wired to the real actions.
 import { Suspense } from "react";
-import Link from "next/link";
-import { signIn } from "@/actions/auth";
-import { ActionForm } from "@/components/dev/ActionForm";
+import type { Metadata } from "next";
+import { AuthShell } from "@/components/auth/AuthShell";
+import { LoginForm } from "@/components/auth/LoginForm";
+import { IS_SUPABASE_CONFIGURED } from "@/lib/env";
+import { safeNextPath } from "@/lib/security/redirect";
 
-const ERRORS: Record<string, string> = {
-  domain: "This email domain is not allowed.",
-  inactive: "Your account has been deactivated.",
-  link: "That link is invalid or has expired.",
+export const metadata: Metadata = {
+  title: "Sign In",
 };
 
-type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+async function LoginContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string; error?: string }>;
+}) {
+  const params = await searchParams;
+  const nextPath = params.next ? safeNextPath(params.next) : undefined;
+  const urlError = typeof params.error === "string" ? params.error : null;
 
-export default function LoginPage(props: Props) {
   return (
-    <main style={{ padding: 24 }}>
-      <h1>Sign in</h1>
-      <Suspense fallback={null}>
-        <LoginForms {...props} />
-      </Suspense>
-      <p>
-        <Link href="/signup">Create an account</Link> · <Link href="/forgot-password">Forgot password?</Link>
-      </p>
-    </main>
+    <AuthShell
+      activeTab="login"
+      heading="Sign In to PsychQuest"
+      subheading="Access your psychology modules, flashcards, and weekly challenges"
+      nextPath={nextPath}
+    >
+      <LoginForm
+        nextPath={nextPath}
+        urlError={urlError}
+        isSupabaseConfigured={IS_SUPABASE_CONFIGURED}
+      />
+    </AuthShell>
   );
 }
 
-async function LoginForms({ searchParams }: Props) {
-  const sp = await searchParams;
-  const next = typeof sp.next === "string" ? sp.next : undefined;
-  const error = typeof sp.error === "string" ? ERRORS[sp.error] : undefined;
+export default function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string; error?: string }>;
+}) {
   return (
-    <>
-      {error && <p role="alert">{error}</p>}
-      <ActionForm
-        action={signIn}
-        fixed={{ next }}
-        submitLabel="Sign in"
-        fields={[
-          { name: "identifier", label: "Username or email" },
-          { name: "password", type: "password" },
-        ]}
-      />
-    </>
+    <Suspense
+      fallback={
+        <AuthShell
+          activeTab="login"
+          heading="Sign In to PsychQuest"
+          subheading="Access your psychology modules, flashcards, and weekly challenges"
+        >
+          <div className="h-72 animate-pulse rounded-2xl bg-[#EEF3E9]" />
+        </AuthShell>
+      }
+    >
+      <LoginContent searchParams={searchParams} />
+    </Suspense>
   );
 }

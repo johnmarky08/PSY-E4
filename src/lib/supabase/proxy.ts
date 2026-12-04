@@ -1,9 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { IS_PRODUCTION, SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/env";
+import { IS_PRODUCTION, IS_SUPABASE_CONFIGURED, SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/env";
 
 /** Paths reachable without a session. Everything else requires sign-in. */
-const PUBLIC_PREFIXES = ["/login", "/signup", "/forgot-password", "/auth/"];
+const PUBLIC_PREFIXES = ["/login", "/signup", "/forgot-password", "/reset-password", "/auth/"];
 /** Guest-only pages: signed-in users are sent home. */
 const GUEST_ONLY = ["/login", "/signup", "/forgot-password"];
 
@@ -19,6 +19,10 @@ function matches(pathname: string, prefixes: string[]) {
  * layouts / Server Actions are the real security boundary.
  */
 export async function updateSession(request: NextRequest) {
+  if (!IS_PRODUCTION && !IS_SUPABASE_CONFIGURED) {
+    return NextResponse.next({ request });
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {

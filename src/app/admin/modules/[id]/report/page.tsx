@@ -1,44 +1,37 @@
-// TEST UI — most-missed terms (needs ≥ 5 answers per term in the last N days).
 import { Suspense } from "react";
-import { notFound } from "next/navigation";
-import { requireAdminPage } from "@/lib/auth/guards";
-import { getMostMissedTerms } from "@/lib/data/admin";
-import { uuid } from "@/lib/validation/common";
+import { InDevelopment } from "@/components/layout/InDevelopment";
+import { requireAdminViewer } from "@/lib/data/dashboard";
+import { AdminModuleSubRoutes } from "@/lib/nav-data";
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
-
-export default function ReportPage(props: Props) {
+async function AdminModuleReportContent({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const [, { id }] = await Promise.all([requireAdminViewer(), params]);
   return (
-    <main>
-      <h1>Most-missed terms</h1>
-      <Suspense fallback={<p>Loading…</p>}>
-        <Report {...props} />
-      </Suspense>
-    </main>
+    <InDevelopment
+      compact
+      sectionLabel="Module Workspace"
+      pageTitle="Most-Missed Terms Report"
+      routeBadge={`/admin/modules/${id}/report`}
+      subRoutes={AdminModuleSubRoutes(id).map((r) => ({
+        label: r.name,
+        href: r.link,
+        active: r.name === "Missed Report",
+      }))}
+    />
   );
 }
 
-async function Report({ params, searchParams }: Props) {
-  const ctx = await requireAdminPage();
-  const { id } = await params;
-  if (!uuid.safeParse(id).success) notFound();
-  const sp = await searchParams;
-  const days = Math.min(Math.max(Number(sp.days) || 90, 1), 3650);
-  const rows = await getMostMissedTerms(ctx, id, days);
+export default function AdminModuleReportPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
   return (
-    <>
-      <p>Last {days} days.</p>
-      <table>
-        <thead><tr><th>Term</th><th>Answers</th><th>Misses</th><th>Miss rate</th></tr></thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.key_term_id}>
-              <td>{r.term}</td><td>{r.answers}</td><td>{r.misses}</td><td>{Math.round(Number(r.miss_rate) * 100)}%</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {rows.length === 0 && <p>Not enough data yet.</p>}
-    </>
+    <Suspense fallback={<div className="h-64" />}>
+      <AdminModuleReportContent params={params} />
+    </Suspense>
   );
 }

@@ -1,13 +1,19 @@
-// TEST UI
-import { requestPasswordReset } from "@/actions/auth";
-import { ActionForm } from "@/components/dev/ActionForm";
+import type { Metadata } from "next";
+import { AuthShell } from "@/components/auth/AuthShell";
+import { ForgotPasswordForm } from "@/components/auth/ForgotPasswordForm";
+
+export const metadata: Metadata = {
+  title: "Forgot Password",
+};
 
 export default function ForgotPasswordPage() {
   return (
-    <main style={{ padding: 24 }}>
-      <h1>Forgot password</h1>
-      <p>If an account exists for this email, we&apos;ll send a reset link.</p>
-      <ActionForm action={requestPasswordReset} submitLabel="Send reset link" fields={[{ name: "email", type: "email" }]} />
-    </main>
+    <AuthShell
+      activeTab="recovery"
+      heading="Password Recovery"
+      subheading="Request a one-time link to set a new password"
+    >
+      <ForgotPasswordForm />
+    </AuthShell>
   );
 }

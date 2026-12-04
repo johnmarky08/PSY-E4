@@ -1,38 +1,43 @@
-// TEST UI — challenge score breakdown; answers only after the challenge ends.
 import { Suspense } from "react";
-import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
-import { requireUserPage } from "@/lib/auth/guards";
-import { getAttemptResults } from "@/lib/data/quiz";
-import { ResultsView } from "@/components/quiz/ResultsView";
-import { uuid } from "@/lib/validation/common";
+import { InDevelopment } from "@/components/layout/InDevelopment";
 
-type Props = { params: Promise<{ attemptId: string }> };
-
-export default function ChallengeResultsPage(props: Props) {
+async function ChallengeResultsContent({
+  params,
+}: {
+  params: Promise<{ attemptId: string }>;
+}) {
+  const { attemptId } = await params;
   return (
-    <main>
-      <h1>Challenge results</h1>
-      <Suspense fallback={<p>Loading…</p>}>
-        <Results {...props} />
-      </Suspense>
-      <p><Link href="/challenge/leaderboard">Leaderboard</Link></p>
-    </main>
+    <InDevelopment
+      sectionLabel="Challenge Center"
+      pageTitle="Challenge Results"
+      routeBadge={`/challenge/${attemptId}/results`}
+      subRoutes={[
+        { label: "Active Challenges", href: "/challenge" },
+        { label: "Leaderboard", href: "/challenge/leaderboard" },
+        { label: "Challenge Play", href: `/challenge/${attemptId}` },
+        { label: "Challenge Results", href: `/challenge/${attemptId}/results`, active: true },
+      ]}
+    />
   );
 }
 
-async function Results({ params }: Props) {
-  const ctx = await requireUserPage();
-  const { attemptId } = await params;
-  if (!uuid.safeParse(attemptId).success) notFound();
-  const data = await getAttemptResults(ctx, attemptId);
-  if (!data) notFound();
-  if (data.attempt.mode !== "challenge") redirect(`/practice/${attemptId}/results`);
-  if (data.attempt.status === "in_progress") redirect(`/challenge/${attemptId}`);
+export default function ChallengeResultsPage({
+  params,
+}: {
+  params: Promise<{ attemptId: string }>;
+}) {
   return (
-    <>
-      {data.challenge && <h2>{data.challenge.title}</h2>}
-      <ResultsView data={data} />
-    </>
+    <Suspense
+      fallback={
+        <InDevelopment
+          sectionLabel="Challenge Center"
+          pageTitle="Challenge Results"
+          routeBadge="/challenge/[attemptId]/results"
+        />
+      }
+    >
+      <ChallengeResultsContent params={params} />
+    </Suspense>
   );
 }
