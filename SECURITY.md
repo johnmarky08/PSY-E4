@@ -1,0 +1,79 @@
+# PsychQuest security notes (OWASP Top 10:2025)
+
+No system is "invulnerable". This document lists what defends against each OWASP Top 10 category, and the residual risks we accepted. `npm run test:db` checks most database controls (55 checks), and CI runs it on every push.
+
+## A01 Broken Access Control
+
+- **RLS is enabled on every table**; the anon key can read nothing (`revoke all … from anon`). Policies use `is_admin()` / `is_active_user()` from the database, never JWT claims, so role changes apply on the next request.
+- Column-level grants: students can update only `username, display_name, course, year_level, section` of their own profile. They cannot change `role`, `is_active`, `onboarded` or `avatar_url`.
+- Quiz rows (`quiz_attempts`, `quiz_attempt_items`) have **no** insert/update grants for API roles. Only service-role SQL functions write them, after the server re-reads ownership.
+- **Answers are never sent before grading.** Items are invisible through the API while an attempt is in progress. Challenge answers stay hidden until the challenge ends (`attempt_items_visible()`).
+- IDOR: every action re-reads rows with `user_id = caller` and never trusts ids or scores from the client. Admin pages 404 for non-admins, and every admin action calls `requireAdmin()`.
+- Storage: users can only write in their own `avatars/{uid}/` folder; only admins can write `module-images`. No SELECT policies, so files can't be listed.
+- Deactivated users fail every RLS check and are **banned in Auth**, which kills their refresh tokens.
+- Open redirects: `?next=` is filtered by `safeNextPath()` (relative paths only).
+
+## A02 Security Misconfiguration
+
+- Security headers on every response: strict CSP (`frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, restricted `connect-src`/`img-src`/`form-action`), HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP. `X-Powered-By` is removed.
+- Secrets: only `NEXT_PUBLIC_*` values reach the browser. The service-role key is in a `server-only` module.
+- Every `security definer` function sets `search_path`. Extensions live in the `extensions` schema. Internal tables live in a `private` schema that the API does not expose.
+- Server Action body limit: 4 MB.
+
+## A03 Software Supply Chain Failures
+
+- Exact pinned versions plus `package-lock.json`. CI runs `npm audit --audit-level=high`. Dependabot is configured weekly.
+- The image-compression worker is **self-hosted** (`public/vendor`) instead of loaded from a CDN.
+- No third-party scripts on the page.
+
+## A04 Cryptographic Failures
+
+- Passwords and sessions are handled by Supabase Auth (bcrypt, rotating refresh tokens). HTTPS everywhere (HSTS, `upgrade-insecure-requests`). Cookies are `Secure` in production and `SameSite=Lax`.
+- Rate-limit keys and audit IPs are stored as salted SHA-256 hashes, never raw IPs or emails.
+- Backups are encrypted with AES-256 (gpg) before they leave the CI runner.
+
+## A05 Injection
+
+- No SQL string building: PostgREST parameterizes every query, and SQL functions use typed parameters. The only filter string (`.or(...)` in `claimEditLock`) contains a server-verified UUID and a server-generated timestamp.
+- XSS: module content is TipTap JSON, validated against a **strict whitelist** (`sanitizeDoc`) on save and rendered as React elements (never `dangerouslySetInnerHTML`). Links are allowed only in footers, and only `http(s)`/`mailto`. Search snippets are split into elements, not injected as HTML.
+- zod validates every Server Action input. Lengths are also capped by DB `check` constraints.
+
+## A06 Insecure Design
+
+- Scores are computed **only in SQL** (`finalize_attempt`). Challenge deadlines are enforced on the server (time limit + 5 s grace). The first answer is final, enforced with row locks. Challenge configuration is read from the database, never from the client.
+- One open attempt per challenge; the weekly flag is protected by a unique index.
+- The last active admin can't be demoted, deactivated or deleted (DB trigger with row locking).
+- Optimistic concurrency and edit locks prevent silent overwrites of module content.
+
+## A07 Authentication Failures
+
+- **Rate limiting** in Postgres (migration 0010): sign-in per IP and per identifier, sign-up, password reset, username checks, re-authentication, attempt starts, answers, and admin user operations.
+- Same generic error for every failed login, and unknown usernames still hit Auth (to resist timing-based enumeration). Sign-up and reset never reveal whether an email exists.
+- Password policy: at least 8 characters, with a letter and a digit (app and Supabase settings).
+- Password change needs the current password. Reset only works from a recovery link used in the last 15 minutes. Account deletion needs the password.
+- Reserved usernames (admin, support…) are blocked in the app **and** in the database.
+- Email + password is the only sign-in method. The sign-up trigger rejects every other provider (`PROVIDER_NOT_ALLOWED`), so OAuth switched on by mistake can't create accounts. `form-action` in the CSP is `'self'` only.
+
+## A08 Software or Data Integrity Failures
+
+- Database changes go only through versioned migrations. The atomic RPCs (`save_module_content`, `create_attempt`, `record_answer`, `finalize_attempt`) can't leave half-written state.
+- Server Actions are protected against CSRF by Next.js's Origin check. The two POST route handlers check `Origin` themselves.
+
+## A09 Security Logging & Alerting Failures
+
+- `audit_log` records role changes, deactivations, deletions, password changes and resets, setting changes, module trash/purge, challenge changes and rate-limit lockouts. Admins can read it at `/admin/audit`.
+- Unexpected server errors are logged server-side with the action name (Netlify function logs). Users see only a generic message.
+
+## A10 Mishandling of Exceptional Conditions
+
+- Every action is wrapped in `runAction()`. Errors become typed codes, and database details are never returned to the client.
+- The auth-related rate limiter **fails closed** if the database can't be reached.
+- Stale attempts are finalized or expired automatically. Audit logging never breaks the action that triggered it.
+
+## Accepted residual risks
+
+- CSP allows `'unsafe-inline'` scripts (required by Next.js unless every page is rendered per request with a nonce, which costs Netlify compute). This is mitigated because no user-controlled HTML is ever rendered.
+- Supabase session cookies are readable by JavaScript, because the browser client needs them for Storage uploads. The CSP and the HTML-free rendering mitigate this.
+- Students can read enabled key terms of published modules (sentences and definitions), the same text they can read in the module itself.
+- Public buckets: anyone with an image's exact (random UUID) URL can open it, including images in drafts.
+- Supabase Auth sees the Netlify IP for server-side logins. The app's own limiter covers this, but raise the Supabase per-IP limit as described in `docs/SETUP.md`.

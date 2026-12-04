@@ -1,0 +1,204 @@
+// Database security regression test: applies every migration + seed to an
+// in-memory Postgres (PGlite) with Supabase-like stubs (roles, auth.uid(),
+// storage), then checks RLS, grants, triggers and the quiz functions.
+// Run: npm run test:db   (no Docker or Supabase project needed)
+import { PGlite } from "@electric-sql/pglite";
+import { citext } from "@electric-sql/pglite/contrib/citext";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+
+const root = process.argv[2] ?? ".";
+const db = new PGlite({ extensions: { citext } });
+
+const stubs = `
+create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+grant usage on schema public to anon, authenticated, service_role;
+-- No default privileges: newer Supabase projects don't auto-grant table access to the API
+-- roles, so the migrations must grant everything they need explicitly.
+alter default privileges revoke execute on functions from public;
+create schema auth;
+grant usage on schema auth to anon, authenticated, service_role;
+create table auth.users (id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb default '{}', raw_app_meta_data jsonb default '{}');
+create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+grant execute on function auth.uid() to anon, authenticated, service_role;
+create schema storage;
+grant usage on schema storage to anon, authenticated, service_role;
+create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text);
+alter table storage.objects enable row level security;
+grant all on storage.objects to authenticated, service_role;
+create function storage.foldername(name text) returns text[] language sql immutable as $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'),1)-1] $$;
+grant execute on function storage.foldername(text) to authenticated;
+`;
+
+let failures = 0;
+const ok = (cond, msg) => { console.log(`${cond ? "PASS" : "FAIL"}  ${msg}`); if (!cond) failures++; };
+async function expectError(sql, params, pattern, msg) {
+  try { await db.query(sql, params); ok(false, `${msg} (no error)`); }
+  catch (e) { ok(pattern.test(e.message), `${msg} -> ${e.message.split("\n")[0]}`); }
+}
+async function as(role, uid) {
+  await db.exec(`reset role; select set_config('request.jwt.claim.sub', '${uid ?? ""}', false);`);
+  if (role) await db.exec(`set role ${role};`);
+}
+
+await db.exec(stubs);
+const migDir = join(root, "supabase/migrations");
+for (const f of readdirSync(migDir).sort()) {
+  try { await db.exec(readFileSync(join(migDir, f), "utf8")); console.log(`migrated ${f}`); }
+  catch (e) { console.error(`MIGRATION FAILED ${f}: ${e.message}`); process.exit(1); }
+}
+await db.exec(readFileSync(join(root, "supabase/seed.sql"), "utf8"));
+console.log("seeded");
+
+// ---- users
+const one = async (sql, p) => (await db.query(sql, p)).rows[0];
+const student = (await one(`insert into auth.users (email, raw_user_meta_data) values ('stu@school.edu', '{"username":"Student1","display_name":"Stu"}') returning id`)).id;
+const admin = (await one(`insert into auth.users (email, raw_user_meta_data) values ('adm@school.edu', '{"username":"boss","display_name":"Boss"}') returning id`)).id;
+await db.query(`update public.profiles set role='admin' where id=$1`, [admin]);
+await expectError(`insert into auth.users (email, raw_user_meta_data, raw_app_meta_data) values ('g.user@gmail.com', '{"full_name":"G User"}', '{"provider":"google"}')`, [], /PROVIDER_NOT_ALLOWED/, "OAuth providers cannot create accounts (email only)");
+ok((await one(`select username from profiles where id=$1`, [student])).username === "student1", "username stored lowercase");
+await expectError(`insert into auth.users (email, raw_user_meta_data) values ('x@a.com', '{"username":"admin"}')`, [], /USERNAME_TAKEN/, "reserved username rejected at signup");
+await expectError(`insert into auth.users (email, raw_user_meta_data) values ('y@a.com', '{"username":"student1"}')`, [], /USERNAME_TAKEN/, "duplicate username rejected");
+await db.exec(`update app_settings set value='["school.edu"]' where key='allowed_email_domains'`);
+await expectError(`insert into auth.users (email, raw_user_meta_data) values ('z@gmail.com', '{"username":"outsider"}')`, [], /EMAIL_DOMAIN_NOT_ALLOWED/, "domain allow list blocks outside emails");
+ok((await one(`select onboarded from profiles where id=$1`, [student])).onboarded === true, "new accounts are onboarded");
+await db.exec(`update app_settings set value='[]' where key='allowed_email_domains'`);
+
+// ---- anon
+await as("anon");
+await expectError(`select * from modules`, [], /permission denied/, "anon cannot read modules");
+await expectError(`select public.get_leaderboard()`, [], /permission denied/, "anon cannot call leaderboard");
+ok((await one(`select public.ping() as p`)).p === 1, "anon can ping (keep-alive)");
+
+// ---- student
+await as("authenticated", student);
+ok((await db.query(`select id from modules`)).rows.length === 1, "student sees published module");
+ok((await db.query(`select id from manual_questions`)).rows.length === 0, "student cannot read manual questions");
+ok((await db.query(`select id from profiles`)).rows.length === 1, "student sees only own profile");
+ok((await db.query(`select key from app_settings`)).rows.length === 0, "student cannot read settings");
+await expectError(`insert into modules (slug, title) values ('x','x')`, [], /row-level security|permission/, "student cannot create modules");
+await expectError(`update profiles set role='admin' where id=$1`, [student], /permission denied/, "student cannot change own role");
+await expectError(`update profiles set avatar_url='https://evil.example/x.png' where id=$1`, [student], /permission denied/, "student cannot set avatar_url directly");
+await expectError(`update profiles set onboarded=false where id=$1`, [student], /permission denied/, "student cannot change onboarded flag");
+await expectError(`update profiles set username='support' where id=$1`, [student], /USERNAME_TAKEN/, "student cannot take a reserved username");
+await db.query(`update profiles set username='student_one' where id=$1`, [student]);
+await expectError(`update profiles set username='student_two' where id=$1`, [student], /USERNAME_COOLDOWN/, "30-day username cooldown");
+await expectError(`insert into quiz_attempts (user_id, mode, module_ids, question_types, question_count) values ($1,'practice','{}','{identification}',5)`, [student], /permission denied/, "student cannot insert attempts");
+await expectError(`select public.rate_limit_hit('k', 5, 60)`, [], /permission denied/, "student cannot call rate limiter");
+await expectError(`select public.create_attempt('{}'::jsonb, '[]'::jsonb)`, [], /permission denied/, "student cannot call create_attempt");
+await expectError(`truncate quiz_attempts`, [], /permission denied/, "student cannot truncate");
+await expectError(`select * from public.get_most_missed_terms('00000000-0000-4000-8000-000000001000')`, [], /FORBIDDEN/, "student cannot run admin report");
+ok((await db.query(`select * from public.search_content('conditioning')`)).rows.length >= 1, "search_content works for students");
+await expectError(`insert into storage.objects (bucket_id, name) values ('avatars', '${admin}/11111111-1111-4111-8111-111111111111.webp')`, [], /row-level security/, "student cannot upload into another user's avatar folder");
+await db.query(`insert into storage.objects (bucket_id, name) values ('avatars', '${student}/11111111-1111-4111-8111-111111111111.webp')`);
+ok(true, "student can upload own avatar");
+await expectError(`insert into storage.objects (bucket_id, name) values ('module-images', '00000000-0000-4000-8000-000000001000/11111111-1111-4111-8111-111111111111.webp')`, [], /row-level security/, "student cannot upload module images");
+
+// ---- quiz engine (service role)
+await as("service_role");
+const items = JSON.stringify([
+  { position: 1, type: "identification", key_term_id: null, manual_question_id: null, section_id: null, prompt: "_____ is learning", prompt_image_path: null, choices: null, correct_answer: "conditioning", accepted_answers: [], explanation: "x" },
+  { position: 2, type: "true_false", key_term_id: null, manual_question_id: null, section_id: null, prompt: "T?", prompt_image_path: null, choices: null, correct_answer: "true", accepted_answers: [], explanation: null },
+]);
+const practice = (await one(`select public.create_attempt($1::jsonb, $2::jsonb) as id`, [JSON.stringify({ user_id: student, mode: "practice", challenge_id: "", module_ids: ["00000000-0000-4000-8000-000000001000"], question_types: ["identification", "true_false"], question_count: 2, time_limit_seconds: "" }), items])).id;
+const item1 = (await one(`select id from quiz_attempt_items where attempt_id=$1 and position=1`, [practice])).id;
+
+await as("authenticated", student);
+ok((await db.query(`select * from quiz_attempt_items where attempt_id=$1`, [practice])).rows.length === 0, "items (answers) hidden while attempt in progress");
+ok((await db.query(`select * from quiz_attempts where id=$1`, [practice])).rows.length === 1, "owner can read own attempt row");
+
+await as("service_role");
+ok((await one(`select public.record_answer($1,$2,$3,'conditioning',true) as r`, [practice, item1, student])).r === "OK", "record_answer OK");
+ok((await one(`select public.record_answer($1,$2,$3,'other',false) as r`, [practice, item1, student])).r === "ALREADY_ANSWERED", "first answer is final");
+ok((await one(`select public.record_answer($1,$2,$3,'x',false) as r`, [practice, item1, admin])).r === "NOT_FOUND", "cannot answer someone else's attempt");
+const fin = await one(`select * from public.finalize_attempt($1)`, [practice]);
+ok(fin.status === "finished" && fin.correct_count === 1 && fin.score === 100, `practice finalized: score ${fin.score}`);
+await as("authenticated", student);
+ok((await db.query(`select * from quiz_attempt_items where attempt_id=$1`, [practice])).rows.length === 2, "items visible after finishing practice");
+await as("authenticated", admin);
+ok((await db.query(`select * from quiz_attempt_items where attempt_id=$1`, [practice])).rows.length === 2, "admin can read items");
+
+// challenge without end date: answers never visible to the student
+await as("service_role");
+const chId = "00000000-0000-4000-8000-000000002000";
+const challenge = (await one(`select public.create_attempt($1::jsonb, $2::jsonb) as id`, [JSON.stringify({ user_id: student, mode: "challenge", challenge_id: chId, module_ids: [], question_types: ["identification"], question_count: 2, time_limit_seconds: 120 }), items])).id;
+const citem = (await one(`select id from quiz_attempt_items where attempt_id=$1 and position=1`, [challenge])).id;
+await db.query(`select public.record_answer($1,$2,$3,'conditioning',true)`, [challenge, citem, student]);
+const cfin = await one(`select * from public.finalize_attempt($1)`, [challenge]);
+ok(cfin.score > 100 && cfin.score <= 150 && cfin.counts_for_weekly === true && cfin.week_start !== null, `challenge scored with speed bonus: ${cfin.score}, weekly=${cfin.counts_for_weekly}`);
+await as("authenticated", student);
+ok((await db.query(`select * from quiz_attempt_items where attempt_id=$1`, [challenge])).rows.length === 0, "challenge answers hidden (no end date)");
+const lb = (await db.query(`select * from public.get_leaderboard(null,'all',50)`)).rows;
+ok(lb.length === 1 && lb[0].is_me && lb[0].name === "student_one", "leaderboard shows username and is_me");
+const lbw = (await db.query(`select * from public.get_leaderboard($1,'weekly',50)`, [chId])).rows;
+ok(lbw.length === 1, "weekly leaderboard counts first attempt");
+
+// second challenge attempt this week: does not count for weekly
+await as("service_role");
+const c2 = (await one(`select public.create_attempt($1::jsonb, $2::jsonb) as id`, [JSON.stringify({ user_id: student, mode: "challenge", challenge_id: chId, module_ids: [], question_types: ["identification"], question_count: 2, time_limit_seconds: 120 }), items])).id;
+const c2f = await one(`select * from public.finalize_attempt($1)`, [c2]);
+ok(c2f.counts_for_weekly === false, "second weekly attempt does not count");
+
+// overdue challenge gets finalized and late answers are rejected
+const c3 = (await one(`select public.create_attempt($1::jsonb, $2::jsonb) as id`, [JSON.stringify({ user_id: student, mode: "challenge", challenge_id: chId, module_ids: [], question_types: ["identification"], question_count: 2, time_limit_seconds: 60 }), items])).id;
+await db.query(`update quiz_attempts set started_at = now() - interval '2 minutes' where id=$1`, [c3]);
+const c3item = (await one(`select id from quiz_attempt_items where attempt_id=$1 and position=1`, [c3])).id;
+ok((await one(`select public.record_answer($1,$2,$3,'conditioning',true) as r`, [c3, c3item, student])).r === "TIME_UP", "late challenge answer rejected (TIME_UP)");
+await db.query(`select public.finalize_stale_attempts($1)`, [student]);
+ok((await one(`select status, duration_ms from quiz_attempts where id=$1`, [c3])).duration_ms === 60000, "overdue challenge finalized with capped duration");
+
+// rate limiter
+let allowed = 0;
+for (let i = 0; i < 7; i++) if ((await one(`select public.rate_limit_hit('signin:test', 5, 60) as ok`)).ok) allowed++;
+ok(allowed === 5, `rate limiter allows exactly the limit (${allowed}/7)`);
+
+// ---- admin: save_module_content, locks, last admin
+await as("authenticated", admin);
+const mod = await one(`select id, updated_at::text as ts from modules where slug='intro-to-conditioning'`);
+await db.query(`update modules set editing_by=$1, editing_heartbeat_at=now() where id=$2`, [admin, mod.id]);
+const afterLock = await one(`select updated_at::text as ts from modules where id=$1`, [mod.id]);
+ok(afterLock.ts === mod.ts, "lock heartbeat does not bump updated_at");
+const meta = { title: "Intro to Conditioning v2", subtitle: "", subject_id: "00000000-0000-4000-8000-000000000101", difficulty: "beginner", year_levels: [1], exam_periods: ["prelims"], cover_path: null, footer: null, question_mix: "auto_and_manual", authors: ["A", "B"], tags: [{ name: "Learning Theory", slug: "learning-theory" }] };
+const sections = [{ id: "00000000-0000-4000-8000-000000001001", position: 0, title: "Classical Conditioning", content: { type: "doc", content: [] }, content_text: "Classical conditioning is learning." }];
+const terms = [{ section_id: "00000000-0000-4000-8000-000000001001", term: "Classical conditioning", normalized: "classical conditioning", sentence: "Classical conditioning is learning.", definition: null, source: "bold" }];
+await expectError(`select public.save_module_content($1, now() - interval '1 day', $2, $3, $4)`, [mod.id, meta, JSON.stringify(sections), JSON.stringify(terms)], /CONFLICT/, "stale updated_at -> CONFLICT");
+const saved = await one(`select public.save_module_content($1, $2::timestamptz, $3, $4, $5) as ts`, [mod.id, mod.ts, meta, JSON.stringify(sections), JSON.stringify(terms)]);
+ok(Boolean(saved.ts), "save_module_content succeeds with current token");
+ok((await one(`select count(*)::int as n from sections where module_id=$1 and deleted_at is null`, [mod.id])).n === 1, "missing section soft-deleted");
+ok((await one(`select count(*)::int as n from key_terms where module_id=$1`, [mod.id])).n === 1, "bold terms not in payload deleted");
+ok((await one(`select count(*)::int as n from module_authors where module_id=$1`, [mod.id])).n === 2, "authors replaced");
+ok((await one(`select count(*)::int as n from tags where slug='learning-theory'`)).n === 1, "new tag created");
+await as(null);
+await db.exec(`insert into modules (id, slug, title) values ('00000000-0000-4000-8000-00000000f000','other','Other');
+  insert into sections (id, module_id, position) values ('00000000-0000-4000-8000-00000000f001','00000000-0000-4000-8000-00000000f000',0);`);
+await as("authenticated", admin);
+await expectError(`select public.save_module_content($1, $2::timestamptz, $3, $4, '[]'::jsonb)`, [mod.id, saved.ts, meta, JSON.stringify([{ ...sections[0], id: "00000000-0000-4000-8000-00000000f001" }])], /INVALID_SECTION/, "cannot move a section from another module");
+await expectError(`select public.save_module_content($1, $2::timestamptz, $3, $4, '[]'::jsonb)`, [mod.id, mod.ts, meta, JSON.stringify(sections)], /CONFLICT/, "old token rejected after a save");
+await db.query(`update modules set editing_by=$1, editing_heartbeat_at=now() where id=$2`, [student, mod.id]).catch(() => {});
+
+await as("authenticated", student);
+await expectError(`select public.save_module_content($1, now(), '{}'::jsonb, '[]'::jsonb, '[]'::jsonb)`, [mod.id], /FORBIDDEN/, "student cannot save module content");
+
+await as(null);
+await expectError(`update profiles set role='student' where id=$1`, [admin], /LAST_ADMIN/, "cannot demote the last admin");
+await expectError(`delete from auth.users where id=$1`, [admin], /LAST_ADMIN/, "cannot delete the last admin");
+
+await as("authenticated", student);
+const weak = (await db.query(`select * from public.get_weak_items(null)`)).rows;
+ok(Array.isArray(weak), `get_weak_items runs (${weak.length} rows)`);
+
+// Idempotency: every migration + seed must be safely re-runnable on a populated database.
+await as(null);
+try {
+  const before = (await db.query(`select count(*)::int n from quiz_attempts`)).rows[0].n;
+  for (const f of readdirSync(migDir).sort()) await db.exec(readFileSync(join(migDir, f), "utf8"));
+  await db.exec(readFileSync(join(root, "supabase/seed.sql"), "utf8"));
+  const after = (await db.query(`select count(*)::int n from quiz_attempts`)).rows[0].n;
+  ok(before === after && before > 0, `migrations re-run cleanly and keep data (${after} attempts kept)`);
+} catch (e) {
+  ok(false, `migrations re-run cleanly -> ${e.message}`);
+}
+
+console.log(failures === 0 ? "\nALL CHECKS PASSED" : `\n${failures} CHECK(S) FAILED`);
+process.exit(failures ? 1 : 0);

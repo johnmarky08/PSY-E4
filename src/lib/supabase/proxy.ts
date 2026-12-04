@@ -1,0 +1,69 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { createServerClient } from "@supabase/ssr";
+import { IS_PRODUCTION, SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/env";
+
+/** Paths reachable without a session. Everything else requires sign-in. */
+const PUBLIC_PREFIXES = ["/login", "/signup", "/forgot-password", "/auth/"];
+/** Guest-only pages: signed-in users are sent home. */
+const GUEST_ONLY = ["/login", "/signup", "/forgot-password"];
+
+function matches(pathname: string, prefixes: string[]) {
+  return prefixes.some((p) =>
+    p.endsWith("/") ? pathname.startsWith(p) : pathname === p || pathname.startsWith(`${p}/`),
+  );
+}
+
+/**
+ * Refreshes the Supabase session cookie on every request and performs the
+ * coarse auth redirects. This is a UX guard only: RLS and the guards in
+ * layouts / Server Actions are the real security boundary.
+ */
+export async function updateSession(request: NextRequest) {
+  let response = NextResponse.next({ request });
+
+  const supabase = createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    cookieOptions: { sameSite: "lax", secure: IS_PRODUCTION, path: "/" },
+    cookies: {
+      getAll() {
+        return request.cookies.getAll();
+      },
+      setAll(cookiesToSet) {
+        for (const { name, value } of cookiesToSet) request.cookies.set(name, value);
+        response = NextResponse.next({ request });
+        for (const { name, value, options } of cookiesToSet) response.cookies.set(name, value, options);
+      },
+    },
+  });
+
+  // getClaims() verifies the JWT (and refreshes it when needed). Do not put
+  // code between createServerClient and this call.
+  const { data } = await supabase.auth.getClaims();
+  const isSignedIn = Boolean(data?.claims?.sub);
+
+  const { pathname, search } = request.nextUrl;
+
+  if (pathname.startsWith("/api/")) return response; // route handlers do their own checks
+
+  if (!isSignedIn && !matches(pathname, PUBLIC_PREFIXES)) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    url.search = "";
+    if (pathname !== "/") url.searchParams.set("next", pathname + search);
+    return redirectWithCookies(url, response);
+  }
+
+  if (isSignedIn && matches(pathname, GUEST_ONLY)) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/";
+    url.search = "";
+    return redirectWithCookies(url, response);
+  }
+
+  return response;
+}
+
+function redirectWithCookies(url: URL, from: NextResponse) {
+  const redirect = NextResponse.redirect(url);
+  for (const cookie of from.cookies.getAll()) redirect.cookies.set(cookie);
+  return redirect;
+}

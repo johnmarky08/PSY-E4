@@ -1,0 +1,46 @@
+# Weekly database backup (schema + data). The dump is ENCRYPTED with a
+# passphrase before it is stored as a workflow artifact, so it stays safe
+# even if the repository's artifacts are visible to others.
+# Restore: gpg --decrypt backup.tar.gz.gpg > backup.tar.gz
+name: Weekly database backup
+
+on:
+  schedule:
+    - cron: "41 18 * * 0" # Sunday 18:41 UTC = Monday 02:41 Asia/Manila
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Dump schema and data
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          mkdir backup
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f backup/schema.sql
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f backup/data.sql --data-only --use-copy
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f backup/roles.sql --role-only
+
+      - name: Encrypt
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          tar czf backup.tar.gz backup
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" \
+            --symmetric --cipher-algo AES256 -o backup.tar.gz.gpg backup.tar.gz
+          rm -rf backup backup.tar.gz
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psychquest-db-${{ github.run_id }}
+          path: backup.tar.gz.gpg
+          retention-days: 30
