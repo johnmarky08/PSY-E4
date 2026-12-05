@@ -66,13 +66,18 @@ function formatClock(seconds: number | null) {
 
 function useCountdown(deadline: string | null): number | null {
   const end = useMemo(() => (deadline ? Date.parse(deadline) : null), [deadline]);
-  const [now, setNow] = useState(() => Date.now());
+  // null on the server and during hydration so SSR and first client render match
+  const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
     if (!end) return;
+    const first = setTimeout(() => setNow(Date.now()), 0);
     const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
+    return () => {
+      clearTimeout(first);
+      clearInterval(t);
+    };
   }, [end]);
-  if (!end) return null;
+  if (!end || now === null) return null;
   return Math.max(0, Math.round((end - now) / 1000));
 }
 
@@ -326,7 +331,7 @@ export function QuizPlayer({
                 onClick={finalizeAndRedirect}
                 className="rounded-lg border border-white/12 bg-[#163B19] px-3 py-1.5 text-xs font-semibold text-[#DCEBCA] transition-all active:scale-[0.98] hover:bg-[#245A1F] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
               >
-                Finish early
+                Finish Early
               </button>
             )}
           </div>
@@ -529,7 +534,7 @@ export function QuizPlayer({
                     className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#245A1F] bg-[#EEF3E9] px-4 py-2 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#E2F0DA] sm:text-sm cursor-pointer"
                   >
                     <Check className="h-4 w-4 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
-                    <span>Submit answer</span>
+                    <span>Submit Answer</span>
                   </button>
                 )}
               </form>
@@ -617,7 +622,7 @@ export function QuizPlayer({
                 <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
               )}
               <span>
-                {isLastQuestion ? "Finish quiz" : "Next question"}
+                {isLastQuestion ? "Finish Quiz" : "Next Question"}
               </span>
               <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
             </button>
@@ -708,7 +713,7 @@ export function QuizPlayHost({
           className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white"
         >
           <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-          <span>Start a new quiz</span>
+          <span>Start a New Quiz</span>
         </Link>
       </div>
     );

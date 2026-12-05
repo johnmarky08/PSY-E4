@@ -4,6 +4,7 @@
 // Server Action. The frontend team will replace these with real forms
 // (react-hook-form + the zod schemas in src/lib/validation).
 import { useState, useTransition, type FormEvent } from "react";
+import { dialog } from "@/components/ui/Dialog";
 import { CheckCircle2 } from "lucide-react";
 import type { ActionResult } from "@/lib/result";
 
@@ -183,8 +184,13 @@ export function ActionButton({
       <button
         type="button"
         disabled={pending}
-        onClick={() => {
-          if (confirmText && !window.confirm(confirmText)) return;
+        onClick={async () => {
+          if (
+            confirmText &&
+            !(await dialog.confirm({ title: "Please Confirm", message: confirmText, confirmLabel: label, tone: "warning" }))
+          ) {
+            return;
+          }
           start(async () => setResult((await (action as (a: unknown) => Promise<unknown>)(arg)) ?? { ok: true }));
         }}
       >

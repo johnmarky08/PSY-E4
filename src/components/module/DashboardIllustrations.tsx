@@ -51,7 +51,7 @@ export function MobileStudyZoomBanner() {
             Interactive Curriculum
           </p>
           <p className="mt-0.5 text-xs font-semibold leading-snug text-[#0F2E12]">
-            Read, recall, and compete weekly
+            Read, Recall, and Compete Weekly
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">

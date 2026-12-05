@@ -56,12 +56,18 @@ for (const f of readdirSync(migDir).sort()) {
 }
 await db.exec(readFileSync(join(root, "supabase/seed.sql"), "utf8"));
 console.log("seeded");
-await db.exec(`update public.module_authors set name='PsychQuest Team' where module_id='00000000-0000-4000-8000-000000001000'`);
-await db.exec(readFileSync(join(migDir, "0012_psy_e4_sample_branding.sql"), "utf8"));
-ok(
-  (await db.query(`select name from public.module_authors where module_id='00000000-0000-4000-8000-000000001000'`)).rows[0]?.name === "PSY E4 Team",
-  "sample module author uses PSY E4 branding",
-);
+const seedCounts = await db.query(`select
+  (select count(*)::int from public.modules where status = 'published' and year_levels = '{4}') as modules,
+  (select count(*)::int from public.sections) as sections,
+  (select count(*)::int from public.key_terms where source = 'glossary' and definition is not null) as glossary,
+  (select count(*)::int from public.manual_questions) as questions,
+  (select count(*)::int from public.manual_flashcards) as flashcards,
+  (select count(*)::int from public.challenge_modules) as challenge_links,
+  (select count(*)::int from public.modules where slug = 'intro-to-conditioning') as placeholder`);
+const sc = seedCounts.rows[0];
+ok(sc.modules === 10 && sc.placeholder === 0, `seed holds the 10 PSY E4 modules for 4th year and no placeholder (${sc.modules})`);
+ok(sc.sections > 100 && sc.glossary > 100 && sc.questions >= 200 && sc.flashcards >= 80 && sc.challenge_links === 10,
+  `seed modules carry sections, glossary, questions, flashcards and review challenges (${JSON.stringify(sc)})`);
 
 // ---- users
 const one = async (sql, p) => (await db.query(sql, p)).rows[0];
@@ -96,7 +102,7 @@ ok((await one(`select public.ping() as p`)).p === 1, "anon can ping (keep-alive)
 
 // ---- student
 await as("authenticated", student);
-ok((await db.query(`select id from modules`)).rows.length === 1, "student sees published module");
+ok((await db.query(`select id from modules`)).rows.length === 10, "student sees the 10 published modules (not drafts)");
 ok((await db.query(`select id from manual_questions`)).rows.length === 0, "student cannot read manual questions");
 ok((await db.query(`select id from profiles`)).rows.length === 1, "student sees only own profile");
 ok((await db.query(`select key from app_settings`)).rows.length === 0, "student cannot read settings");
@@ -111,14 +117,14 @@ await expectError(`insert into quiz_attempts (user_id, mode, module_ids, questio
 await expectError(`select public.rate_limit_hit('k', 5, 60)`, [], /permission denied/, "student cannot call rate limiter");
 await expectError(`select public.create_attempt('{}'::jsonb, '[]'::jsonb)`, [], /permission denied/, "student cannot call create_attempt");
 await expectError(`truncate quiz_attempts`, [], /permission denied/, "student cannot truncate");
-await expectError(`select * from public.get_most_missed_terms('00000000-0000-4000-8000-000000001000')`, [], /FORBIDDEN/, "student cannot run admin report");
-ok((await db.query(`select * from public.search_content('conditioning')`)).rows.length >= 1, "search_content works for students");
+await expectError(`select * from public.get_most_missed_terms('e4000000-0000-4000-8000-000000000001')`, [], /FORBIDDEN/, "student cannot run admin report");
+ok((await db.query(`select * from public.search_content('recruitment')`)).rows.length >= 1, "search_content works for students");
 ok((await db.query(`select * from public.search_content('draftvisibilitymarker')`)).rows.length === 0, "students cannot search draft modules");
 await expectError(`insert into storage.objects (bucket_id, name) values ('avatars', '${admin}/11111111-1111-4111-8111-111111111111.webp')`, [], /row-level security/, "student cannot upload into another user's avatar folder");
 await db.query(`insert into storage.objects (bucket_id, name) values ('avatars', '${student}/11111111-1111-4111-8111-111111111111.webp')`);
 ok(true, "student can upload own avatar");
-await expectError(`insert into storage.objects (bucket_id, name) values ('module-images', '00000000-0000-4000-8000-000000001000/11111111-1111-4111-8111-111111111111.webp')`, [], /row-level security/, "student cannot upload module images");
-await expectError(`insert into storage.objects (bucket_id, name) values ('module-originals', '00000000-0000-4000-8000-000000001000/source.pdf')`, [], /row-level security/, "student cannot upload original module files");
+await expectError(`insert into storage.objects (bucket_id, name) values ('module-images', 'e4000000-0000-4000-8000-000000000001/11111111-1111-4111-8111-111111111111.webp')`, [], /row-level security/, "student cannot upload module images");
+await expectError(`insert into storage.objects (bucket_id, name) values ('module-originals', 'e4000000-0000-4000-8000-000000000001/source.pdf')`, [], /row-level security/, "student cannot upload original module files");
 await as(null);
 const originalsBucket = await one(`select public, file_size_limit, allowed_mime_types from storage.buckets where id='module-originals'`);
 ok(originalsBucket.public === false, "module original bucket is private");
@@ -131,7 +137,7 @@ const draftSourceModuleId = "00000000-0000-4000-8000-00000000f101";
 await as("service_role");
 await db.query(`insert into modules (id, slug, title, status) values ($1, 'original-policy-check', 'Original Policy Check', 'draft')`, [draftSourceModuleId]);
 await db.query(`insert into storage.objects (bucket_id, name) values
-  ('module-originals', '00000000-0000-4000-8000-000000001000/source.pdf'),
+  ('module-originals', 'e4000000-0000-4000-8000-000000000001/source.pdf'),
   ('module-originals', '${draftSourceModuleId}/source.pptx')`);
 const validDocxModuleId = "00000000-0000-4000-8000-00000000f102";
 await db.query(
@@ -156,7 +162,7 @@ await expectError(
 );
 await as("authenticated", student);
 const studentOriginals = (await db.query(`select name from storage.objects where bucket_id='module-originals'`)).rows.map((row) => row.name);
-ok(studentOriginals.includes('00000000-0000-4000-8000-000000001000/source.pdf'), "student can read originals for published modules");
+ok(studentOriginals.includes('e4000000-0000-4000-8000-000000000001/source.pdf'), "student can read originals for published modules");
 ok(!studentOriginals.includes(`${draftSourceModuleId}/source.pptx`), "student cannot read originals for drafts");
 await as("authenticated", admin);
 ok((await db.query(`select name from storage.objects where bucket_id='module-originals' and name='${draftSourceModuleId}/source.pptx'`)).rows.length === 1, "admin can read private originals for drafts");
@@ -173,7 +179,7 @@ const items = JSON.stringify([
   { position: 1, type: "identification", key_term_id: null, manual_question_id: null, section_id: null, prompt: "_____ is learning", prompt_image_path: null, choices: null, correct_answer: "conditioning", accepted_answers: [], explanation: "x" },
   { position: 2, type: "true_false", key_term_id: null, manual_question_id: null, section_id: null, prompt: "T?", prompt_image_path: null, choices: null, correct_answer: "true", accepted_answers: [], explanation: null },
 ]);
-const practice = (await one(`select public.create_attempt($1::jsonb, $2::jsonb) as id`, [JSON.stringify({ user_id: student, mode: "practice", challenge_id: "", module_ids: ["00000000-0000-4000-8000-000000001000"], question_types: ["identification", "true_false"], question_count: 2, time_limit_seconds: "" }), items])).id;
+const practice = (await one(`select public.create_attempt($1::jsonb, $2::jsonb) as id`, [JSON.stringify({ user_id: student, mode: "practice", challenge_id: "", module_ids: ["e4000000-0000-4000-8000-000000000001"], question_types: ["identification", "true_false"], question_count: 2, time_limit_seconds: "" }), items])).id;
 const item1 = (await one(`select id from quiz_attempt_items where attempt_id=$1 and position=1`, [practice])).id;
 
 await as("authenticated", student);
@@ -193,7 +199,7 @@ ok((await db.query(`select * from quiz_attempt_items where attempt_id=$1`, [prac
 
 // challenge without end date: answers never visible to the student
 await as("service_role");
-const chId = "00000000-0000-4000-8000-000000002000";
+const chId = "e4000000-0000-4000-8006-000000000001";
 const challenge = (await one(`select public.create_attempt($1::jsonb, $2::jsonb) as id`, [JSON.stringify({ user_id: student, mode: "challenge", challenge_id: chId, module_ids: [], question_types: ["identification"], question_count: 2, time_limit_seconds: 120 }), items])).id;
 const citem = (await one(`select id from quiz_attempt_items where attempt_id=$1 and position=1`, [challenge])).id;
 await db.query(`select public.record_answer($1,$2,$3,'conditioning',true)`, [challenge, citem, student]);
@@ -229,18 +235,18 @@ ok(allowed === 5, `rate limiter allows exactly the limit (${allowed}/7)`);
 await as("authenticated", admin);
 ok((await db.query(`select id from modules where id=$1`, [draftSearchModuleId])).rows.length === 1, "admin RLS can inspect draft modules");
 ok((await db.query(`select * from public.search_content('draftvisibilitymarker')`)).rows.length === 0, "student-facing search excludes drafts even for admins");
-const mod = await one(`select id, updated_at::text as ts from modules where slug='intro-to-conditioning'`);
+const mod = await one(`select id, updated_at::text as ts from modules where slug='week-01-recruitment-and-placement-dole'`);
 await db.query(`update modules set editing_by=$1, editing_heartbeat_at=now() where id=$2`, [admin, mod.id]);
 const afterLock = await one(`select updated_at::text as ts from modules where id=$1`, [mod.id]);
 ok(afterLock.ts === mod.ts, "lock heartbeat does not bump updated_at");
-const meta = { title: "Intro to Conditioning v2", subtitle: "", subject_id: "00000000-0000-4000-8000-000000000101", difficulty: "beginner", year_levels: [1], exam_periods: ["prelims"], cover_path: null, footer: null, question_mix: "auto_and_manual", authors: ["A", "B"], tags: [{ name: "Learning Theory", slug: "learning-theory" }] };
-const sections = [{ id: "00000000-0000-4000-8000-000000001001", position: 0, title: "Classical Conditioning", content: { type: "doc", content: [] }, content_text: "Classical conditioning is learning." }];
-const terms = [{ section_id: "00000000-0000-4000-8000-000000001001", term: "Classical conditioning", normalized: "classical conditioning", sentence: "Classical conditioning is learning.", definition: null, source: "bold" }];
+const meta = { title: "Intro to Conditioning v2", subtitle: "", subject_id: "e4000000-0000-4000-8100-000000000101", difficulty: "beginner", year_levels: [1], exam_periods: ["prelims"], cover_path: null, footer: null, question_mix: "auto_and_manual", authors: ["A", "B"], tags: [{ name: "Learning Theory", slug: "learning-theory" }] };
+const sections = [{ id: "e4000001-0000-4000-8001-000000000001", position: 0, title: "Classical Conditioning", content: { type: "doc", content: [] }, content_text: "Classical conditioning is learning." }];
+const terms = [{ section_id: "e4000001-0000-4000-8001-000000000001", term: "Classical conditioning", normalized: "classical conditioning", sentence: "Classical conditioning is learning.", definition: null, source: "bold" }];
 await expectError(`select public.save_module_content($1, now() - interval '1 day', $2, $3, $4)`, [mod.id, meta, JSON.stringify(sections), JSON.stringify(terms)], /CONFLICT/, "stale updated_at -> CONFLICT");
 const saved = await one(`select public.save_module_content($1, $2::timestamptz, $3, $4, $5) as ts`, [mod.id, mod.ts, meta, JSON.stringify(sections), JSON.stringify(terms)]);
 ok(Boolean(saved.ts), "save_module_content succeeds with current token");
 ok((await one(`select count(*)::int as n from sections where module_id=$1 and deleted_at is null`, [mod.id])).n === 1, "missing section soft-deleted");
-ok((await one(`select count(*)::int as n from key_terms where module_id=$1`, [mod.id])).n === 1, "bold terms not in payload deleted");
+ok((await one(`select count(*)::int as n from key_terms where module_id=$1 and source='bold'`, [mod.id])).n === 1, "bold terms not in payload deleted (glossary terms kept)");
 ok((await one(`select count(*)::int as n from module_authors where module_id=$1`, [mod.id])).n === 2, "authors replaced");
 ok((await one(`select count(*)::int as n from tags where slug='learning-theory'`)).n === 1, "new tag created");
 await as(null);

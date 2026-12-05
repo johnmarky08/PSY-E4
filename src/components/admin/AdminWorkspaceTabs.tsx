@@ -8,7 +8,7 @@ import { useOptimisticPathname } from "@/components/ui/NavigationFeedback";
 
 const TABS = [
   { label: "Modules", href: "/admin/modules" },
-  { label: "Categories & tags", href: "/admin/labels" },
+  { label: "Categories & Tags", href: "/admin/labels" },
   { label: "Challenges", href: "/admin/challenges" },
   { label: "Accounts", href: "/admin/users" },
   { label: "Trash", href: "/admin/trash" },
@@ -32,7 +32,7 @@ export function AdminWorkspaceTabs({
             Admin Workspace
           </p>
           <h1 className="mt-1 text-xl font-bold text-[#0F2E12] sm:text-2xl">
-            Content management
+            Content Management
           </h1>
           <p className="mt-1 text-xs leading-relaxed text-[#606F49] sm:text-sm">
             Create, upload, and maintain the modules powering every study
@@ -51,7 +51,7 @@ export function AdminWorkspaceTabs({
                 strokeWidth={2}
                 aria-hidden="true"
               />
-              <span>Upload module</span>
+              <span>Upload Module</span>
             </Link>
 
             <Link
@@ -59,7 +59,7 @@ export function AdminWorkspaceTabs({
               className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-4 py-2.5 text-xs font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] sm:text-sm"
             >
               <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
-              <span>New module</span>
+              <span>New Module</span>
             </Link>
           </div>
         )}

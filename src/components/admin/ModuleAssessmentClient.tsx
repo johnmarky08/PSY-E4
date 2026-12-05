@@ -193,22 +193,22 @@ export function ModuleAssessmentClient({
             href={`/admin/modules/${data.moduleId}/edit`}
             className="pq-snap-item border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm"
           >
-            Module content
+            Module Content
           </Link>
           <span className="pq-snap-item border-b-2 border-[#87ab69] pb-1.5 text-xs font-semibold text-white sm:text-sm">
-            Questions &amp; flashcards
+            Questions &amp; Flashcards
           </span>
           <Link
             href={`/admin/modules/${data.moduleId}/preview`}
             className="pq-snap-item border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm"
           >
-            Student preview
+            Student Preview
           </Link>
           <Link
             href={`/admin/modules/${data.moduleId}/report`}
             className="pq-snap-item border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm"
           >
-            Missed terms
+            Missed Terms
           </Link>
         </nav>
       </section>
@@ -269,7 +269,7 @@ export function ModuleAssessmentClient({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-bold text-[#0F2E12]">
-                  Auto-generated question pool
+                  Auto-Generated Question Pool
                 </h2>
                 <p className="mt-0.5 text-xs text-[#606F49]">
                   {data.autoTermCount} bold terms enabled across sections.
@@ -286,7 +286,7 @@ export function ModuleAssessmentClient({
                   strokeWidth={2}
                   aria-hidden="true"
                 />
-                <span>Sample 5 auto questions</span>
+                <span>Sample 5 Auto Questions</span>
               </button>
             </div>
 
@@ -312,13 +312,13 @@ export function ModuleAssessmentClient({
           {/* ADD MANUAL QUESTION */}
           <section className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7">
             <h2 className="text-lg font-bold text-[#0F2E12]">
-              Add custom question
+              Add Custom Question
             </h2>
             <form onSubmit={handleCreateQuestion} className="mt-4 space-y-4">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-semibold text-[#4b6043]">
-                    Question type
+                    Question Type
                   </label>
                   <div className="mt-1.5">
                     <AnimatedSelect
@@ -327,9 +327,9 @@ export function ModuleAssessmentClient({
                       value={qType}
                       onChange={(val) => setQType(val as QuestionType)}
                       options={[
-                        { value: "multiple_choice", label: "Multiple choice" },
+                        { value: "multiple_choice", label: "Multiple Choice" },
                         { value: "identification", label: "Identification" },
-                        { value: "true_false", label: "True or false" },
+                        { value: "true_false", label: "True or False" },
                       ]}
                     />
                   </div>
@@ -337,7 +337,7 @@ export function ModuleAssessmentClient({
 
                 <div>
                   <label className="block text-xs font-semibold text-[#4b6043]">
-                    Linked section (optional)
+                    Linked Section (Optional)
                   </label>
                   <div className="mt-1.5">
                     <AnimatedSelect
@@ -346,7 +346,7 @@ export function ModuleAssessmentClient({
                       value={qSectionId}
                       onChange={setQSectionId}
                       options={[
-                        { value: "", label: "General module" },
+                        { value: "", label: "General Module" },
                         ...data.sections.map((s, idx) => ({
                           value: s.id,
                           label: s.title ?? `Section ${idx + 1}`,
@@ -359,7 +359,7 @@ export function ModuleAssessmentClient({
 
               <div>
                 <label className="block text-xs font-semibold text-[#4b6043]">
-                  Question prompt *
+                  Question Prompt *
                 </label>
                 <textarea
                   rows={2}
@@ -409,7 +409,7 @@ export function ModuleAssessmentClient({
               {qType === "identification" && (
                 <div>
                   <label className="block text-xs font-semibold text-[#4b6043]">
-                    Correct answer *
+                    Correct Answer *
                   </label>
                   <input
                     type="text"
@@ -446,7 +446,7 @@ export function ModuleAssessmentClient({
 
               <div>
                 <label className="block text-xs font-semibold text-[#4b6043]">
-                  Explanation (shown after practice answer)
+                  Explanation (Shown After Practice Answer)
                 </label>
                 <input
                   type="text"
@@ -467,7 +467,7 @@ export function ModuleAssessmentClient({
                 ) : (
                   <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
                 )}
-                <span>Add question</span>
+                <span>Add Question</span>
               </button>
             </form>
 
@@ -532,12 +532,12 @@ export function ModuleAssessmentClient({
         /* MANUAL FLASHCARDS PANEL */
         <section className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7">
           <h2 className="text-lg font-bold text-[#0F2E12]">
-            Add custom flashcard
+            Add Custom Flashcard
           </h2>
           <form onSubmit={handleCreateFlashcard} className="mt-4 space-y-3.5">
             <div>
               <label className="block text-xs font-semibold text-[#4b6043]">
-                Front of card *
+                Front of Card *
               </label>
               <input
                 type="text"
@@ -552,7 +552,7 @@ export function ModuleAssessmentClient({
 
             <div>
               <label className="block text-xs font-semibold text-[#4b6043]">
-                Back of card *
+                Back of Card *
               </label>
               <textarea
                 rows={3}
@@ -571,7 +571,7 @@ export function ModuleAssessmentClient({
               className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E] sm:text-sm cursor-pointer"
             >
               <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
-              <span>Add flashcard</span>
+              <span>Add Flashcard</span>
             </button>
           </form>
 
@@ -644,22 +644,22 @@ export function ModuleReportClient({
             href={`/admin/modules/${moduleId}/edit`}
             className="pq-snap-item border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm"
           >
-            Module content
+            Module Content
           </Link>
           <Link
             href={`/admin/modules/${moduleId}/questions`}
             className="pq-snap-item border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm"
           >
-            Questions &amp; flashcards
+            Questions &amp; Flashcards
           </Link>
           <Link
             href={`/admin/modules/${moduleId}/preview`}
             className="pq-snap-item border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm"
           >
-            Student preview
+            Student Preview
           </Link>
           <span className="pq-snap-item border-b-2 border-[#87ab69] pb-1.5 text-xs font-semibold text-white sm:text-sm">
-            Missed terms
+            Missed Terms
           </span>
         </nav>
       </section>
@@ -672,7 +672,7 @@ export function ModuleReportClient({
             aria-hidden="true"
           />
           <h2 className="text-lg font-bold text-[#0F2E12]">
-            Most missed terms (last 90 days)
+            Most Missed Terms (Last 90 Days)
           </h2>
         </div>
 

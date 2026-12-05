@@ -45,6 +45,20 @@ function getRevealTransform(
   }
 }
 
+/**
+ * True once React has hydrated (or client-rendered) this element. Streaming
+ * Suspense boundaries hydrate independently, so their server HTML can sit in
+ * the DOM un-hydrated while this engine runs. Touching class/style/data-*
+ * on such nodes makes React report "attributes of the server rendered HTML
+ * didn't match", so those nodes are skipped until a later re-scan.
+ */
+export function isHydrated(el: Element): boolean {
+  // React stores its fiber as an own expando property on host nodes.
+  return Object.keys(el).some((key) => key.startsWith("__reactFiber$") || key.startsWith("__reactProps$"));
+}
+
+let skippedUnhydrated = false;
+
 function prepareReveal(
   target: HTMLElement | null,
   direction = "up",
@@ -53,6 +67,10 @@ function prepareReveal(
   isMobile = true,
 ) {
   if (!target || target.dataset.srReady === "true") {
+    return false;
+  }
+  if (!isHydrated(target)) {
+    skippedUnhydrated = true;
     return false;
   }
 
@@ -92,6 +110,10 @@ function collectGroupedReveals(
       const itemDelay = Number(
         item.dataset.srDelay || startDelay + index * stagger,
       );
+      if (!isHydrated(item)) {
+        skippedUnhydrated = true;
+        return;
+      }
       if (useEarlyObserver && item.dataset.srEarly !== "true") {
         item.dataset.srEarly = "true";
       }
@@ -135,6 +157,10 @@ function collectAutoReveals(
 
   autoBlocks.forEach((item, index) => {
     if (item.dataset.sr || item.dataset.srReady === "true") {
+      return;
+    }
+    if (!isHydrated(item)) {
+      skippedUnhydrated = true;
       return;
     }
 
@@ -218,13 +244,18 @@ export function initScrollReveal(mainContent: HTMLElement | null) {
     mainContent
       .querySelectorAll<HTMLElement>('[data-sr-ready="true"]')
       .forEach((el) => {
+        if (!isHydrated(el)) return;
         el.classList.remove("sr-visible");
         delete el.dataset.srReady;
       });
   }
 
+  let rescanTimer: ReturnType<typeof setTimeout> | null = null;
+  let rescanAttempts = 0;
+
   const scanTargets = () => {
     syncHeaderHeight();
+    skippedUnhydrated = false;
 
     if (!reducedMotion) {
       const newlyPrepared: HTMLElement[] = [];
@@ -281,21 +312,44 @@ export function initScrollReveal(mainContent: HTMLElement | null) {
       }
     }
 
+    const hydratedOnly = <T extends HTMLElement>(list: Iterable<T>): T[] => {
+      const out: T[] = [];
+      for (const el of list) {
+        if (isHydrated(el)) out.push(el);
+        else skippedUnhydrated = true;
+      }
+      return out;
+    };
+
     parallaxItems = reducedMotion
       ? []
-      : Array.from(document.querySelectorAll<HTMLElement>("[data-sr-parallax]"));
+      : hydratedOnly(document.querySelectorAll<HTMLElement>("[data-sr-parallax]"));
     zoomItems = reducedMotion
       ? []
-      : Array.from(mainContent.querySelectorAll<HTMLElement>("[data-sr-zoom]"));
+      : hydratedOnly(mainContent.querySelectorAll<HTMLElement>("[data-sr-zoom]"));
     hscrollStages = reducedMotion
       ? []
-      : Array.from(mainContent.querySelectorAll<HTMLElement>("[data-sr-hscroll]"));
+      : hydratedOnly(mainContent.querySelectorAll<HTMLElement>("[data-sr-hscroll]"));
     spySections = Array.from(
       mainContent.querySelectorAll<HTMLElement>("[data-sr-spy-section]"),
     );
-    spyLinks = Array.from(
+    spyLinks = hydratedOnly(
       mainContent.querySelectorAll<HTMLElement>("[data-sr-spy-link]"),
     );
+
+    // Hydration itself causes no DOM mutation, so poll briefly until the
+    // skipped (still-streaming) nodes have been hydrated by React.
+    if (rescanTimer) clearTimeout(rescanTimer);
+    rescanTimer = null;
+    if (skippedUnhydrated && rescanAttempts < 100) {
+      rescanAttempts += 1;
+      rescanTimer = setTimeout(() => {
+        scanTargets();
+        requestTick();
+      }, 100);
+    } else if (!skippedUnhydrated) {
+      rescanAttempts = 0;
+    }
   };
 
   let rafId = 0;
@@ -419,6 +473,7 @@ export function initScrollReveal(mainContent: HTMLElement | null) {
     earlyObserver?.disconnect();
     domObserver?.disconnect();
     if (mutationTimer) clearTimeout(mutationTimer);
+    if (rescanTimer) clearTimeout(rescanTimer);
     if (fallbackRevealTimer) clearTimeout(fallbackRevealTimer);
     if (revealRaf1) window.cancelAnimationFrame(revealRaf1);
     if (revealRaf2) window.cancelAnimationFrame(revealRaf2);

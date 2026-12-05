@@ -18,7 +18,10 @@
     "db:push": "supabase db push --remote",
     "db:types": "supabase gen types typescript --linked --schema public > src/types/database.ts",
     "test:db": "node supabase/tests/security-check.mjs .",
-    "db:bundle": "node scripts/bundle-sql.mjs"
+    "db:seed": "node scripts/build-seed.mjs",
+    "predb:bundle": "node scripts/build-seed.mjs",
+    "db:bundle": "node scripts/bundle-sql.mjs",
+    "db:images": "node scripts/upload-seed-images.mjs"
   },
   "dependencies": {
     "@date-fns/tz": "1.5.0",

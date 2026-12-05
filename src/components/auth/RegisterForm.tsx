@@ -194,7 +194,7 @@ export function RegisterForm({
 
         <div className="space-y-1.5">
           <h2 className="text-xl font-bold text-[#0F2E12] sm:text-2xl">
-            Confirm your email
+            Confirm Your Email
           </h2>
           <p className="mx-auto max-w-md text-xs leading-relaxed text-[#606F49] sm:text-sm">
             We sent a confirmation link to{" "}
@@ -218,7 +218,7 @@ export function RegisterForm({
             onClick={() => setConfirmationSentTo(null)}
             className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#c7ddb5] bg-white px-5 py-2.5 text-sm font-semibold text-[#4b6043] transition-colors hover:bg-[#F4F7F1] cursor-pointer"
           >
-            Use another email
+            Use Another Email
           </button>
         </div>
       </div>
@@ -531,7 +531,7 @@ export function RegisterForm({
           href={loginHref}
           className="font-semibold text-[#245A1F] hover:text-[#3F7A2E] hover:underline"
         >
-          Sign in instead
+          Sign In Instead
         </Link>
       </div>
     </div>

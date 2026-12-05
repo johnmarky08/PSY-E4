@@ -55,7 +55,7 @@ const LEVEL_OPTIONS: { value: DifficultyLevel; label: string }[] = [
 ];
 
 const EXAM_OPTIONS: { value: ExamPeriod | ""; label: string }[] = [
-  { value: "", label: "All exams" },
+  { value: "", label: "All Exams" },
   { value: "prelims", label: "Prelims" },
   { value: "midterms", label: "Midterms" },
   { value: "finals", label: "Finals" },
@@ -302,7 +302,7 @@ export function StudyLibraryClient({
             aria-hidden="true"
           />
           <label htmlFor="study-library-search" className="sr-only">
-            Search titles or module text
+            Search Titles or Module Text
           </label>
           <input
             id="study-library-search"
@@ -349,7 +349,7 @@ export function StudyLibraryClient({
               applyFilters({ category, subject: "" }, "Filtering category…")
             }
             options={[
-              { value: "", label: "All categories" },
+              { value: "", label: "All Categories" },
               ...data.categories.map((c) => ({ value: c.slug, label: c.name })),
             ]}
           />
@@ -363,7 +363,7 @@ export function StudyLibraryClient({
               applyFilters({ subject }, "Filtering subject…")
             }
             options={[
-              { value: "", label: "All subjects" },
+              { value: "", label: "All Subjects" },
               ...visibleSubjects.map((s) => ({ value: s.id, label: s.name })),
             ]}
           />
@@ -375,7 +375,7 @@ export function StudyLibraryClient({
             value={activeFilters.tag}
             onChange={(tag) => applyFilters({ tag }, "Filtering tag…")}
             options={[
-              { value: "", label: "All tags" },
+              { value: "", label: "All Tags" },
               ...data.tags.map((t) => ({ value: t.slug, label: t.name })),
             ]}
           />
@@ -388,7 +388,7 @@ export function StudyLibraryClient({
             onChange={(difficulty) =>
               applyFilters({ difficulty }, "Filtering difficulty…")
             }
-            options={[{ value: "", label: "All levels" }, ...LEVEL_OPTIONS]}
+            options={[{ value: "", label: "All Levels" }, ...LEVEL_OPTIONS]}
           />
         </div>
 
@@ -491,14 +491,14 @@ export function StudyLibraryClient({
                 aria-hidden="true"
               />
               <h2 className="text-sm font-bold text-[#0F2E12] sm:text-base">
-                Matching passages inside modules
+                Matching Passages Inside Modules
               </h2>
             </div>
             <Link
               href={`/search?q=${encodeURIComponent(initialFilters.q.trim())}`}
               className="inline-flex items-center gap-1 text-xs font-semibold text-[#245A1F] hover:underline"
             >
-              <span>Open full search</span>
+              <span>Open Full Search</span>
               <ArrowRight
                 className="h-3.5 w-3.5"
                 strokeWidth={2}
@@ -529,7 +529,7 @@ export function StudyLibraryClient({
                     </p>
                   </div>
                   <span className="mt-2.5 inline-flex items-center gap-1 text-[11px] font-semibold text-[#245A1F]">
-                    <span>Jump to section</span>
+                    <span>Jump to Section</span>
                     <ArrowRight
                       className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5"
                       strokeWidth={2}
@@ -551,8 +551,8 @@ export function StudyLibraryClient({
               as="h2"
               text={
                 selectedCategoryObj
-                  ? `${selectedCategoryObj.name} modules`
-                  : "Module library"
+                  ? `${selectedCategoryObj.name} Modules`
+                  : "Module Library"
               }
               triggerKey={initialFilters.category || "all"}
               className="text-lg font-bold text-[#0F2E12] sm:text-xl"
@@ -590,7 +590,7 @@ export function StudyLibraryClient({
                 />
               </span>
               <h3 className="mt-3.5 text-base font-bold text-[#0F2E12] sm:text-lg">
-                No matching modules found
+                No Matching Modules Found
               </h3>
               <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-[#606F49] sm:text-sm">
                 Try broadening your search terms or clearing one of the active

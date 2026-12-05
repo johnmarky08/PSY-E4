@@ -275,7 +275,7 @@ export function DashboardDirectoryNav({
             strokeWidth={2}
             aria-hidden="true"
           />
-          <span className="text-sm font-semibold">In this dashboard</span>
+          <span className="text-sm font-semibold">In This Dashboard</span>
         </span>
         <span className="rounded-full border border-white/12 bg-white/8 px-2 py-0.5 text-[10.5px] font-semibold text-[#CFE1B9]">
           {items[activeIdx]?.num ?? "01"} / 0{items.length}
@@ -388,12 +388,12 @@ export function DashboardDirectoryNav({
 
       <div className="border-t border-[#EEF3E9] bg-[#F8FAF6] px-5 py-4">
         <div className="flex items-center justify-between text-xs font-medium text-[#606F49]">
-          <span className="font-semibold text-[#0F2E12]">Your progress</span>
+          <span className="font-semibold text-[#0F2E12]">Your Progress</span>
           <Link
             href="/account/progress"
             className="font-semibold text-[#245A1F] hover:underline"
           >
-            View history
+            View History
           </Link>
         </div>
         <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[#ddead1]">

@@ -49,7 +49,7 @@ export function ForgotPasswordForm() {
         </div>
         <div className="space-y-1.5">
           <h2 className="text-xl font-bold text-[#0F2E12] sm:text-2xl">
-            Check your inbox
+            Check Your Inbox
           </h2>
           <p className="mx-auto max-w-md text-xs leading-relaxed text-[#606F49] sm:text-sm">
             If an account exists for{" "}

@@ -1,6 +1,6 @@
 # PSY E4 security notes (OWASP Top 10:2025)
 
-No system is "invulnerable". This document lists what defends against each OWASP Top 10 category, and the residual risks we accepted. `npm run test:db` checks most database controls (55 checks), and CI runs it on every push.
+No system is "invulnerable". This document lists what defends against each OWASP Top 10 category, and the residual risks we accepted. `npm run test:db` checks most database controls (75 checks), and CI runs it on every push.
 
 ## A01 Broken Access Control
 
@@ -9,7 +9,7 @@ No system is "invulnerable". This document lists what defends against each OWASP
 - Quiz rows (`quiz_attempts`, `quiz_attempt_items`) have **no** insert/update grants for API roles. Only service-role SQL functions write them, after the server re-reads ownership.
 - **Answers are never sent before grading.** Items are invisible through the API while an attempt is in progress. Challenge answers stay hidden until the challenge ends (`attempt_items_visible()`).
 - IDOR: every action re-reads rows with `user_id = caller` and never trusts ids or scores from the client. Admin pages 404 for non-admins, and every admin action calls `requireAdmin()`.
-- Storage: users can only write in their own `avatars/{uid}/` folder; only admins can write `module-images`. No SELECT policies, so files can't be listed.
+- Storage: users can only write in their own `avatars/{uid}/` folder; only admins can write `module-images`. No SELECT policies, so files can't be listed. Uploaded original documents (`module-originals`) are in a **private** bucket that only admins can write; readers get short-lived signed URLs. Every bucket restricts object names by pattern, MIME type and size.
 - Deactivated users fail every RLS check and are **banned in Auth**, which kills their refresh tokens.
 - Open redirects: `?next=` is filtered by `safeNextPath()` (relative paths only).
 
@@ -18,7 +18,7 @@ No system is "invulnerable". This document lists what defends against each OWASP
 - Security headers on every response: strict CSP (`frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, restricted `connect-src`/`img-src`/`form-action`), HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP. `X-Powered-By` is removed.
 - Secrets: only `NEXT_PUBLIC_*` values reach the browser. The service-role key is in a `server-only` module.
 - Every `security definer` function sets `search_path`. Extensions live in the `extensions` schema. Internal tables live in a `private` schema that the API does not expose.
-- Server Action body limit: 4 MB.
+- Server Action body limit: 32 MB, sized for document imports (originals are capped at 30 MB). Every action still validates and size-checks its input (`sanitizeDoc` node limits, 1 MB per section, 200,000 characters per module).
 
 ## A03 Software Supply Chain Failures
 
@@ -34,8 +34,8 @@ No system is "invulnerable". This document lists what defends against each OWASP
 
 ## A05 Injection
 
-- No SQL string building: PostgREST parameterizes every query, and SQL functions use typed parameters. The only filter string (`.or(...)` in `claimEditLock`) contains a server-verified UUID and a server-generated timestamp.
-- XSS: module content is TipTap JSON, validated against a **strict whitelist** (`sanitizeDoc`) on save and rendered as React elements (never `dangerouslySetInnerHTML`). Links are allowed only in footers, and only `http(s)`/`mailto`. Search snippets are split into elements, not injected as HTML.
+- No SQL string building: PostgREST parameterizes every query, and SQL functions use typed parameters. The only filter string (`.or(...)` in `tryClaim`, used by `claimEditLock` and `heartbeat`) contains a server-verified UUID and a server-generated timestamp.
+- XSS: module content is TipTap JSON, validated against a **strict whitelist** (`sanitizeDoc`) on save and rendered as React elements (never `dangerouslySetInnerHTML`). Links are allowed only in footers, and only `http(s)`/`mailto`. Search snippets are split into elements, not injected as HTML. Imported original documents are shown with scripts and event handlers stripped, inside `<iframe sandbox="">` (no scripts, no same-origin access).
 - zod validates every Server Action input. Lengths are also capped by DB `check` constraints.
 
 ## A06 Insecure Design
@@ -76,4 +76,5 @@ No system is "invulnerable". This document lists what defends against each OWASP
 - Supabase session cookies are readable by JavaScript, because the browser client needs them for Storage uploads. The CSP and the HTML-free rendering mitigate this.
 - Students can read enabled key terms of published modules (sentences and definitions), the same text they can read in the module itself.
 - Public buckets: anyone with an image's exact (random UUID) URL can open it, including images in drafts.
+- Per-IP rate limits trust Netlify's `x-nf-client-connection-ip`. On other hosts the code falls back to `X-Real-IP` / `X-Forwarded-For`, which clients can forge; per-identifier limits still apply, but set up a trusted IP header before hosting elsewhere.
 - Supabase Auth sees the Netlify IP for server-side logins. The app's own limiter covers this, but raise the Supabase per-IP limit as described in `docs/SETUP.md`.

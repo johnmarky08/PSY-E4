@@ -288,7 +288,7 @@ export function ChallengeCenterClient({
                       htmlFor="challenge-topic-select"
                       className="block text-xs font-semibold text-[#4b6043] sm:text-sm"
                     >
-                      Challenge topic
+                      Challenge Topic
                     </label>
                     <div className="mt-2">
                       <AnimatedSelect
@@ -374,7 +374,7 @@ export function ChallengeCenterClient({
                           aria-hidden="true"
                         />
                       )}
-                      <span>Start challenge</span>
+                      <span>Start Challenge</span>
                       <ArrowRight
                         className="h-4 w-4"
                         strokeWidth={2}
@@ -422,7 +422,7 @@ export function ChallengeCenterClient({
                     href="/challenge/leaderboard"
                     className="text-xs font-semibold text-[#245A1F] hover:underline"
                   >
-                    Full board
+                    Full Board
                   </Link>
                 )}
               </div>
@@ -436,8 +436,8 @@ export function ChallengeCenterClient({
                   items={
                     [
                       { id: "overall", label: "Overall" },
-                      { id: "selected", label: "Selected module" },
-                      { id: "weekly", label: "This week" },
+                      { id: "selected", label: "Selected Module" },
+                      { id: "weekly", label: "This Week" },
                     ] as const
                   }
                   value={activeTab}
@@ -493,7 +493,7 @@ export function ChallengeCenterClient({
                   </div>
 
                   <h3 className="mt-4 text-base font-bold text-[#0F2E12] sm:text-lg">
-                    The podium is wide open
+                    The Podium Is Wide Open
                   </h3>
                   <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-[#606F49] sm:text-sm">
                     {activeTab === "weekly"
@@ -528,7 +528,7 @@ export function ChallengeCenterClient({
                         className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-xs font-semibold text-white shadow-2xs transition-all active:scale-[0.98] hover:bg-[#3F7A2E] sm:text-sm"
                       >
                         <Zap className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                        <span>Start a timed challenge</span>
+                        <span>Start a Timed Challenge</span>
                       </Link>
                     </div>
                   )}

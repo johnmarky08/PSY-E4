@@ -32,19 +32,19 @@ const SEARCH_GUIDE_STEPS = [
   {
     num: "01",
     badge: "Key Terms",
-    title: "Bolded psychology concepts",
+    title: "Bolded Psychology Concepts",
     copy: "Search any bolded term or theorist to surface its exact contextual sentence across published modules.",
   },
   {
     num: "02",
     badge: "Section Jump",
-    title: "Direct section deep-links",
+    title: "Direct Section Deep-Links",
     copy: "Tap any matching passage card to open the Module Reader right at that section without losing your place.",
   },
   {
     num: "03",
     badge: "Snap & Browse",
-    title: "Sticky search + snap groups",
+    title: "Sticky Search + Snap Groups",
     copy: "Keep the search bar pinned while snapping smoothly between matching module groups and suggested topics.",
   },
 ];
@@ -123,7 +123,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
             aria-hidden="true"
           />
           <label htmlFor="global-study-search" className="sr-only">
-            Search modules, sections, and key terms
+            Search Modules, Sections, and Key Terms
           </label>
           <input
             id="global-study-search"
@@ -261,7 +261,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
                 </span>
                 <BlurText
                   as="h2"
-                  text="Search across every published module"
+                  text="Search Across Every Published Module"
                   className="mt-3.5 text-base font-bold text-[#0F2E12] sm:text-xl"
                 />
                 <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-[#606F49] sm:text-sm">
@@ -359,7 +359,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
                   <div>
                     <BlurText
                       as="h2"
-                      text="Section & key-term passages"
+                      text="Section & Key-Term Passages"
                       triggerKey={data.query}
                       className="text-lg font-bold text-[#0F2E12] sm:text-xl"
                     />
@@ -401,7 +401,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
                           href={`/study/${group.slug}`}
                           className="inline-flex items-center gap-1 text-xs font-semibold text-[#245A1F] hover:underline"
                         >
-                          <span>Open module</span>
+                          <span>Open Module</span>
                           <ArrowRight
                             className="h-3.5 w-3.5"
                             strokeWidth={2}
@@ -422,7 +422,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
                                 {hit.section_title ?? "Module Section"}
                               </p>
                               <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#245A1F]">
-                                <span>Read section</span>
+                                <span>Read Section</span>
                                 <ArrowRight
                                   className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
                                   strokeWidth={2}
@@ -452,7 +452,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
                 <div className="flex items-baseline justify-between gap-2 border-b border-[#EEF3E9] pb-2.5">
                   <div>
                     <h2 className="text-lg font-bold text-[#0F2E12] sm:text-xl">
-                      Matching modules
+                      Matching Modules
                     </h2>
                     <p className="mt-0.5 text-xs text-[#606F49]">
                       <CountUp value={data.matchingModules.length} />{" "}

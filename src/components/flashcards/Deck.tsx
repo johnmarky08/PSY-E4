@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -98,11 +98,28 @@ export function Deck({
 
   const card = queue[0] ?? null;
 
+  const flipTimerRef = useRef<number | null>(null);
+  const flipRafRef = useRef<number | null>(null);
   const triggerPhysicalFlip = useCallback(() => {
-    setFlipAnimating(true);
+    // A new tap restarts the lift cleanly instead of letting the previous tap's
+    // timer cut it off mid-flip (which made the card visibly snap).
+    if (flipTimerRef.current) window.clearTimeout(flipTimerRef.current);
+    if (flipRafRef.current) window.cancelAnimationFrame(flipRafRef.current);
+    setFlipAnimating(false);
     setFlipped((f) => !f);
-    window.setTimeout(() => setFlipAnimating(false), 620);
+    flipRafRef.current = window.requestAnimationFrame(() => {
+      setFlipAnimating(true);
+      flipTimerRef.current = window.setTimeout(() => setFlipAnimating(false), 640);
+    });
   }, []);
+
+  useEffect(
+    () => () => {
+      if (flipTimerRef.current) window.clearTimeout(flipTimerRef.current);
+      if (flipRafRef.current) window.cancelAnimationFrame(flipRafRef.current);
+    },
+    [],
+  );
 
   const handleReview = useCallback(
     (result: "know" | "learning") => {
@@ -205,7 +222,7 @@ export function Deck({
               <h1 className="text-base font-bold leading-snug text-[#0F2E12] sm:text-lg">
                 {effectiveDeckTitle}
               </h1>
-              {card?.moduleTitle && effectiveDeckTitle === "All modules" && (
+              {card?.moduleTitle && effectiveDeckTitle === "All Modules" && (
                 <p className="mt-0.5 text-xs font-medium text-[#3F7A2E]">
                   {card.moduleTitle}
                 </p>
@@ -231,7 +248,7 @@ export function Deck({
                   router.push(`/practice/flashcards?${sp.toString()}`);
                 }}
                 options={[
-                  { value: "all", label: "All modules" },
+                  { value: "all", label: "All Modules" },
                   ...effectiveModules.map((m) => ({
                     value: m.slug,
                     label: m.title,
@@ -259,7 +276,7 @@ export function Deck({
               <CheckCircle2 className="h-7 w-7" strokeWidth={2} aria-hidden="true" />
             </div>
             <h2 className="mt-4 text-xl font-bold text-[#0F2E12]">
-              Deck complete!
+              Deck Complete!
             </h2>
             <p className="mx-auto mt-1.5 max-w-sm text-xs leading-relaxed text-[#606F49] sm:text-sm">
               You completed {reviewedCount}{" "}
@@ -277,14 +294,14 @@ export function Deck({
                   className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E] sm:text-sm cursor-pointer"
                 >
                   <RotateCcw className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                  <span>Study again</span>
+                  <span>Study Again</span>
                 </button>
               )}
               <Link
                 href="/practice"
                 className="inline-flex min-h-11 items-center rounded-xl border border-[#c7ddb5] bg-white px-5 py-2.5 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] sm:text-sm"
               >
-                Back to practice
+                Back to Practice
               </Link>
             </div>
           </div>
@@ -393,7 +410,7 @@ export function Deck({
                 ) : (
                   <RotateCcw className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
                 )}
-                <span>Still learning</span>
+                <span>Still Learning</span>
               </button>
 
               <button
@@ -407,7 +424,7 @@ export function Deck({
                 ) : (
                   <Check className="h-4 w-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
                 )}
-                <span>I know this</span>
+                <span>I Know This</span>
               </button>
             </div>
           </div>

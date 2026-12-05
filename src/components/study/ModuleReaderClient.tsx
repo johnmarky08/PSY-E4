@@ -377,6 +377,11 @@ export function ModuleReaderClient({
 
   const tocTargetIdx = tocHoverIdx !== null ? tocHoverIdx : activeIndex;
 
+  // Each button sits in a `position: relative` <li>, so its own offsetTop is
+  // always 0; the pill (absolute in the <ol>) needs the <li>'s offset.
+  const tocItemOffset = (el: HTMLElement) =>
+    (el.offsetParent instanceof HTMLLIElement ? el.offsetParent.offsetTop : 0) + el.offsetTop;
+
   // Gliding light-green active section pill
   useLayoutEffect(() => {
     const pill = tocActivePillRef.current;
@@ -387,7 +392,7 @@ export function ModuleReaderClient({
       return;
     }
     pill.style.opacity = "1";
-    pill.style.transform = `translate3d(0, ${el.offsetTop}px, 0)`;
+    pill.style.transform = `translate3d(0, ${tocItemOffset(el)}px, 0)`;
     pill.style.height = `${el.offsetHeight}px`;
   }, [activeIndex, tocEntered, sections.length]);
 
@@ -404,7 +409,7 @@ export function ModuleReaderClient({
       return;
     }
     pill.style.opacity = "1";
-    pill.style.transform = `translate3d(0, ${el.offsetTop}px, 0)`;
+    pill.style.transform = `translate3d(0, ${tocItemOffset(el)}px, 0)`;
     pill.style.height = `${el.offsetHeight}px`;
   }, [tocHoverIdx, activeIndex, tocEntered, sections.length]);
 
@@ -733,7 +738,7 @@ export function ModuleReaderClient({
     () => [
       {
         id: "full" as const,
-        label: "Full page",
+        label: "Full Page",
         icon: <List className="h-4 w-4" strokeWidth={2} aria-hidden="true" />,
       },
       {
@@ -751,7 +756,7 @@ export function ModuleReaderClient({
     () => [
       {
         id: "web" as const,
-        label: "Web format",
+        label: "Web Format",
         icon: <BookMarked className="h-4 w-4" strokeWidth={2} aria-hidden="true" />,
       },
       {
@@ -817,7 +822,7 @@ export function ModuleReaderClient({
       <div className="mx-auto max-w-2xl px-4 py-16 text-center">
         <div className="rounded-3xl border border-[#ddead1] bg-white p-8 shadow-card">
           <h1 className="text-xl font-bold text-[#0F2E12]">
-            Module unavailable
+            Module Unavailable
           </h1>
           <p className="mt-2 text-sm text-[#606F49]">
             This module has been unpublished or removed from the Study Library.
@@ -865,6 +870,22 @@ export function ModuleReaderClient({
           data-sr="up"
           className="relative mx-auto max-w-6xl space-y-4"
         >
+          {adminPreviewBackHref && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Link
+                href={adminPreviewBackHref}
+                title="Back to the module editor"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#3F7A2E] bg-[#163B19] px-3.5 py-2 text-xs font-semibold text-[#DCEBCA] transition-colors hover:bg-[#1E4D1B] sm:text-sm"
+              >
+                <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                <span>Back to Editor</span>
+              </Link>
+              <span className="rounded-full border border-[#3F7A2E] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#A9C78B]">
+                Student Preview
+              </span>
+            </div>
+          )}
+
           {/* Optional module switcher; keep the page title as the first header element. */}
           {!adminPreviewBackHref && effectivePeerModules.length > 1 && (
             <div className="flex justify-end">
@@ -985,7 +1006,7 @@ export function ModuleReaderClient({
                   darkReader ? "text-[#F1F8EB]" : "text-[#0F2E12]"
                 }`}
               >
-                In this module
+                In This Module
               </h2>
               <span
                 className={`text-[11px] font-semibold ${
@@ -1137,7 +1158,7 @@ export function ModuleReaderClient({
                       strokeWidth={1.9}
                       aria-hidden="true"
                     />
-                    <span>Key terms in module</span>
+                    <span>Key Terms in Module</span>
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <span
@@ -1177,7 +1198,7 @@ export function ModuleReaderClient({
             {/* Restore module identity and section structure when the outer hero/TOC leave fullscreen. */}
             <div className="pq-reader-fullscreen-context">
               <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#3F7A2E] dark:text-[#9BE086]">
-                Module reader
+                Module Reader
               </p>
               <h2 className="mt-1 text-xl font-bold leading-tight text-[#0F2E12] dark:text-[#F1F8EB] sm:text-2xl">
                 {effectiveModule.title}
@@ -1229,7 +1250,7 @@ export function ModuleReaderClient({
                       darkReader ? "text-[#A8C293]" : "text-[#606F49]"
                     }`}
                   >
-                    Reading progress
+                    Reading Progress
                   </span>
                   <div
                     className={`h-2 max-w-44 flex-1 overflow-hidden rounded-full ${
@@ -1373,7 +1394,7 @@ export function ModuleReaderClient({
                           darkReader ? "text-[#9BE086]" : "text-[#245A1F]"
                         }`}
                       >
-                        Hide list
+                        Hide List
                       </button>
                     </div>
                     <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -1418,7 +1439,7 @@ export function ModuleReaderClient({
                   <div className="flex min-w-0 items-center gap-2.5">
                     <FileText className="h-5 w-5 shrink-0 text-[#245A1F] dark:text-[#9BE086]" aria-hidden="true" />
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-[#0F2E12] dark:text-[#F1F8EB]">Original document</p>
+                      <p className="text-xs font-bold text-[#0F2E12] dark:text-[#F1F8EB]">Original Document</p>
                       <p className="truncate text-[11px] text-[#606F49] dark:text-[#A8C293]">{originalFileName}</p>
                     </div>
                   </div>
@@ -1471,7 +1492,7 @@ export function ModuleReaderClient({
                     <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
                       <FileText className="h-7 w-7 text-[#728359]" aria-hidden="true" />
                       <p className="text-sm font-semibold text-[#0F2E12] dark:text-[#F1F8EB]">Original file is not available in this session.</p>
-                      <button type="button" onClick={() => handleFormatModeChange("web")} className="rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E]">Return to web format</button>
+                      <button type="button" onClick={() => handleFormatModeChange("web")} className="rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E]">Return to Web Format</button>
                     </div>
                   )}
                 </div>
@@ -1681,7 +1702,7 @@ export function ModuleReaderClient({
                         strokeWidth={2}
                         aria-hidden="true"
                       />
-                      <span>Practice this module</span>
+                      <span>Practice This Module</span>
                     </Link>
 
                     <Link
@@ -1866,7 +1887,7 @@ export function ModuleReaderClient({
                               darkReader ? "text-[#9BE086]" : "text-[#245A1F]"
                             }`}
                           >
-                            <span>Jump to section</span>
+                            <span>Jump to Section</span>
                             <ArrowRight
                               className="h-3 w-3"
                               strokeWidth={2.2}
@@ -1930,7 +1951,7 @@ export function ModuleReaderClient({
                         }`}
                       >
                         <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-                        <span>Prev term</span>
+                        <span>Prev Term</span>
                       </button>
                     )}
                     {termModalMeta.nextTerm && (
@@ -1949,7 +1970,7 @@ export function ModuleReaderClient({
                             : "border-[#ddead1] bg-[#F8FAF6] text-[#0F2E12] hover:bg-[#EEF3E9]"
                         }`}
                       >
-                        <span>Next term</span>
+                        <span>Next Term</span>
                         <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
                       </button>
                     )}

@@ -1831,27 +1831,22 @@ html.dark .pq-skeleton::after {
   -webkit-perspective: 1400px;
 }
 
-@keyframes pqPhysicalCardLiftBack {
-  0% {
-    transform: translateZ(0) rotateY(0deg) scale(1);
-  }
-  42% {
-    transform: translateZ(28px) rotateY(92deg) scale(1.02);
-  }
+/*
+ * The rotation is ONE continuous transition with a single easing curve. (The old
+ * version used keyframes at 42% with an ease-out curve per segment, so the card
+ * slowed to a near-stop mid-flip and then re-accelerated: the "lag in the middle".)
+ * The physical lift runs separately on the independent `scale`/`translate`
+ * properties, peaking at the halfway point without interrupting the rotation.
+ */
+@keyframes pqCardLift {
+  0%,
   100% {
-    transform: translateZ(0) rotateY(180deg) scale(1);
+    scale: 1;
+    translate: 0 0 0;
   }
-}
-
-@keyframes pqPhysicalCardLiftFront {
-  0% {
-    transform: translateZ(0) rotateY(180deg) scale(1);
-  }
-  42% {
-    transform: translateZ(28px) rotateY(88deg) scale(1.02);
-  }
-  100% {
-    transform: translateZ(0) rotateY(0deg) scale(1);
+  50% {
+    scale: 1.035;
+    translate: 0 -6px 24px;
   }
 }
 
@@ -1860,7 +1855,7 @@ html.dark .pq-skeleton::after {
   position: relative;
   transform-style: preserve-3d;
   -webkit-transform-style: preserve-3d;
-  transition: transform 580ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 620ms cubic-bezier(0.45, 0.05, 0.25, 1);
   will-change: transform;
 }
 
@@ -1872,19 +1867,14 @@ html.dark .pq-skeleton::after {
   transform: rotateY(180deg);
 }
 
-.pq-flip-card-inner[data-flipping="true"][data-flipped="true"] {
-  animation: pqPhysicalCardLiftBack 580ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.pq-flip-card-inner[data-flipping="true"][data-flipped="false"] {
-  animation: pqPhysicalCardLiftFront 580ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.pq-flip-card-inner[data-flipping="true"] {
+  animation: pqCardLift 620ms ease-in-out;
 }
 
 .pq-flip-card-face {
   grid-area: 1 / 1;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  transform-style: preserve-3d;
   box-shadow:
     0 18px 38px -16px rgba(7, 24, 8, 0.45),
     0 2px 6px rgba(15, 46, 18, 0.12),

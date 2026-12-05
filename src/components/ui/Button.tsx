@@ -37,6 +37,8 @@ export function Button({
 }: ButtonProps) {
   return (
     <button
+      // browser extensions inject attributes (e.g. fdprocessedid) before hydration
+      suppressHydrationWarning
       className={cn(
         "inline-flex select-none items-center justify-center gap-2 font-semibold transition-all duration-200 enabled:active:scale-[0.98] enabled:cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45 disabled:saturate-50",
         variantClasses[variant],

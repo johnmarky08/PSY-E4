@@ -220,7 +220,7 @@ export function LoginForm({
               href="/forgot-password"
               className="shrink-0 py-0.5 text-xs font-semibold text-[#245A1F] hover:text-[#3F7A2E] hover:underline"
             >
-              Forgot password?
+              Forgot Password?
             </Link>
           </div>
         </div>
@@ -251,7 +251,7 @@ export function LoginForm({
           href={signupHref}
           className="font-semibold text-[#245A1F] hover:text-[#3F7A2E] hover:underline"
         >
-          Create new account
+          Create New Account
         </Link>
       </div>
     </div>

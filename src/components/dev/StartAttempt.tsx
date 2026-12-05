@@ -7,9 +7,9 @@ import { retryWrong, startAttempt } from "@/actions/quiz";
 import { AnimatedSelect } from "@/components/ui/AnimatedSelect";
 
 const TYPES = [
-  { value: "multiple_choice", label: "Multiple choice" },
+  { value: "multiple_choice", label: "Multiple Choice" },
   { value: "identification", label: "Identification" },
-  { value: "true_false", label: "True / false" },
+  { value: "true_false", label: "True / False" },
 ];
 
 export function StartAttemptForm({
@@ -49,7 +49,7 @@ export function StartAttemptForm({
         ))}
       </fieldset>
       <fieldset>
-        <legend>Question types</legend>
+        <legend>Question Types</legend>
         {TYPES.map((t) => (
           <label key={t.value} style={{ display: "block" }}>
             <input type="checkbox" name="types" value={t.value} defaultChecked /> {t.label}
@@ -67,7 +67,7 @@ export function StartAttemptForm({
             { value: "10", label: "10" },
             { value: "20", label: "20" },
             { value: "50", label: "50" },
-            { value: "100", label: "All (up to 100)" },
+            { value: "100", label: "All (Up to 100)" },
           ]}
         />
       </div>
@@ -87,7 +87,7 @@ export function StartChallengeButton({ challengeId }: { challengeId: string }) {
         const res = await startAttempt({ mode: "challenge", challengeId });
         if (res.ok) router.push(`/challenge/${res.data.attemptId}`);
         else setError(res.message);
-      })}>{pending ? "Starting…" : "Start challenge"}</button>
+      })}>{pending ? "Starting…" : "Start Challenge"}</button>
       {error && <small role="alert"> {error}</small>}
     </span>
   );

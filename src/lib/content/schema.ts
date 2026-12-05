@@ -158,7 +158,11 @@ export function sanitizeDoc(input: unknown, opts: Options): DocNode {
       case "image": {
         if (opts.profile === "footer") fail("Images are not allowed in the footer");
         const path = attrs.path;
-        if (typeof path !== "string" || !IMAGE_PATH_RE.test(path)) fail("Invalid image path");
+        if (typeof path !== "string" || !IMAGE_PATH_RE.test(path)) {
+          // Say what was wrong (paths are random ids, nothing sensitive) so the cause is diagnosable.
+          const shown = typeof path === "string" ? `"${path.slice(0, 120)}"` : "missing";
+          fail(`Invalid image path (${shown}). Re-add the picture with "Add picture".`);
+        }
         if (opts.moduleId && !path.startsWith(`${opts.moduleId}/`)) fail("Image belongs to another module");
         const alt = typeof attrs.alt === "string" ? attrs.alt.trim() : "";
         if (!alt) fail("Every image needs alt text");

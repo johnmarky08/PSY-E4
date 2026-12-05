@@ -268,7 +268,7 @@ export function AdminModulesClient({
             { label: "Drafts", value: draftCount },
             { label: "Students & Staff", value: data.overview.users },
             {
-              label: "Attempts this week",
+              label: "Attempts This Week",
               value: data.overview.attemptsThisWeek,
             },
           ].map((stat) => (
@@ -365,7 +365,7 @@ export function AdminModulesClient({
         {filteredModules.length === 0 ? (
           <div className="rounded-3xl border border-[#ddead1] bg-white p-10 text-center shadow-card">
             <p className="text-sm font-bold text-[#0F2E12]">
-              No modules match your filter
+              No Modules Match Your Filter
             </p>
             <p className="mt-1 text-xs text-[#606F49]">
               Create a new module from scratch to add sections and key terms.
@@ -375,7 +375,7 @@ export function AdminModulesClient({
               className="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E]"
             >
               <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-              <span>New module</span>
+              <span>New Module</span>
             </Link>
           </div>
         ) : (

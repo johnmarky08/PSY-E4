@@ -58,7 +58,7 @@ export function LeaderboardTable({
             <Trophy className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
           </span>
           <p className="mt-3 text-sm font-bold text-[#0F2E12]">
-            The weekly podium is open
+            The Weekly Podium Is Open
           </p>
           <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-[#606F49]">
             No timed challenge scores posted yet this week. Complete a run to claim #1.

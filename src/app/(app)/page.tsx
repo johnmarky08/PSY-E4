@@ -346,7 +346,7 @@ async function DashboardContent() {
                   htmlFor="dashboard-search"
                   className="sr-only"
                 >
-                  Find a topic or term
+                  Find a Topic or Term
                 </label>
                 <form
                   action="/search"

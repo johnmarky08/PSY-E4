@@ -531,7 +531,7 @@ function PostLoginLogoGateInner() {
         onClick={finishAndDismiss}
         className="mt-6 min-h-9 rounded-full border border-[#c7ddb5] bg-white px-4 py-1.5 text-xs font-semibold text-[#245A1F] shadow-2xs transition-colors hover:border-[#9CC481] hover:bg-[#F4F8F0] dark:border-white/15 dark:bg-[#152818] dark:text-[#DCEBCA] dark:hover:bg-[#1D3521] outline-none cursor-pointer"
       >
-        Continue to workspace
+        Continue to Workspace
       </button>
     </div>
   );

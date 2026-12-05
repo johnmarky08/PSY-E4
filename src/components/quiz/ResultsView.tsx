@@ -264,7 +264,7 @@ export function ResultsView({
               ) : (
                 <RotateCcw className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
               )}
-              <span>Try again</span>
+              <span>Try Again</span>
             </button>
 
             {!isChallenge && missedCount > 0 && missedCount < attempt.question_count && (
@@ -283,7 +283,7 @@ export function ResultsView({
               href={isChallenge ? "/challenge" : "/practice"}
               className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#c7ddb5] bg-white px-5 py-2.5 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#F4F7F1] sm:text-sm"
             >
-              {isChallenge ? "Back to challenge" : "Back to practice"}
+              {isChallenge ? "Back to Challenge" : "Back to Practice"}
             </Link>
           </div>
         </section>
@@ -299,7 +299,7 @@ export function ResultsView({
               id="review-answers-heading"
               className="text-lg font-bold text-[#0F2E12] sm:text-xl"
             >
-              Review your answers
+              Review Your Answers
             </h2>
 
             {items && items.length > 0 && (
@@ -334,12 +334,12 @@ export function ResultsView({
                 <Lock className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
               </div>
               <p className="mt-3 text-sm font-bold text-[#0F2E12]">
-                Challenge answer key is protected
+                Challenge Answer Key Is Protected
               </p>
               <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-[#606F49] sm:text-sm">
                 Answers are hidden
                 {data.answersRevealAt
-                  ? ` until ${new Date(data.answersRevealAt).toLocaleString()}`
+                  ? ` until ${new Date(data.answersRevealAt).toLocaleString("en-US", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" })}`
                   : " while this challenge is active"}{" "}
                 so every classmate competes fairly.
               </p>
@@ -431,7 +431,7 @@ export function ResultsView({
                           href={i.link}
                           className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#245A1F] transition-colors hover:text-[#0F2E12] hover:underline sm:text-sm"
                         >
-                          <span>Review the section</span>
+                          <span>Review the Section</span>
                           <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
                         </Link>
                       </div>

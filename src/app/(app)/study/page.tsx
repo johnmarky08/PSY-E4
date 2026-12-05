@@ -88,7 +88,7 @@ async function StudyLibraryBody({
             </div>
 
             <h1 className="mt-2 text-2xl font-bold text-white sm:text-3xl lg:text-[2rem]">
-              Your module library
+              Your Module Library
             </h1>
             <p className="mt-1.5 text-xs leading-relaxed text-[#CFE1B9]/90 sm:text-sm">
               Explore a topic in full-page or card view. Your place is saved as

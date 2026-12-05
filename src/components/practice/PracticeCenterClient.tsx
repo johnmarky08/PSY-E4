@@ -33,12 +33,15 @@ import {
 import type { QuestionType } from "@/types/db";
 
 const QUESTION_TYPE_OPTIONS: { value: QuestionType; label: string }[] = [
-  { value: "multiple_choice", label: "Multiple choice" },
+  { value: "multiple_choice", label: "Multiple Choice" },
   { value: "identification", label: "Identification" },
-  { value: "true_false", label: "True or false" },
+  { value: "true_false", label: "True or False" },
 ];
 
 const QUESTION_COUNT_OPTIONS = [5, 10, 15, 20, 25, 30];
+/** Same bounds as the server's startAttempt schema. */
+const MIN_QUESTIONS = 1;
+const MAX_QUESTIONS = 100;
 
 const emptySubscribe = () => () => {};
 function useIsHydrated() {
@@ -104,6 +107,20 @@ export function PracticeCenterClient({
     "true_false",
   ]);
   const [questionCount, setQuestionCount] = useState<number>(10);
+  // Raw text of the count field, so users can type freely before it is validated.
+  const [questionCountInput, setQuestionCountInput] = useState("10");
+  const questionCountError = (() => {
+    const t = questionCountInput.trim();
+    if (!t) return "Enter a number of questions.";
+    if (!/^\d+$/.test(t)) return "Use a whole number.";
+    const n = Number(t);
+    if (n < MIN_QUESTIONS || n > MAX_QUESTIONS) return `Choose between ${MIN_QUESTIONS} and ${MAX_QUESTIONS}.`;
+    return null;
+  })();
+  const setCount = (n: number) => {
+    setQuestionCount(n);
+    setQuestionCountInput(String(n));
+  };
   const [flashcardModuleId, setFlashcardModuleId] = useState<string>(() => {
     if (initialModuleParam) {
       const match = effectiveModules.find(
@@ -214,6 +231,10 @@ export function PracticeCenterClient({
     }
     if (selectedTypes.length === 0) {
       setErrorMsg("Choose at least one question type.");
+      return;
+    }
+    if (questionCountError) {
+      setErrorMsg(`Number of questions: ${questionCountError}`);
       return;
     }
 
@@ -337,7 +358,7 @@ export function PracticeCenterClient({
               Practice Center
             </p>
             <h1 className="text-2xl font-bold leading-tight text-white sm:text-4xl">
-              Your weak spots
+              Your Weak Spots
             </h1>
             <p className="max-w-xl text-xs leading-relaxed text-[#CFE1B9] sm:text-sm">
               Focus on terms you missed in an earlier quiz. Correct answers remove
@@ -378,7 +399,7 @@ export function PracticeCenterClient({
               ) : (
                 <Target className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
               )}
-              <span>Practice weak spots</span>
+              <span>Practice Weak Spots</span>
             </button>
           </div>
 
@@ -388,7 +409,7 @@ export function PracticeCenterClient({
                 <Check className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
               </div>
               <h2 className="mt-3 text-base font-bold text-[#0F2E12]">
-                Zero weak spots right now
+                Zero Weak Spots Right Now
               </h2>
               <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-[#606F49] sm:text-sm">
                 Take a practice quiz from any module. Any terms you miss will gather
@@ -398,7 +419,7 @@ export function PracticeCenterClient({
                 href="/practice"
                 className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#c7ddb5] bg-white px-5 py-2.5 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] sm:text-sm"
               >
-                <span>Build a practice quiz</span>
+                <span>Build a Practice Quiz</span>
                 <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
               </Link>
             </div>
@@ -422,7 +443,7 @@ export function PracticeCenterClient({
                         href={`/study/${w.moduleSlug}`}
                         className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-3 py-1.5 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9]"
                       >
-                        <span>Review module</span>
+                        <span>Review Module</span>
                         <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
                       </Link>
                     )}
@@ -454,7 +475,7 @@ export function PracticeCenterClient({
             Practice Center
           </p>
           <h1 className="mt-2 text-2xl font-bold leading-tight text-white sm:text-4xl lg:text-[2.5rem]">
-            Make it stick.
+            Make It Stick.
           </h1>
           <p className="mt-2 max-w-xl text-xs leading-relaxed text-[#CFE1B9] sm:text-sm">
             No timer and no ranking. Practice as often as you need.
@@ -505,7 +526,7 @@ export function PracticeCenterClient({
                 id="build-quiz-heading"
                 className="text-lg font-bold text-[#0F2E12] sm:text-xl"
               >
-                Build a practice quiz
+                Build a Practice Quiz
               </h2>
             </div>
 
@@ -524,7 +545,7 @@ export function PracticeCenterClient({
                       }
                       className="text-[#245A1F] hover:underline cursor-pointer"
                     >
-                      Select all
+                      Select All
                     </button>
                     <span className="text-[#c7ddb5]" aria-hidden="true">
                       |
@@ -646,20 +667,71 @@ export function PracticeCenterClient({
                 htmlFor="practice-question-count"
                 className="block text-xs font-semibold text-[#4b6043] sm:text-sm"
               >
-                3. Number of questions
+                3. Number of Questions
               </label>
-              <div className="mt-2 w-48 max-w-full sm:w-52">
-                <AnimatedSelect
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <input
                   id="practice-question-count"
-                  ariaLabel="Number of questions"
-                  value={String(questionCount)}
-                  onChange={(val) => setQuestionCount(Number(val))}
-                  options={QUESTION_COUNT_OPTIONS.map((n) => ({
-                    value: String(n),
-                    label: `${n} questions`,
-                  }))}
+                  type="number"
+                  inputMode="numeric"
+                  min={MIN_QUESTIONS}
+                  max={MAX_QUESTIONS}
+                  step={1}
+                  value={questionCountInput}
+                  aria-invalid={Boolean(questionCountError)}
+                  aria-describedby="practice-question-count-help"
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    setQuestionCountInput(raw);
+                    const n = Number(raw);
+                    if (/^\d+$/.test(raw) && n >= MIN_QUESTIONS && n <= MAX_QUESTIONS) setQuestionCount(n);
+                  }}
+                  onBlur={() => {
+                    // Snap out-of-range or partial input back to something valid.
+                    const n = Math.round(Number(questionCountInput));
+                    if (!Number.isFinite(n) || questionCountInput.trim() === "") setCount(questionCount);
+                    else setCount(Math.min(MAX_QUESTIONS, Math.max(MIN_QUESTIONS, n)));
+                  }}
+                  className={`min-h-11 w-28 rounded-xl border bg-[#FAFDF8] px-3.5 py-2 text-sm font-semibold text-[#0F2E12] focus:bg-white focus:outline-none focus:ring-2 ${
+                    questionCountError
+                      ? "border-red-400 focus:border-red-500 focus:ring-red-200"
+                      : "border-[#c7ddb5] focus:border-[#245A1F] focus:ring-[#245A1F]/15"
+                  }`}
                 />
+                <span className="text-xs font-medium text-[#606F49]">questions</span>
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label="Quick picks">
+                  {QUESTION_COUNT_OPTIONS.map((n) => {
+                    const selected = questionCountInput.trim() === String(n);
+                    return (
+                      <button
+                        key={n}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => setCount(n)}
+                        className={`min-h-9 min-w-10 rounded-lg border px-2.5 text-xs font-semibold transition-colors cursor-pointer ${
+                          selected
+                            ? "border-[#245A1F] bg-[#245A1F] text-white"
+                            : "border-[#c7ddb5] bg-white text-[#245A1F] hover:bg-[#EEF3E9]"
+                        }`}
+                      >
+                        {n}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
+              {questionCountError ? (
+                <p id="practice-question-count-help" className="mt-1.5 text-xs font-medium text-red-700">
+                  {questionCountError}
+                </p>
+              ) : (
+                <p id="practice-question-count-help" className="mt-1.5 text-xs text-[#606F49]">
+                  Type any number from {MIN_QUESTIONS} to {MAX_QUESTIONS}, or pick a preset.
+                  {questionCount > availableQuestionsCount && availableQuestionsCount > 0
+                    ? ` Only ${availableQuestionsCount} are available, so the quiz will use all of them.`
+                    : ""}
+                </p>
+              )}
               <p className="mt-2 text-xs text-[#606F49]">
                 <CountUp
                   value={availableQuestionsCount}
@@ -674,7 +746,7 @@ export function PracticeCenterClient({
             <div className="mt-6">
               <button
                 type="button"
-                disabled={isPending || selectedModuleIds.length === 0}
+                disabled={isPending || selectedModuleIds.length === 0 || Boolean(questionCountError)}
                 onClick={handleStartPractice}
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-3 text-sm font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] disabled:opacity-45 cursor-pointer"
               >
@@ -685,7 +757,7 @@ export function PracticeCenterClient({
                     aria-hidden="true"
                   />
                 ) : null}
-                <span>Start quiz</span>
+                <span>Start Quiz</span>
                 <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
               </button>
             </div>
@@ -723,7 +795,7 @@ export function PracticeCenterClient({
                   htmlFor="flashcards-module-select"
                   className="block text-xs font-semibold text-[#4b6043] sm:text-sm"
                 >
-                  Choose a module
+                  Choose a Module
                 </label>
                 <div className="mt-2">
                   <AnimatedSelect
@@ -732,7 +804,7 @@ export function PracticeCenterClient({
                     value={flashcardModuleId}
                     onChange={setFlashcardModuleId}
                     options={[
-                      { value: "all", label: "All modules" },
+                      { value: "all", label: "All Modules" },
                       ...effectiveModules.map((mod) => ({
                         value: mod.id,
                         label: mod.title,
@@ -749,7 +821,7 @@ export function PracticeCenterClient({
                   onChange={(e) => setStillLearningOnly(e.target.checked)}
                   className="h-4 w-4 rounded border-[#97A97C] accent-[#245A1F]"
                 />
-                <span>Review only &ldquo;Still learning&rdquo; cards</span>
+                <span>Review Only &ldquo;Still Learning&rdquo; Cards</span>
               </label>
 
               <div className="mt-4">
@@ -789,7 +861,7 @@ export function PracticeCenterClient({
                     id="weak-spots-heading"
                     className="text-lg font-bold text-[#0F2E12] sm:text-xl"
                   >
-                    Your weak spots
+                    Your Weak Spots
                   </h2>
                 </div>
                 {effectiveWeakSpots.length > 0 && (
@@ -797,7 +869,7 @@ export function PracticeCenterClient({
                     href="/practice/weak-spots"
                     className="text-xs font-semibold text-[#245A1F] hover:underline"
                   >
-                    View list
+                    View List
                   </Link>
                 )}
               </div>
@@ -837,7 +909,7 @@ export function PracticeCenterClient({
                   onClick={() => handleStartWeakSpots()}
                   className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#c7ddb5] bg-white px-4 py-2.5 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] disabled:opacity-50 sm:text-sm cursor-pointer"
                 >
-                  <span>Practice weak spots</span>
+                  <span>Practice Weak Spots</span>
                 </button>
               </div>
               </div>

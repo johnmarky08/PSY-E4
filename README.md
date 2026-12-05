@@ -18,13 +18,16 @@ npm run dev
 
 ```
 supabase/migrations/   SQL schema, RLS, functions (0001–0013, re-runnable)
-supabase/seed.sql      starter labels, sample module and challenge
+supabase/seed.sql      the 10 PSY E4 default modules (generated from supabase/seed/; npm run db:seed)
+supabase/seed/         module sources, pictures, and how to edit them (see its README)
+supabase/wipe-content.sql  content wipe used by replace-modules.sql (keeps users)
 supabase/reset.sql     wipe script used by the fresh bundle (npm run db:bundle)
 supabase/tests/        database security regression checks (npm run test:db)
 src/actions/           Server Actions (all writes)
 src/lib/               auth guards, data loaders, content + quiz logic (pure, unit-tested)
-src/components/        RichText renderer, editor, test-UI helpers
-src/app/               bare TEST UI pages at the spec's routes (to be restyled)
+src/components/        UI: module editor, reader, quiz, flashcards, admin, shared ui/ (Toaster, Dialog)
+src/hooks/             client hooks (fullscreen surface, unsaved-changes guard)
+src/app/               App Router pages (student app, admin, auth, API routes)
 ```
 
 ## Checks

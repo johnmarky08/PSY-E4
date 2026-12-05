@@ -218,7 +218,7 @@ export function ModuleUploadWizard({
     >
       <div className="flex items-start justify-between gap-3">
         <h2 className="text-base font-bold text-[#0F2E12] sm:text-lg">
-          Import a document
+          Import a Document
         </h2>
         {onClose && (
           <button

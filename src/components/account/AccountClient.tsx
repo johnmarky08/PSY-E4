@@ -8,6 +8,7 @@ import React, {
   useTransition,
 } from "react";
 import Link from "next/link";
+import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 import { usePathname, useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -47,12 +48,12 @@ import {
 } from "@/lib/preview-store";
 
 const YEAR_OPTIONS = [
-  { value: "", label: "Not specified" },
-  { value: "1", label: "1st year" },
-  { value: "2", label: "2nd year" },
-  { value: "3", label: "3rd year" },
-  { value: "4", label: "4th year" },
-  { value: "5", label: "5th year" },
+  { value: "", label: "Not Specified" },
+  { value: "1", label: "1st Year" },
+  { value: "2", label: "2nd Year" },
+  { value: "3", label: "3rd Year" },
+  { value: "4", label: "4th Year" },
+  { value: "5", label: "5th Year" },
 ];
 
 function formatAttemptDate(iso: string) {
@@ -61,6 +62,8 @@ function formatAttemptDate(iso: string) {
       month: "short",
       day: "numeric",
       year: "numeric",
+      // fixed zone: server (UTC) and browser must format identically for hydration
+      timeZone: "Asia/Manila",
     });
   } catch {
     return iso.slice(0, 10);
@@ -118,6 +121,14 @@ export function AccountClient({
     data.profile.year_level ? String(data.profile.year_level) : "",
   );
   const [section, setSection] = useState(data.profile.section ?? "");
+  // Last saved values: the unsaved-changes guard compares the form against these.
+  const [savedProfile, setSavedProfile] = useState(() => ({
+    displayName: data.profile.display_name,
+    username: data.profile.username,
+    course: data.profile.course ?? "",
+    yearLevel: data.profile.year_level ? String(data.profile.year_level) : "",
+    section: data.profile.section ?? "",
+  }));
   const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string | null>(
     data.profile.avatar_url,
   );
@@ -139,6 +150,18 @@ export function AccountClient({
 
   const [deletePassword, setDeletePassword] = useState("");
   const [deleteConfirm, setDeleteConfirm] = useState("");
+
+  const profileDirty =
+    displayName !== savedProfile.displayName ||
+    username !== savedProfile.username ||
+    course !== savedProfile.course ||
+    yearLevel !== savedProfile.yearLevel ||
+    section !== savedProfile.section;
+  useUnsavedChangesGuard(profileDirty || Boolean(currentPassword || newPassword), {
+    message: profileDirty
+      ? "Your profile has unsaved changes. Leave now and they will be lost."
+      : "You started changing your password but haven't saved it. Leave anyway?",
+  });
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [dataNotice, setDataNotice] = useState<string | null>(null);
 
@@ -197,6 +220,7 @@ export function AccountClient({
           avatar_url: avatarPreviewUrl,
         });
         setRefreshTick((t) => t + 1);
+        setSavedProfile({ displayName, username, course, yearLevel, section });
         setProfileStatus({
           kind: "ok",
           text: "Profile saved to this preview session.",
@@ -228,6 +252,7 @@ export function AccountClient({
         display_name: displayName.trim() || data.profile.display_name,
         username: normalizedUser || data.profile.username,
       });
+      setSavedProfile({ displayName, username, course, yearLevel, section });
       router.refresh();
       setProfileStatus({ kind: "ok", text: "Profile saved." });
     });
@@ -376,7 +401,7 @@ export function AccountClient({
             Account Management
           </p>
           <h1 className="mt-2 text-2xl font-bold leading-tight text-white sm:text-4xl">
-            My account
+            My Account
           </h1>
           <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-[#CFE1B9] sm:text-sm">
             Your profile, learning history and security settings.
@@ -486,7 +511,7 @@ export function AccountClient({
                         onClick={() => fileRef.current?.click()}
                         className="inline-flex min-h-10 items-center rounded-xl border border-[#4b6043] bg-white px-4 py-2 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] sm:text-sm cursor-pointer"
                       >
-                        Change picture
+                        Change Picture
                       </button>
 
                       {data.email && (
@@ -502,7 +527,7 @@ export function AccountClient({
                           htmlFor="acc-display-name"
                           className="block text-xs font-semibold text-[#4b6043] sm:text-sm"
                         >
-                          Display name
+                          Display Name
                         </label>
                         <input
                           id="acc-display-name"
@@ -560,7 +585,7 @@ export function AccountClient({
                           htmlFor="acc-year-level"
                           className="block text-xs font-semibold text-[#4b6043] sm:text-sm"
                         >
-                          Year level
+                          Year Level
                         </label>
                         <div className="mt-1.5">
                           <AnimatedSelect
@@ -630,7 +655,7 @@ export function AccountClient({
                               aria-hidden="true"
                             />
                           )}
-                          <span>Save profile</span>
+                          <span>Save Profile</span>
                         </button>
                       </div>
                     </form>
@@ -673,13 +698,15 @@ export function AccountClient({
                         htmlFor="sec-current-pw"
                         className="block text-xs font-semibold text-[#4b6043] sm:text-sm"
                       >
-                        Current password
+                        Current Password
                       </label>
                       <div className="relative mt-1.5">
                         <input
                           id="sec-current-pw"
                           type={showCurrentPw ? "text" : "password"}
                           required
+                          autoComplete="current-password"
+                          placeholder="Enter your current password"
                           value={currentPassword}
                           onChange={(e) => setCurrentPassword(e.target.value)}
                           className="min-h-11 w-full rounded-xl border border-[#c7ddb5] bg-white py-2.5 pl-3.5 pr-11 text-sm text-[#0F2E12] focus:border-[#245A1F] focus:outline-none"
@@ -706,7 +733,7 @@ export function AccountClient({
                         htmlFor="sec-new-pw"
                         className="block text-xs font-semibold text-[#4b6043] sm:text-sm"
                       >
-                        New password
+                        New Password
                       </label>
                       <div className="relative mt-1.5">
                         <input
@@ -754,7 +781,7 @@ export function AccountClient({
                       disabled={pending}
                       className="inline-flex min-h-10 items-center rounded-xl border border-[#245A1F] bg-[#EEF3E9] px-4 py-2 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#E2F0DA] sm:text-sm cursor-pointer"
                     >
-                      Update password
+                      Update Password
                     </button>
                   </form>
 
@@ -765,7 +792,7 @@ export function AccountClient({
                     >
                       <h3 className="flex items-center gap-2 text-sm font-bold text-red-800">
                         <Trash2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                        <span>Delete account</span>
+                        <span>Delete Account</span>
                       </h3>
                       <p className="text-xs leading-relaxed text-[#606F49]">
                         Permanently removes your account, reading progress, and
@@ -800,7 +827,7 @@ export function AccountClient({
                         disabled={pending || deleteConfirm !== "DELETE"}
                         className="inline-flex min-h-10 items-center rounded-xl bg-red-700 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-red-800 disabled:opacity-40 cursor-pointer"
                       >
-                        Permanently delete account
+                        Permanently Delete Account
                       </button>
                     </form>
                   )}
@@ -901,7 +928,7 @@ export function AccountClient({
                     href="/account/progress"
                     className="shrink-0 whitespace-nowrap text-xs font-semibold text-[#245A1F] hover:underline"
                   >
-                    Full history
+                    Full History
                   </Link>
                 )}
               </div>
@@ -931,7 +958,7 @@ export function AccountClient({
               {/* Recent quizzes */}
               <div className="mt-6">
                 <h3 className="text-sm font-bold text-[#0F2E12]">
-                  Recent quizzes
+                  Recent Quizzes
                 </h3>
                 {effectiveAttempts.length === 0 ? (
                   <p className="mt-2.5 text-xs text-[#606F49]">
@@ -1026,7 +1053,7 @@ export function AccountClient({
                       onClick={handleClearLocalProgress}
                       className="inline-flex min-h-10 items-center rounded-xl bg-[#E6F0DF] px-4 py-2 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#d7e7cc] sm:text-sm cursor-pointer"
                     >
-                      Clear my progress
+                      Clear My Progress
                     </button>
 
                     {data.profile.role === "admin" ? (
@@ -1045,7 +1072,7 @@ export function AccountClient({
                           strokeWidth={2}
                           aria-hidden="true"
                         />
-                        <span>Switch back to student preview</span>
+                        <span>Switch Back to Student Preview</span>
                       </button>
                     ) : (
                       <button

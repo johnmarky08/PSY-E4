@@ -471,7 +471,7 @@ export function MasteryScrollytelling({
                   Missed-Term Recovery
                 </span>
                 <span className="rounded-full bg-[#245A1F] px-2 py-0.5 text-[10px] font-semibold text-[#DCEBCA]">
-                  Auto-prioritized
+                  Auto-Prioritized
                 </span>
               </div>
 

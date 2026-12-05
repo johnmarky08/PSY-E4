@@ -309,7 +309,7 @@ export function AdminLabelsClient({
 
       {/* TAGS */}
       <section className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-6">
-        <h2 className="text-base font-bold text-[#0F2E12]">Module tags</h2>
+        <h2 className="text-base font-bold text-[#0F2E12]">Module Tags</h2>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -345,7 +345,7 @@ export function AdminLabelsClient({
             className="inline-flex min-h-10 items-center gap-1 rounded-xl bg-[#245A1F] px-4 text-xs font-semibold text-white cursor-pointer"
           >
             <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
-            <span>Add tag</span>
+            <span>Add Tag</span>
           </button>
         </form>
 
@@ -426,7 +426,7 @@ export function AdminChallengesClient({
         <div className="flex items-center gap-2">
           <Clock className="h-5 w-5 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
           <h2 className="text-lg font-bold text-[#0F2E12]">
-            Create timed challenge
+            Create Timed Challenge
           </h2>
         </div>
 
@@ -467,7 +467,7 @@ export function AdminChallengesClient({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="block text-xs font-semibold text-[#4b6043]">
-                Challenge title *
+                Challenge Title *
               </label>
               <input
                 type="text"
@@ -496,7 +496,7 @@ export function AdminChallengesClient({
 
             <div>
               <label className="block text-xs font-semibold text-[#4b6043]">
-                Question count (5–100)
+                Question Count (5–100)
               </label>
               <input
                 type="number"
@@ -510,7 +510,7 @@ export function AdminChallengesClient({
 
             <div>
               <label className="block text-xs font-semibold text-[#4b6043]">
-                Time limit (seconds, 60–3600)
+                Time Limit (Seconds, 60–3600)
               </label>
               <input
                 type="number"
@@ -526,7 +526,7 @@ export function AdminChallengesClient({
 
           <div>
             <span className="block text-xs font-semibold text-[#4b6043]">
-              Included modules *
+              Included Modules *
             </span>
             <div className="mt-2 flex flex-wrap gap-2">
               {modules.map((m) => {
@@ -568,7 +568,7 @@ export function AdminChallengesClient({
               <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
             )}
             <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
-            <span>Create challenge</span>
+            <span>Create Challenge</span>
           </button>
         </form>
       </section>
@@ -684,7 +684,7 @@ export function AdminUsersClient({
       <section className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7">
         <div className="flex items-center gap-2">
           <Users className="h-5 w-5 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
-          <h2 className="text-lg font-bold text-[#0F2E12]">Create account</h2>
+          <h2 className="text-lg font-bold text-[#0F2E12]">Create Account</h2>
         </div>
 
         <form
@@ -765,7 +765,7 @@ export function AdminUsersClient({
             className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[#245A1F] px-4 text-xs font-semibold text-white hover:bg-[#3F7A2E] sm:text-sm cursor-pointer"
           >
             <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
-            <span>Create user</span>
+            <span>Create User</span>
           </button>
         </form>
       </section>
@@ -827,7 +827,7 @@ export function AdminUsersClient({
                 >
                   <Shield className="h-3.5 w-3.5 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
                   <span>
-                    {u.role === "admin" ? "Make student" : "Make admin"}
+                    {u.role === "admin" ? "Make Student" : "Make Admin"}
                   </span>
                 </button>
 
@@ -987,7 +987,7 @@ export function AdminTrashClient({
           <div className="flex items-center gap-2">
             <Trash2 className="h-5 w-5 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
             <h2 className="text-lg font-bold text-[#0F2E12]">
-              Trashed modules &amp; sections
+              Trashed Modules &amp; Sections
             </h2>
           </div>
 
@@ -1010,7 +1010,7 @@ export function AdminTrashClient({
               }
               className="rounded-xl border border-[#c7ddb5] bg-[#F8FAF6] px-3.5 py-1.5 text-xs font-semibold text-[#0F2E12] hover:bg-[#EEF3E9] cursor-pointer"
             >
-              Purge expired items
+              Purge Expired Items
             </button>
           )}
         </div>
@@ -1088,7 +1088,7 @@ export function AdminTrashClient({
                             onClick={() => handlePurgeModule(m)}
                             className="inline-flex min-h-8 items-center rounded-lg bg-red-50 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 cursor-pointer"
                           >
-                            Delete forever
+                            Delete Forever
                           </button>
                         </div>
                         {isDeleting && (
@@ -1171,7 +1171,7 @@ export function AdminTrashClient({
                           }
                           className="inline-flex min-h-8 items-center rounded-lg bg-red-50 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 cursor-pointer"
                         >
-                          Delete forever
+                          Delete Forever
                         </button>
                       </div>
                     </li>
@@ -1226,7 +1226,7 @@ export function AdminSettingsClient({
         <div className="flex items-center gap-2">
           <Settings className="h-5 w-5 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
           <h2 className="text-lg font-bold text-[#0F2E12]">
-            Platform settings
+            Platform Settings
           </h2>
         </div>
 
@@ -1256,7 +1256,7 @@ export function AdminSettingsClient({
 
         <div className="max-w-xs">
           <label className="block text-xs font-semibold text-[#4b6043] sm:text-sm">
-            Trash retention window (days)
+            Trash Retention Window (Days)
           </label>
           <input
             type="number"
@@ -1304,7 +1304,7 @@ export function AdminSettingsClient({
           }}
           className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E] sm:text-sm cursor-pointer"
         >
-          Save settings
+          Save Settings
         </button>
       </section>
     </div>
@@ -1330,7 +1330,7 @@ export function AdminAuditClient({
         <div className="flex items-center gap-2">
           <ClipboardList className="h-5 w-5 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
           <h2 className="text-lg font-bold text-[#0F2E12]">
-            Security &amp; content audit log
+            Security &amp; Content Audit Log
           </h2>
         </div>
 

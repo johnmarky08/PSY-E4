@@ -1,5 +1,6 @@
--- Align the starter module's displayed author with the PSY E4 product branding.
-update public.module_authors
-set name = 'PSY E4 Team'
-where module_id = '00000000-0000-4000-8000-000000001000'
-  and name = 'PsychQuest Team';
+-- 0012 -- intentionally empty.
+-- This migration used to rename the author of the temporary sample module
+-- ("Introduction to Conditioning"). That placeholder is gone: seed.sql now holds
+-- the 10 PSY E4 default modules. The file stays so databases that already
+-- recorded migration 0012 (Supabase CLI history) keep matching this folder.
+select 1;

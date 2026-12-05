@@ -17,7 +17,7 @@ export function DocxImport({
         aria-hidden="true"
       />
       <p className="mt-2 text-sm font-semibold text-[#0F2E12]">
-        Document upload is temporarily disabled
+        Document Upload Is Temporarily Disabled
       </p>
       <p className="mt-1 text-xs text-[#606F49]">
         Create and structure module sections directly in the editor.

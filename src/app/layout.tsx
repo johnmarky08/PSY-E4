@@ -3,6 +3,7 @@ import { ThemeProvider } from "@/components/layout/ThemeProvider";
 import { GlobalNavigationFeedback } from "@/components/ui/NavigationFeedback";
 import { PostLoginLogoGate } from "@/components/ui/PsychQuestLogo";
 import { Toaster } from "@/components/ui/Toaster";
+import { DialogHost } from "@/components/ui/Dialog";
 import "./globals.css";
 
 export const viewport: Viewport = {
@@ -51,7 +52,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: PRE_PAINT_INIT_SCRIPT }}
         />
       </head>
-      <body className="min-h-dvh w-full max-w-full overflow-x-clip bg-[#F3F6F0] text-[#0F2E12] antialiased selection:bg-[#A9C78B] selection:text-[#0F2E12]">
+      <body suppressHydrationWarning className="min-h-dvh w-full max-w-full overflow-x-clip bg-[#F3F6F0] text-[#0F2E12] antialiased selection:bg-[#A9C78B] selection:text-[#0F2E12]">
         <ThemeProvider>
           <PostLoginLogoGate />
           <GlobalNavigationFeedback />
@@ -59,6 +60,7 @@ export default function RootLayout({
             {children}
           </div>
           <Toaster />
+          <DialogHost />
         </ThemeProvider>
       </body>
     </html>

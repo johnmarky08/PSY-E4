@@ -101,8 +101,8 @@ export function ModuleCard({ module }: { module: LibraryModule }) {
             {percent >= 100
               ? "Completed"
               : percent > 0
-                ? "In progress"
-                : "Not started"}
+                ? "In Progress"
+                : "Not Started"}
           </span>
           <span className="font-semibold text-[#0F2E12]">{percent}%</span>
         </div>

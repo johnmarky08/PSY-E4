@@ -49,3 +49,36 @@ export function rewriteImagePrefix(doc: DocNode, fromPrefix: string, toPrefix: s
     });
   return { type: "doc", content: mapNodes(doc.content) };
 }
+
+/**
+ * Drop image nodes whose path is missing/invalid or belongs to another module
+ * (e.g. pictures pasted from other pages that were never uploaded), so a save
+ * is not blocked by "Invalid image path". Returns the cleaned doc and a count.
+ */
+export function stripInvalidImages(doc: DocNode, moduleId: string): { doc: DocNode; removed: number } {
+  let removed = 0;
+  const mapNodes = (nodes: BlockNode[] | undefined): BlockNode[] => {
+    const out: BlockNode[] = [];
+    for (const n of nodes ?? []) {
+      if (n?.type === "image") {
+        if (isModuleImagePath((n.attrs as { path?: unknown } | undefined)?.path, moduleId)) out.push(n);
+        else removed++;
+      } else if (n?.type === "bulletList" || n?.type === "orderedList") {
+        out.push({
+          ...n,
+          content: (n.content ?? []).map((li) => {
+            const inner = mapNodes(li.content);
+            return { ...li, content: inner.length > 0 ? inner : [{ type: "paragraph" as const }] };
+          }),
+        });
+      } else if (n?.type === "blockquote") {
+        const inner = mapNodes(n.content);
+        if (inner.length > 0) out.push({ ...n, content: inner }); // a quote must not be empty
+      } else {
+        out.push(n);
+      }
+    }
+    return out;
+  };
+  return { doc: { ...doc, content: mapNodes(doc.content) }, removed };
+}

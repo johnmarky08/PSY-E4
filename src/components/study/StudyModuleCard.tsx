@@ -149,7 +149,7 @@ export function StudyModuleCard({ module }: { module: StudyLibraryItem }) {
                 : "border border-[#c7ddb5] bg-white text-[#0F2E12] hover:border-[#3F7A2E] hover:bg-[#EEF3E9]"
             }`}
           >
-            <span>{isResuming ? "Resume module" : "Open module"}</span>
+            <span>{isResuming ? "Resume Module" : "Open Module"}</span>
             <ArrowRight
               className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
               strokeWidth={2}

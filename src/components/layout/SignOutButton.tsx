@@ -46,7 +46,7 @@ export function SignOutButton({
         ) : (
           <LogOut className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
         )}
-        <span className="whitespace-nowrap">{isPending ? "Signing out..." : "Sign out"}</span>
+        <span className="whitespace-nowrap">{isPending ? "Signing out..." : "Sign Out"}</span>
       </button>
     );
   }
@@ -64,7 +64,7 @@ export function SignOutButton({
       ) : (
         <LogOut className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
       )}
-      <span>{isPending ? "Signing out..." : "Sign out"}</span>
+      <span>{isPending ? "Signing out..." : "Sign Out"}</span>
     </button>
   );
 }

@@ -339,7 +339,7 @@ export async function loadFlashcardsPageData(opts: {
       selectedModuleId: opts.moduleSlugOrId === "all" ? null : (target?.id ?? null),
       selectedTitle:
         opts.moduleSlugOrId === "all"
-          ? "All modules"
+          ? "All Modules"
           : (target?.title ?? "Flashcards"),
       stillLearningOnly: Boolean(opts.stillLearningOnly),
       cards,
@@ -372,7 +372,7 @@ export async function loadFlashcardsPageData(opts: {
     isPreviewMode: false,
     modules,
     selectedModuleId: target?.id ?? null,
-    selectedTitle: target ? target.title : "All modules",
+    selectedTitle: target ? target.title : "All Modules",
     stillLearningOnly: Boolean(opts.stillLearningOnly),
     cards: deck.map((c) => ({
       ...c,
@@ -523,7 +523,7 @@ export async function loadChallengeCenterData(): Promise<ChallengeCenterPayload>
     })[] = [
       {
         id: "00000000-0000-4000-8000-000000002000",
-        title: "All modules",
+        title: "All Modules",
         description:
           "Comprehensive timed sprint across all published psychology modules.",
         question_types: allTypes,
@@ -535,7 +535,7 @@ export async function loadChallengeCenterData(): Promise<ChallengeCenterPayload>
         best: null,
         playedThisWeek: false,
         moduleIds: allModuleIds,
-        topicLabel: "All modules",
+        topicLabel: "All Modules",
       },
       ...snap.modules.map((m, idx) => ({
         id: `00000000-0000-4000-8000-00000000210${idx}`,

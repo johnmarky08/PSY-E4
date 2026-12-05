@@ -50,7 +50,7 @@ async function SearchPageBody({
             </div>
 
             <h1 className="mt-2 text-2xl font-bold text-white sm:text-3xl lg:text-[2rem]">
-              Search modules &amp; key terms
+              Search Modules &amp; Key Terms
             </h1>
             <p className="mt-1.5 text-xs leading-relaxed text-[#CFE1B9]/90 sm:text-sm">
               Find concepts, bolded definitions, and reading sections across

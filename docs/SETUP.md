@@ -36,20 +36,29 @@ Fill in the three Supabase values and keep `NEXT_PUBLIC_SITE_URL=http://localhos
    npm run db:bundle
    ```
 
-   This writes two files:
+   This writes three files (it first rebuilds `supabase/seed.sql` from the module files in `supabase/seed/modules/`):
 
    | File | What it does | When to use it |
    | --- | --- | --- |
    | `supabase/.bundle/setup.sql` | Creates whatever is missing and updates functions, policies and grants. **Keeps all data.** Safe to run any number of times. | First install, and every time the migrations change |
-   | `supabase/.bundle/fresh.sql` | **Deletes all app data and every user account**, then builds everything from scratch with the sample data. | Starting over completely (testing, a broken database) |
+   | `supabase/.bundle/fresh.sql` | **Deletes all app data and every user account**, then builds everything from scratch with the 10 PSY E4 default modules. | Starting over completely (testing, a broken database) |
+   | `supabase/.bundle/replace-modules.sql` | **Deletes every module, label, challenge, quiz attempt, reading/flashcard progress and the audit log**, then loads the 10 PSY E4 default modules. **Keeps all user accounts, profiles and settings.** Leaderboards restart from zero. | Resetting the content to the course defaults without touching accounts |
 
 2. **(dashboard)** Open **SQL Editor → New query**.
 3. Open the file you want in VS Code, select all (**Ctrl+A**), copy, paste it into the editor, and click **Run**.
    - The dashboard warns about **"destructive operations"**. Click **Run anyway**. For `setup.sql` this is triggered by `revoke` statements and `drop policy if exists` (policies are dropped and recreated), and no data is removed. For `fresh.sql` the warning is real: it wipes everything.
 4. You should see **"Success. No rows returned."**
-5. Check it worked: **Table Editor** should list `profiles`, `modules`, `sections`, `key_terms`, `quiz_attempts`, and others. `modules` contains the sample "Introduction to Conditioning".
+5. Check it worked: **Table Editor** should list `profiles`, `modules`, `sections`, `key_terms`, `quiz_attempts`, and others. `modules` contains the 10 PSY E4 default modules ("Week 1: Recruitment and Placement under DOLE" through "Week 10: Modern Recruitment, Technology, Ethics and Externship Preparation").
 
 > Each run is all-or-nothing: if it fails partway, nothing is saved. Copy the error (the `-- ====` markers show which file it came from) and report it.
+
+**Module pictures (once per Supabase project):** the default modules' pictures live in the public `module-images` bucket. After `setup.sql` has created the buckets, run this once from the repository root (it reads `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` from `.env.local` / `.env`; safe to re-run):
+
+   ```bash
+   npm run db:images
+   ```
+
+   Without it the modules still work, but their pictures and covers show as broken images. The files survive `fresh.sql` and `replace-modules.sql`, so you only redo this for a new project. Editing the default modules: see `supabase/seed/README.md`.
 
 **After `fresh.sql`:** all accounts are gone. Sign up again and repeat step 5 (make yourself admin). Uploaded images stay in Storage; empty the `module-images` and `avatars` buckets in **Storage** if you want those gone too.
 
@@ -118,7 +127,7 @@ npx supabase migration repair --status applied 0001 0002 0003 0004 0005 0006 000
 
 3. Reload the app. An **Admin** link appears in the top bar.
 
-Quick smoke test: **Study** shows the sample module; **Practice** starts a quiz; **Challenges** lists "Conditioning Sprint".
+Quick smoke test: **Study** shows the 10 Recruitment and Selection modules with pictures; **Practice** starts a quiz; **Challenges** lists the Prelims, Midterms and Finals review challenges.
 
 ## 6. Netlify
 

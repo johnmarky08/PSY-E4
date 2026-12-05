@@ -11,6 +11,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     return (
       <input
         ref={ref}
+        // password managers / Edge inject attributes (e.g. fdprocessedid) before hydration
+        suppressHydrationWarning
         className={cn(
           // Mobile-first: h-12 (48px) + text-base (16px) prevents iOS Safari zoom on input focus; scales to md:h-11 md:text-sm on desktop
           "h-12 w-full rounded-xl border bg-[#FAFDF8] px-4 text-base text-[#0F2E12] placeholder:text-[#606F49] outline-none transition-all duration-150 disabled:cursor-not-allowed disabled:bg-[#EFF4EB] disabled:opacity-55 md:h-11 md:text-sm",

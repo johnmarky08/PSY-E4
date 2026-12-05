@@ -44,7 +44,7 @@ else toast.error(res.message);
 | `auth.ts` | `signIn({identifier, password, next?})`, `signUp({email, username, displayName, password})`, `signOut()`, `checkUsername(username)`, `requestPasswordReset({email})`, `updatePassword({password})` |
 | `account.ts` | `updateProfile({displayName, course?, yearLevel?, section?})`, `changeUsername(username)`, `changePassword({currentPassword, newPassword})`, `uploadAvatarPath(path)`, `deleteAccount({password, confirm:"DELETE"})` |
 | `modules.ts` | `createModule({title, id?, doc?})`, `saveModuleContent({moduleId, expectedUpdatedAt, meta, doc})`, `setStatus({moduleId, status})`, `duplicateModule(id)`, `trashModule(id)`, `restoreModule(id)`, `purgeModule(id)`, `purgeExpired()`, `restoreSection(id)`, `purgeSection(id)` |
-| `locks.ts` | `claimEditLock(id)`, `heartbeat(id)`, `takeOverLock(id)`, `releaseLock(id)`; beacon: `POST /api/lock/release` with the module id as body |
+| `locks.ts` | `claimEditLock(id)`, `heartbeat(id)`, `takeOverLock(id)`, `releaseLock(id)`; beacon: `POST /api/lock/release` with the module id as body. `claimEditLock` and `heartbeat` both claim the lock when it is free, already yours or stale (2 min), so a lock released by another tab or a late beacon heals itself; `held:false` means another admin holds a fresh lock. |
 | `terms.ts` | `addGlossaryTerm({moduleId, sectionId, term, definition})`, `updateTerm({termId, is_enabled?, definition?, accepted_answers?, hidden_types?})`, `acceptSuggestion({moduleId, sectionId, term, sentence})`, `dismissSuggestion(...)`, `deleteTerm(id)` |
 | `questions.ts` | `createQuestion(q)`, `updateQuestion({id, ...q})`, `deleteQuestion(id)`, `reorderQuestions({moduleId, ids})`, `setQuestionHidden({id, hidden})`, `previewAutoQuestions({moduleId, types?, count?})` |
 | `flashcards.ts` | `createFlashcard({moduleId, front, back, frontImagePath?, backImagePath?})`, `updateFlashcard({id, ...})`, `deleteFlashcard(id)`, `reorderFlashcards({moduleId, ids})` |
@@ -81,13 +81,16 @@ else toast.error(res.message);
 
 ## Editor
 
-`src/components/editor/ModuleEditor.tsx` is a **working** basic editor: edit lock, 30 s heartbeat, beacon release, `localStorage` drafts (`pq:draft:{id}`), optimistic concurrency (`CONFLICT`), image upload with required alt text, live key-term preview, suggestions. Its toolbar, metadata JSON box and Key Terms list are placeholders. Replace them with real UI (shadcn/ui, dnd-kit), but keep:
+`src/components/editor/ModuleEditor.tsx` is the production editor: structured module details, one card per section (heading, subheading, TipTap body), a formatting toolbar with tooltips, the Key Terms & glossary panel, cover upload and footer. Behaviour to keep when changing it:
 
-- the extension list from `components/editor/extensions` (it matches the server whitelist),
-- saving through `saveModuleContent` with the `updatedAt` you loaded,
-- images inserted as `{type:"image", attrs:{path, alt, caption, width, height}}` (path, not URL).
+- **Edit lock:** claimed on open, refreshed every 30 s and whenever the tab becomes visible, released by beacon on `pagehide`/unmount. Losing it shows a toast plus a banner pinned to the bottom of the viewport with *Take Over Lock*.
+- **Saving:** through `saveModuleContent` with the `updatedAt` you loaded (`CONFLICT` if someone saved in between). Send the output of `sanitizeDoc()`, never raw `editor.getJSON()`: ProseMirror attrs are null-prototype objects, which React's Server Action serializer rejects and sends as `null` (that dropped image paths and showed "Invalid image path (missing)").
+- **Unsaved work:** backed up to `localStorage` every 10 s (`pq:editor:draft:v2:{id}`), and `useUnsavedChangesGuard(dirty)` warns before leaving (see *UI helpers*).
+- **Extensions:** use the list from `components/editor/extensions`; it matches the server whitelist in `lib/content/schema.ts`.
+- **Images:** inserted as `{type:"image", attrs:{path, alt, caption, width, height}}` (path, not URL). Alt text is required (asked with `dialog.prompt`). Pasted or dropped image files go through the same upload; `<img>` tags from other sites are ignored, and images without a valid path for this module are dropped on save with a notice (`stripInvalidImages`).
+- **Quote button:** wraps the block in a blockquote and bolds its text. Bold text inside quotes is not extracted as a key term.
 
-Word import: `components/editor/DocxImport.tsx` + `lib/content/docx-import.ts`.
+Document import (Word, PDF, PowerPoint): `components/admin/ModuleUploadWizard.tsx` + `lib/content/document-import.ts` (Word via `lib/content/docx-import.ts`). `components/editor/DocxImport.tsx` is a disabled placeholder.
 
 ## Images
 
@@ -97,8 +100,20 @@ const img = await compressAndUpload(file, "module" | "cover" | "avatar", moduleI
 // module/cover → store img.path in content / cover_path; avatar → call uploadAvatarPath(img.path)
 ```
 
-Build URLs at render time with `moduleImageUrl(path)`.
+Build URLs at render time with `moduleImageUrl(path)`. Valid module image paths are `{moduleId}/{uuid}.webp` or `{moduleId}/cover-{uuid}.webp` (`IMAGE_PATH_RE`); Storage RLS enforces the same pattern.
+
+## UI helpers
+
+- **Toasts:** `toast.success|error|info(message)` from `components/ui/Toaster` (mounted in the root layout).
+- **Dialogs:** never use `window.alert/confirm/prompt`. Use `dialog` from `components/ui/Dialog` (also mounted in the root layout); it matches the key-term modal design and animates in and out:
+  ```ts
+  if (await dialog.confirm({ title: "Delete Module?", message: "…", confirmLabel: "Delete" })) { … }
+  const alt = await dialog.prompt({ title: "Describe This Image", label: "Alt Text", required: true }); // null if cancelled
+  await dialog.alert({ title: "Saved" });
+  ```
+- **Unsaved changes:** `useUnsavedChangesGuard(isDirty, { message? })` from `hooks/useUnsavedChangesGuard` asks with a dialog before in-app link clicks and Back/Forward, and uses the browser prompt on tab close or reload. Links can opt out with `data-skip-unsaved-guard`. Used by the module editor and the account page.
+- **Text style:** headings, labels, buttons, tabs and options use Title Case ("Key Terms", "Save as Draft"); sentences, hints and loading messages use sentence case.
 
 ## Scripts
 
-`npm run dev` · `npm run build` · `npm run lint` · `npm run typecheck` · `npm test` (unit tests) · `npm run test:db` (database security checks, no Docker needed) · `npm run db:push` · `npm run db:types`
+`npm run dev` · `npm run build` · `npm run lint` · `npm run typecheck` · `npm test` (unit tests) · `npm run test:db` (database security checks, no Docker needed) · `npm run db:push` · `npm run db:types` · `npm run db:seed` (regenerate `supabase/seed.sql`) · `npm run db:bundle` (build `setup.sql` / `fresh.sql` / `replace-modules.sql`) · `npm run db:images` (upload default module pictures)

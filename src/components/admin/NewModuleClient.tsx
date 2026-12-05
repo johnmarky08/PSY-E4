@@ -70,7 +70,7 @@ export function NewModuleClient({
             className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-white px-3 py-1.5 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] cursor-pointer"
           >
             {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-            <span className="hidden sm:inline">{isFullscreen ? "Exit fullscreen" : "Fullscreen"}</span>
+            <span className="hidden sm:inline">{isFullscreen ? "Exit Fullscreen" : "Fullscreen"}</span>
           </button>
           <button
             type="button"
@@ -82,7 +82,7 @@ export function NewModuleClient({
             }`}
           >
             <Upload className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-            <span>Upload document</span>
+            <span>Upload Document</span>
           </button>
           <button
             type="button"
@@ -94,7 +94,7 @@ export function NewModuleClient({
             }`}
           >
             <BookOpen className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-            <span>Start blank</span>
+            <span>Start Blank</span>
           </button>
         </div>
       </div>
@@ -112,7 +112,7 @@ export function NewModuleClient({
               <BookOpen className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
             </span>
             <div>
-              <h1 className="text-lg font-bold text-[#0F2E12] sm:text-xl">Start from scratch</h1>
+              <h1 className="text-lg font-bold text-[#0F2E12] sm:text-xl">Start from Scratch</h1>
               <p className="text-xs text-[#606F49] sm:text-sm">
                 Create a structured module with sections and bolded key terms inside the rich-text editor.
               </p>
@@ -122,7 +122,7 @@ export function NewModuleClient({
           <form onSubmit={handleCreateBlank} className="mt-6 max-w-xl space-y-4">
             <div>
               <label htmlFor="new-mod-title" className="block text-xs font-semibold text-[#4b6043] sm:text-sm">
-                Module title *
+                Module Title *
               </label>
               <input
                 id="new-mod-title"
@@ -149,7 +149,7 @@ export function NewModuleClient({
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] disabled:opacity-45 cursor-pointer"
             >
               {pending && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />}
-              <span>Create draft &amp; open editor</span>
+              <span>Create Draft &amp; Open Editor</span>
               <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
             </button>
           </form>
