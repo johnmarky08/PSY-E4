@@ -748,6 +748,16 @@ function SectionBodyEditor({
                         onClick={() => {
                           if (isPreviewMode) return;
                           startTermTransition(async () => {
+                            const ok = await dialog.confirm({
+                              title: "Remove Definition?",
+                              message:
+                                g.source === "glossary"
+                                  ? `The glossary entry "${g.term}" will be deleted. Its flashcard loses this definition.`
+                                  : `The definition for "${g.term}" will be removed from its flashcard.`,
+                              confirmLabel: "Remove",
+                              tone: "danger",
+                            });
+                            if (!ok) return;
                             if (g.source === "glossary") {
                               await deleteTerm(g.id);
                             } else {
@@ -1401,7 +1411,16 @@ export function ModuleEditor({
     }
   }
 
-  function takeOver() {
+  async function takeOver() {
+    if (lock.by) {
+      const ok = await dialog.confirm({
+        title: "Take Over Editing?",
+        message: `${lock.by} is editing this module. If you take over, they switch to read-only and any changes they haven't saved can't be saved.`,
+        confirmLabel: "Take Over Lock",
+        tone: "warning",
+      });
+      if (!ok) return;
+    }
     startTransition(async () => {
       const res = await takeOverLock(moduleId);
       if (res.ok) {
@@ -1589,7 +1608,14 @@ export function ModuleEditor({
             </button>
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
+                const ok = await dialog.confirm({
+                  title: "Discard Local Draft?",
+                  message: "The unsaved draft found in this browser will be deleted. This can't be undone.",
+                  confirmLabel: "Discard Draft",
+                  tone: "danger",
+                });
+                if (!ok) return;
                 window.localStorage.removeItem(draftKey(moduleId));
                 setRestorable(null);
               }}
@@ -2005,7 +2031,14 @@ export function ModuleEditor({
               {coverUrl && (
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
+                    const ok = await dialog.confirm({
+                      title: "Remove Cover Image?",
+                      message: "The module will show no cover once you save.",
+                      confirmLabel: "Remove Cover",
+                      tone: "warning",
+                    });
+                    if (!ok) return;
                     setCoverPath(null);
                     setDirty(true);
                   }}
@@ -2105,8 +2138,15 @@ export function ModuleEditor({
                   return arr;
                 });
               }}
-              onDelete={() => {
+              onDelete={async () => {
                 if (sectionDrafts.length <= 1) return;
+                const ok = await dialog.confirm({
+                  title: "Delete Section?",
+                  message: `"${sec.heading.trim() || `Section ${idx + 1}`}" and everything in it will be removed from this module when you save. Its key terms, questions and flashcards stop being used.`,
+                  confirmLabel: "Delete Section",
+                  tone: "danger",
+                });
+                if (!ok) return;
                 setDirty(true);
                 setSectionDrafts((prev) => prev.filter((s) => s.id !== sec.id));
               }}

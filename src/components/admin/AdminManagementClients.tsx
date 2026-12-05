@@ -55,6 +55,7 @@ import {
   restorePreviewCatalogModule,
 } from "@/lib/preview-store";
 import type { QuestionType } from "@/types/db";
+import { dialog } from "@/components/ui/Dialog";
 
 function StatusBanner({
   status,
@@ -186,6 +187,13 @@ export function AdminLabelsClient({
                   aria-label={`Delete ${c.name}`}
                   onClick={() =>
                     startTransition(async () => {
+                      const ok = await dialog.confirm({
+                        title: "Delete Category?",
+                        message: `"${c.name}" will be deleted. This can't be undone.`,
+                        confirmLabel: "Delete Category",
+                        tone: "danger",
+                      });
+                      if (!ok) return;
                       const res = await deleteLabel({
                         kind: "category",
                         id: c.id,
@@ -287,6 +295,13 @@ export function AdminLabelsClient({
                     aria-label={`Delete ${s.name}`}
                     onClick={() =>
                       startTransition(async () => {
+                        const ok = await dialog.confirm({
+                          title: "Delete Subject?",
+                          message: `"${s.name}" will be deleted. This can't be undone.`,
+                          confirmLabel: "Delete Subject",
+                          tone: "danger",
+                        });
+                        if (!ok) return;
                         const res = await deleteLabel({
                           kind: "subject",
                           id: s.id,
@@ -362,6 +377,13 @@ export function AdminLabelsClient({
                 aria-label={`Delete tag ${t.name}`}
                 onClick={() =>
                   startTransition(async () => {
+                    const ok = await dialog.confirm({
+                      title: "Delete Tag?",
+                      message: `The tag "${t.name}" will be removed from every module that uses it.`,
+                      confirmLabel: "Delete Tag",
+                      tone: "danger",
+                    });
+                    if (!ok) return;
                     const res = await deleteLabel({ kind: "tag", id: t.id });
                     if (!res.ok)
                       setStatusMsg({ kind: "error", text: res.message });
@@ -624,6 +646,13 @@ export function AdminChallengesClient({
                 aria-label={`Delete ${c.title}`}
                 onClick={() =>
                   startTransition(async () => {
+                    const ok = await dialog.confirm({
+                      title: "Delete Challenge?",
+                      message: `"${c.title}" and every student attempt and leaderboard entry for it will be permanently deleted. This can't be undone.`,
+                      confirmLabel: "Delete Challenge",
+                      tone: "danger",
+                    });
+                    if (!ok) return;
                     await deleteChallenge(c.id);
                     router.refresh();
                   })
@@ -814,6 +843,22 @@ export function AdminUsersClient({
                   disabled={pending || isPreviewMode}
                   onClick={() =>
                     startTransition(async () => {
+                      const ok = await dialog.confirm(
+                        u.role === "admin"
+                          ? {
+                              title: "Remove Admin Access?",
+                              message: `@${u.username} will become a student and lose access to the admin workspace.`,
+                              confirmLabel: "Make Student",
+                              tone: "warning",
+                            }
+                          : {
+                              title: "Make This User an Admin?",
+                              message: `@${u.username} will get full admin access: editing and deleting modules, managing users and changing settings.`,
+                              confirmLabel: "Make Admin",
+                              tone: "warning",
+                            },
+                      );
+                      if (!ok) return;
                       const res = await setRole({
                         userId: u.id,
                         role: u.role === "admin" ? "student" : "admin",
@@ -836,6 +881,15 @@ export function AdminUsersClient({
                   disabled={pending || isPreviewMode || u.id === currentUserId}
                   onClick={() =>
                     startTransition(async () => {
+                      if (u.is_active) {
+                        const ok = await dialog.confirm({
+                          title: "Deactivate Account?",
+                          message: `@${u.username} will be signed out and won't be able to sign in until the account is reactivated.`,
+                          confirmLabel: "Deactivate",
+                          tone: "warning",
+                        });
+                        if (!ok) return;
+                      }
                       const res = await setActive({
                         userId: u.id,
                         active: !u.is_active,
@@ -876,6 +930,13 @@ export function AdminUsersClient({
                     aria-label={`Delete ${u.username}`}
                     onClick={() =>
                       startTransition(async () => {
+                        const ok = await dialog.confirm({
+                          title: "Delete User Permanently?",
+                          message: `@${u.username}'s account, progress, quiz history and profile picture will be permanently deleted. This can't be undone.`,
+                          confirmLabel: "Delete User",
+                          tone: "danger",
+                        });
+                        if (!ok) return;
                         const res = await deleteUser(u.id);
                         if (!res.ok)
                           setStatusMsg({ kind: "error", text: res.message });
@@ -936,7 +997,14 @@ export function AdminTrashClient({
     setLocalSections(sections);
   }
 
-  function handlePurgeModule(module: { id: string; title: string }) {
+  async function handlePurgeModule(module: { id: string; title: string }) {
+    const ok = await dialog.confirm({
+      title: "Delete Module Forever?",
+      message: `"${module.title}" will be permanently deleted with its sections, questions, flashcards, pictures and original document. This can't be undone.`,
+      confirmLabel: "Delete Forever",
+      tone: "danger",
+    });
+    if (!ok) return;
     setStatusMsg(null);
     setDeletingModuleId(module.id);
     setCompletedDeleteModuleId(null);
@@ -997,6 +1065,13 @@ export function AdminTrashClient({
               disabled={pending}
               onClick={() =>
                 startTransition(async () => {
+                  const ok = await dialog.confirm({
+                    title: "Purge Expired Items?",
+                    message: "Every trashed module and section past the retention window will be permanently deleted. This can't be undone.",
+                    confirmLabel: "Purge Expired Items",
+                    tone: "danger",
+                  });
+                  if (!ok) return;
                   const res = await purgeExpired();
                   if (res.ok) {
                     setStatusMsg({
@@ -1085,7 +1160,7 @@ export function AdminTrashClient({
                           <button
                             type="button"
                             disabled={pending || isDeleting}
-                            onClick={() => handlePurgeModule(m)}
+                            onClick={() => void handlePurgeModule(m)}
                             className="inline-flex min-h-8 items-center rounded-lg bg-red-50 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 cursor-pointer"
                           >
                             Delete Forever
@@ -1154,6 +1229,13 @@ export function AdminTrashClient({
                           disabled={pending}
                           onClick={() =>
                             startTransition(async () => {
+                              const ok = await dialog.confirm({
+                                title: "Delete Section Forever?",
+                                message: `${s.title ? `"${s.title}"` : "This section"} will be permanently deleted. This can't be undone.`,
+                                confirmLabel: "Delete Forever",
+                                tone: "danger",
+                              });
+                              if (!ok) return;
                               const res = await purgeSection(s.id);
                               if (!res.ok) {
                                 setStatusMsg({

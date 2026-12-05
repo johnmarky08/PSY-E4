@@ -45,6 +45,7 @@ import {
   setPreviewCatalogModuleStatus,
   trashPreviewCatalogModule,
 } from "@/lib/preview-store";
+import { dialog } from "@/components/ui/Dialog";
 
 const noopSub = () => () => {};
 function useHydrated() {
@@ -181,7 +182,14 @@ export function AdminModulesClient({
     });
   }
 
-  function handleTrash(mod: AdminModuleCardItem) {
+  async function handleTrash(mod: AdminModuleCardItem) {
+    const ok = await dialog.confirm({
+      title: "Move Module to Trash?",
+      message: `"${mod.title}" will be hidden from students. You can restore it from Trash until the retention window ends.`,
+      confirmLabel: "Move to Trash",
+      tone: "warning",
+    });
+    if (!ok) return;
     setErrorMsg(null);
     setBusyId(mod.id);
     setDeletingId(mod.id);
@@ -505,7 +513,7 @@ export function AdminModulesClient({
                       type="button"
                       disabled={isBusy || isDeleting}
                       aria-label={`Move ${mod.title} to trash`}
-                      onClick={() => handleTrash(mod)}
+                      onClick={() => void handleTrash(mod)}
                       className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-red-200/80 bg-red-50/75 text-red-700 transition-all active:scale-[0.96] hover:border-red-300 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
                     >
                       <Trash2

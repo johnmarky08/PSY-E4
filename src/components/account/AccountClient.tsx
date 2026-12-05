@@ -9,6 +9,7 @@ import React, {
 } from "react";
 import Link from "next/link";
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
+import { dialog } from "@/components/ui/Dialog";
 import { usePathname, useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -371,7 +372,14 @@ export function AccountClient({
     setDataNotice("Backup JSON downloaded.");
   }
 
-  function handleClearLocalProgress() {
+  async function handleClearLocalProgress() {
+    const ok = await dialog.confirm({
+      title: "Clear My Progress?",
+      message: "Your quiz history and flashcard progress saved in this browser will be deleted. This can't be undone.",
+      confirmLabel: "Clear Progress",
+      tone: "danger",
+    });
+    if (!ok) return;
     clearPreviewProgress();
     setRefreshTick((t) => t + 1);
     setDataNotice("Local preview quiz & flashcard progress cleared.");
@@ -1050,7 +1058,7 @@ export function AccountClient({
                   <>
                     <button
                       type="button"
-                      onClick={handleClearLocalProgress}
+                      onClick={() => void handleClearLocalProgress()}
                       className="inline-flex min-h-10 items-center rounded-xl bg-[#E6F0DF] px-4 py-2 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#d7e7cc] sm:text-sm cursor-pointer"
                     >
                       Clear My Progress

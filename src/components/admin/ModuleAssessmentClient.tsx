@@ -30,6 +30,7 @@ import { AnimatedSelect } from "@/components/ui/AnimatedSelect";
 import type { AdminQuestionsPayload } from "@/lib/data/admin-loader";
 import type { GeneratedItem } from "@/lib/quiz/types";
 import type { QuestionType } from "@/types/db";
+import { dialog } from "@/components/ui/Dialog";
 
 export function ModuleAssessmentClient({
   data,
@@ -513,6 +514,13 @@ export function ModuleAssessmentClient({
                         aria-label="Delete question"
                         onClick={() =>
                           startTransition(async () => {
+                            const ok = await dialog.confirm({
+                              title: "Delete Question?",
+                              message: "This custom question will be permanently deleted. This can't be undone.",
+                              confirmLabel: "Delete Question",
+                              tone: "danger",
+                            });
+                            if (!ok) return;
                             await deleteQuestion(q.id);
                             router.refresh();
                           })
@@ -593,6 +601,13 @@ export function ModuleAssessmentClient({
                     aria-label="Delete flashcard"
                     onClick={() =>
                       startTransition(async () => {
+                        const ok = await dialog.confirm({
+                          title: "Delete Flashcard?",
+                          message: `"${fc.front}" will be permanently deleted. This can't be undone.`,
+                          confirmLabel: "Delete Flashcard",
+                          tone: "danger",
+                        });
+                        if (!ok) return;
                         await deleteFlashcard(fc.id);
                         router.refresh();
                       })
