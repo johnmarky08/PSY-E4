@@ -1,28 +1,39 @@
 import { Suspense } from "react";
-import { InDevelopment } from "@/components/layout/InDevelopment";
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { QuizPlayHost } from "@/components/quiz/QuizPlayer";
+import { CompactStatusSkeleton } from "@/components/ui/AnimatedSkeleton";
+import { RouteSkeletonGate } from "@/components/ui/NavigationFeedback";
+import { loadQuizPlayData } from "@/lib/data/practice";
 
-async function ChallengePlayContent({
+export const metadata: Metadata = {
+  title: "Timed Challenge",
+};
+
+async function ChallengeAttemptContent({
   params,
 }: {
   params: Promise<{ attemptId: string }>;
 }) {
   const { attemptId } = await params;
+  const data = await loadQuizPlayData(attemptId, "challenge");
+
+  if (data.serverPlay?.attempt.status === "finished") {
+    redirect(`/challenge/${attemptId}/results`);
+  }
+
   return (
-    <InDevelopment
-      sectionLabel="Challenge Center"
-      pageTitle="Timed Challenge Play"
-      routeBadge={`/challenge/${attemptId}`}
-      subRoutes={[
-        { label: "Active Challenges", href: "/challenge" },
-        { label: "Leaderboard", href: "/challenge/leaderboard" },
-        { label: "Challenge Play", href: `/challenge/${attemptId}`, active: true },
-        { label: "Challenge Results", href: `/challenge/${attemptId}/results` },
-      ]}
+    <QuizPlayHost
+      attemptId={data.attemptId}
+      expectedMode="challenge"
+      serverPlay={data.serverPlay}
+      isPreviewMode={data.isPreviewMode}
+      previewTerms={data.previewTerms}
     />
   );
 }
 
-export default function ChallengePlayPage({
+export default function ChallengeAttemptPage({
   params,
 }: {
   params: Promise<{ attemptId: string }>;
@@ -30,14 +41,17 @@ export default function ChallengePlayPage({
   return (
     <Suspense
       fallback={
-        <InDevelopment
-          sectionLabel="Challenge Center"
-          pageTitle="Timed Challenge Play"
-          routeBadge="/challenge/[attemptId]"
-        />
+        <RouteSkeletonGate>
+          <div className="min-h-[75dvh] bg-[#0B220E] pt-10">
+            <CompactStatusSkeleton
+              label="Starting Timed Challenge"
+              sublabel="Synchronizing timer and topic questions"
+            />
+          </div>
+        </RouteSkeletonGate>
       }
     >
-      <ChallengePlayContent params={params} />
+      <ChallengeAttemptContent params={params} />
     </Suspense>
   );
 }

@@ -1,42 +1,47 @@
 import { Suspense } from "react";
-import { InDevelopment } from "@/components/layout/InDevelopment";
+import type { Metadata } from "next";
+import { ModuleReaderClient } from "@/components/study/ModuleReaderClient";
+import { ModuleReaderAnimatedSkeleton } from "@/components/ui/AnimatedSkeleton";
+import { loadReaderModuleData } from "@/lib/data/study";
+
+export const metadata: Metadata = {
+  title: "Module Reader",
+};
 
 async function StudyReaderContent({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ s?: string; view?: string; format?: string }>;
 }) {
-  const { slug } = await params;
+  const [{ slug }, query] = await Promise.all([params, searchParams]);
+  const { module, peerModules, requestedSlug, isPreviewMode } =
+    await loadReaderModuleData(slug);
+
   return (
-    <InDevelopment
-      sectionLabel="Study Center"
-      pageTitle="Module Reader"
-      routeBadge={`/study/${slug}`}
-      subRoutes={[
-        { label: "Module Library", href: "/study" },
-        { label: "Module Reader", href: `/study/${slug}`, active: true },
-        { label: "Search", href: "/search" },
-      ]}
+    <ModuleReaderClient
+      module={module}
+      peerModules={peerModules}
+      requestedSlug={requestedSlug}
+      initialSectionId={query.s}
+      initialViewMode={query.view === "cards" ? "cards" : "full"}
+      initialFormatMode={query.format === "original" ? "original" : "web"}
+      isPreviewMode={isPreviewMode}
     />
   );
 }
 
 export default function StudyReaderPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ s?: string; view?: string; format?: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <InDevelopment
-          sectionLabel="Study Center"
-          pageTitle="Module Reader"
-          routeBadge="/study/[slug]"
-        />
-      }
-    >
-      <StudyReaderContent params={params} />
+    <Suspense fallback={<ModuleReaderAnimatedSkeleton />}>
+      <StudyReaderContent params={params} searchParams={searchParams} />
     </Suspense>
   );
 }

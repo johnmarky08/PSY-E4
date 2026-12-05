@@ -2,9 +2,23 @@
 
 import React, { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  Circle,
+  Eye,
+  EyeOff,
+  Loader2,
+  Mail,
+} from "lucide-react";
 import { checkUsername, signUp } from "@/actions/auth";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import {
+  clearPostLoginLogoPending,
+  markPostLoginLogoPending,
+} from "@/components/ui/PsychQuestLogo";
 import { toast } from "@/components/ui/Toaster";
 import { username as usernameSchema } from "@/lib/validation/common";
 import { signUpSchema } from "@/lib/validation/schemas";
@@ -59,7 +73,6 @@ export function RegisterForm({
     ? `/login?next=${encodeURIComponent(nextPath)}`
     : "/login";
 
-  // Debounced live username check connected to checkUsername() in src/actions/auth.ts
   useEffect(() => {
     const normalized = username.trim().toLowerCase();
     if (!normalized) return;
@@ -104,7 +117,6 @@ export function RegisterForm({
     }
   };
 
-  // Password requirement checks matching src/lib/validation/common.ts
   const hasMinLen = password.length >= 8 && password.length <= 72;
   const hasLetter = /[A-Za-z]/.test(password);
   const hasDigit = /[0-9]/.test(password);
@@ -143,14 +155,18 @@ export function RegisterForm({
     if (!parsed.success) return;
 
     startTransition(async () => {
+      markPostLoginLogoPending();
       const res = await signUp(parsed.data);
       if (res.ok) {
         if (res.data.needsConfirmation) {
+          clearPostLoginLogoPending();
           setConfirmationSentTo(parsed.data.email);
           toast.success("Account created! Check your email to verify.");
         }
         return;
       }
+
+      clearPostLoginLogoPending();
 
       const mappedFieldErrors: Record<string, string> = {
         ...(res.fieldErrors ?? {}),
@@ -172,44 +188,35 @@ export function RegisterForm({
   if (confirmationSentTo) {
     return (
       <div className="space-y-4 py-2 text-center">
-        <div className="mx-auto flex h-13 w-13 items-center justify-center rounded-2xl border border-[#b3cf99] bg-[#ddead1] text-[#245A1F]">
-          <svg
-            className="h-6 w-6"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.9"
-            aria-hidden="true"
-          >
-            <rect x="3" y="5" width="18" height="14" rx="2.5" />
-            <path strokeLinecap="round" strokeLinejoin="round" d="M4 7l8 6 8-6" />
-          </svg>
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#c7ddb5] bg-[#EEF3E9] text-[#245A1F]">
+          <Mail className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
         </div>
 
         <div className="space-y-1.5">
-          <h2 className="font-serif text-xl font-bold text-[#0F2E12] sm:text-2xl">
+          <h2 className="text-xl font-bold text-[#0F2E12] sm:text-2xl">
             Confirm your email
           </h2>
-          <p className="mx-auto max-w-md text-xs leading-relaxed text-[#4b6043] sm:text-sm">
+          <p className="mx-auto max-w-md text-xs leading-relaxed text-[#606F49] sm:text-sm">
             We sent a confirmation link to{" "}
             <strong className="font-semibold text-[#0F2E12]">
               {confirmationSentTo}
             </strong>
-            . Open the link to activate your PsychQuest account.
+            . Open the link to activate your PSY E4 account.
           </p>
         </div>
 
-        <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-center">
+        <div className="flex flex-col gap-2.5 pt-2 sm:flex-row sm:justify-center">
           <Link
             href={loginHref}
-            className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#245A1F] px-6 py-2.5 text-sm font-semibold text-white transition-colors active:scale-[0.98] hover:bg-[#3F7A2E]"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E]"
           >
-            Proceed to Sign In →
+            <span>Proceed to Sign In</span>
+            <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
           </Link>
           <button
             type="button"
             onClick={() => setConfirmationSentTo(null)}
-            className="inline-flex min-h-12 items-center justify-center rounded-full border border-[#c7ddb5] bg-white px-5 py-2.5 text-sm font-semibold text-[#4b6043] hover:bg-[#F4F7F1] cursor-pointer"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#c7ddb5] bg-white px-5 py-2.5 text-sm font-semibold text-[#4b6043] transition-colors hover:bg-[#F4F7F1] cursor-pointer"
           >
             Use another email
           </button>
@@ -221,12 +228,17 @@ export function RegisterForm({
   return (
     <div className="space-y-4">
       {!isSupabaseConfigured && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#b3cf99] bg-[#ddead1]/65 px-3.5 py-2.5 text-xs text-[#245A1F]">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#c7ddb5] bg-[#EEF3E9] px-3.5 py-2.5 text-xs text-[#245A1F]">
           <span className="font-medium text-[#4b6043]">
-            Preview mode · Form validation active
+            Preview mode: Form validation active
           </span>
-          <Link href="/" className="font-bold text-[#245A1F] underline">
-            Open Dashboard →
+          <Link
+            href="/"
+            onClick={() => markPostLoginLogoPending()}
+            className="inline-flex items-center gap-1 font-semibold text-[#245A1F] hover:underline"
+          >
+            <span>Open Dashboard</span>
+            <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
           </Link>
         </div>
       )}
@@ -234,19 +246,19 @@ export function RegisterForm({
       {formError && (
         <div
           role="alert"
-          className="rounded-2xl border border-red-200 bg-red-50 px-3.5 py-3 text-xs font-medium text-red-800 sm:text-sm"
+          className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-xs font-medium text-red-800 sm:text-sm"
         >
-          {formError}
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" strokeWidth={2} aria-hidden="true" />
+          <span>{formError}</span>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
-        {/* Display Name & Username side-by-side on sm+, stacked cleanly on mobile */}
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-          <div className="space-y-1">
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
             <label
               htmlFor="signup-display-name"
-              className="block text-xs font-bold uppercase tracking-wider text-[#4b6043] sm:text-sm sm:normal-case sm:tracking-normal sm:font-semibold sm:text-[#0F2E12]"
+              className="block text-sm font-medium text-[#0F2E12]"
             >
               Display Name
             </label>
@@ -276,33 +288,36 @@ export function RegisterForm({
             )}
           </div>
 
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-1.5">
               <label
                 htmlFor="signup-username"
-                className="block text-xs font-bold uppercase tracking-wider text-[#4b6043] sm:text-sm sm:normal-case sm:tracking-normal sm:font-semibold sm:text-[#0F2E12]"
+                className="block text-sm font-medium text-[#0F2E12]"
               >
                 Username
               </label>
               {usernameStatus === "checking" && (
-                <span className="text-[11px] font-medium text-[#606F49]">
-                  Checking…
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#606F49]">
+                  <Loader2 className="h-3 w-3 animate-spin" strokeWidth={2} aria-hidden="true" />
+                  <span>Checking</span>
                 </span>
               )}
               {usernameStatus === "available" && (
-                <span className="rounded-full bg-[#ddead1] px-2 py-0.5 text-[10px] font-bold text-[#245A1F]">
-                  ✓ Available
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF3E9] px-2 py-0.5 text-[10.5px] font-semibold text-[#245A1F]">
+                  <CheckCircle2 className="h-3 w-3" strokeWidth={2.2} aria-hidden="true" />
+                  <span>Available</span>
                 </span>
               )}
               {(usernameStatus === "taken" ||
                 usernameStatus === "reserved") && (
-                <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700">
-                  Unavailable
+                <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-[10.5px] font-semibold text-red-700">
+                  <AlertCircle className="h-3 w-3" strokeWidth={2.2} aria-hidden="true" />
+                  <span>Unavailable</span>
                 </span>
               )}
               {usernameStatus === "invalid" && (
-                <span className="text-[10px] font-semibold text-amber-800">
-                  3–20 a-z/0-9/_
+                <span className="text-[10.5px] font-medium text-amber-800">
+                  3-20 a-z/0-9/_
                 </span>
               )}
             </div>
@@ -336,12 +351,11 @@ export function RegisterForm({
           </div>
         </div>
 
-        {/* Email Address */}
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <div className="flex flex-wrap items-center justify-between gap-1">
             <label
               htmlFor="signup-email"
-              className="block text-xs font-bold uppercase tracking-wider text-[#4b6043] sm:text-sm sm:normal-case sm:tracking-normal sm:font-semibold sm:text-[#0F2E12]"
+              className="block text-sm font-medium text-[#0F2E12]"
             >
               Email Address
             </label>
@@ -384,11 +398,10 @@ export function RegisterForm({
           )}
         </div>
 
-        {/* Password + Compact 1-Row Mobile Requirement Pills */}
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <label
             htmlFor="signup-password"
-            className="block text-xs font-bold uppercase tracking-wider text-[#4b6043] sm:text-sm sm:normal-case sm:tracking-normal sm:font-semibold sm:text-[#0F2E12]"
+            className="block text-sm font-medium text-[#0F2E12]"
           >
             Password
           </label>
@@ -411,50 +424,45 @@ export function RegisterForm({
               disabled={isPending}
               hasError={Boolean(fieldErrors.password)}
               aria-invalid={Boolean(fieldErrors.password)}
-              className="pr-16"
+              className="pr-12"
             />
             <button
               type="button"
               onClick={() => setShowPassword((v) => !v)}
               aria-label={showPassword ? "Hide password" : "Show password"}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 min-w-12 items-center justify-center rounded-xl px-2.5 text-xs font-bold text-[#4b6043] active:bg-[#ddead1] hover:bg-[#ddead1]/60 hover:text-[#0F2E12] cursor-pointer"
+              className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#606F49] transition-colors hover:bg-[#EEF3E9] hover:text-[#0F2E12] cursor-pointer"
             >
-              {showPassword ? "Hide" : "Show"}
+              {showPassword ? (
+                <EyeOff className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+              ) : (
+                <Eye className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+              )}
             </button>
           </div>
 
-          {/* Mobile-first compact 3-chip horizontal validation bar */}
-          <div className="grid grid-cols-3 gap-1.5 pt-0.5 text-[11px]">
-            <span
-              className={`flex items-center justify-center gap-1 rounded-lg border px-2 py-1 font-semibold transition-colors ${
-                hasMinLen
-                  ? "border-[#87ab69] bg-[#ddead1]/80 text-[#245A1F]"
-                  : "border-[#EEF3E9] bg-[#F4F7F1] text-[#606F49]"
-              }`}
-            >
-              <span>{hasMinLen ? "✓" : "○"}</span>
-              <span>8+ chars</span>
-            </span>
-            <span
-              className={`flex items-center justify-center gap-1 rounded-lg border px-2 py-1 font-semibold transition-colors ${
-                hasLetter
-                  ? "border-[#87ab69] bg-[#ddead1]/80 text-[#245A1F]"
-                  : "border-[#EEF3E9] bg-[#F4F7F1] text-[#606F49]"
-              }`}
-            >
-              <span>{hasLetter ? "✓" : "○"}</span>
-              <span>1 letter</span>
-            </span>
-            <span
-              className={`flex items-center justify-center gap-1 rounded-lg border px-2 py-1 font-semibold transition-colors ${
-                hasDigit
-                  ? "border-[#87ab69] bg-[#ddead1]/80 text-[#245A1F]"
-                  : "border-[#EEF3E9] bg-[#F4F7F1] text-[#606F49]"
-              }`}
-            >
-              <span>{hasDigit ? "✓" : "○"}</span>
-              <span>1 number</span>
-            </span>
+          {/* Semantic icon + label password validation chips (never color alone) */}
+          <div className="grid grid-cols-3 gap-1.5 text-[11px]">
+            {[
+              { ok: hasMinLen, label: "8+ chars" },
+              { ok: hasLetter, label: "1 letter" },
+              { ok: hasDigit, label: "1 number" },
+            ].map((rule) => (
+              <span
+                key={rule.label}
+                className={`flex items-center justify-center gap-1 rounded-lg border px-2 py-1 font-medium transition-colors duration-150 ${
+                  rule.ok
+                    ? "border-[#b3cf99] bg-[#EEF3E9] text-[#245A1F]"
+                    : "border-[#EEF3E9] bg-[#F8FAF6] text-[#606F49]"
+                }`}
+              >
+                {rule.ok ? (
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+                ) : (
+                  <Circle className="h-3 w-3 shrink-0 opacity-60" strokeWidth={2} aria-hidden="true" />
+                )}
+                <span>{rule.label}</span>
+              </span>
+            ))}
           </div>
 
           {fieldErrors.password && (
@@ -464,11 +472,10 @@ export function RegisterForm({
           )}
         </div>
 
-        {/* Confirm Password */}
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <label
             htmlFor="signup-confirm-password"
-            className="block text-xs font-bold uppercase tracking-wider text-[#4b6043] sm:text-sm sm:normal-case sm:tracking-normal sm:font-semibold sm:text-[#0F2E12]"
+            className="block text-sm font-medium text-[#0F2E12]"
           >
             Confirm Password
           </label>
@@ -498,7 +505,7 @@ export function RegisterForm({
           )}
         </div>
 
-        <div className="pt-1.5">
+        <div className="pt-2">
           <Button
             type="submit"
             size="lg"
@@ -506,16 +513,23 @@ export function RegisterForm({
             aria-busy={isPending}
             className="w-full"
           >
-            {isPending ? "Creating account..." : "Create Student Account"}
+            {isPending ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+                <span>Creating account...</span>
+              </>
+            ) : (
+              <span>Create New Account</span>
+            )}
           </Button>
         </div>
       </form>
 
-      <div className="border-t border-[#EEF3E9] pt-3.5 text-center text-xs text-[#4b6043] sm:text-sm">
+      <div className="border-t border-[#EEF3E9] pt-4 text-center text-xs text-[#606F49] sm:text-sm">
         Already registered?{" "}
         <Link
           href={loginHref}
-          className="font-bold text-[#245A1F] hover:text-[#3F7A2E] hover:underline"
+          className="font-semibold text-[#245A1F] hover:text-[#3F7A2E] hover:underline"
         >
           Sign in instead
         </Link>

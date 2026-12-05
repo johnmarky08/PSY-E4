@@ -4,6 +4,7 @@
 // Server Action. The frontend team will replace these with real forms
 // (react-hook-form + the zod schemas in src/lib/validation).
 import { useState, useTransition, type FormEvent } from "react";
+import { CheckCircle2 } from "lucide-react";
 import type { ActionResult } from "@/lib/result";
 
 export type Field = {
@@ -187,10 +188,16 @@ export function ActionButton({
           start(async () => setResult((await (action as (a: unknown) => Promise<unknown>)(arg)) ?? { ok: true }));
         }}
       >
-        {pending ? "…" : label}
+        {pending ? "..." : label}
       </button>
       {result !== null && (
-        <small>{(result as { ok?: boolean; message?: string }).ok ? "✓" : (result as { message?: string }).message}</small>
+        <small className="inline-flex items-center gap-1">
+          {(result as { ok?: boolean; message?: string }).ok ? (
+            <CheckCircle2 className="h-3.5 w-3.5 text-green-700" strokeWidth={2} aria-label="Success" />
+          ) : (
+            (result as { message?: string }).message
+          )}
+        </small>
       )}
     </span>
   );

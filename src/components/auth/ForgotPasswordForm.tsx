@@ -2,6 +2,7 @@
 
 import React, { useState, useTransition } from "react";
 import Link from "next/link";
+import { AlertCircle, ArrowLeft, CheckCircle2, Loader2 } from "lucide-react";
 import { requestPasswordReset } from "@/actions/auth";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -43,14 +44,14 @@ export function ForgotPasswordForm() {
   if (sent) {
     return (
       <div className="space-y-4 py-2 text-center">
-        <div className="mx-auto flex h-13 w-13 items-center justify-center rounded-2xl border border-[#b3cf99] bg-[#ddead1] text-lg font-bold text-[#245A1F]">
-          ✓
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#c7ddb5] bg-[#EEF3E9] text-[#245A1F]">
+          <CheckCircle2 className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
         </div>
         <div className="space-y-1.5">
-          <h2 className="font-serif text-xl font-bold text-[#0F2E12] sm:text-2xl">
+          <h2 className="text-xl font-bold text-[#0F2E12] sm:text-2xl">
             Check your inbox
           </h2>
-          <p className="mx-auto max-w-md text-xs leading-relaxed text-[#4b6043] sm:text-sm">
+          <p className="mx-auto max-w-md text-xs leading-relaxed text-[#606F49] sm:text-sm">
             If an account exists for{" "}
             <strong className="font-semibold text-[#0F2E12]">{email}</strong>, we
             sent a password recovery link valid for 15 minutes.
@@ -59,9 +60,10 @@ export function ForgotPasswordForm() {
         <div className="pt-2">
           <Link
             href="/login"
-            className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#245A1F] px-6 py-2.5 text-sm font-semibold text-white active:scale-[0.98] hover:bg-[#3F7A2E] sm:w-auto"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] sm:w-auto"
           >
-            ← Back to Sign In
+            <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            <span>Back to Sign In</span>
           </Link>
         </div>
       </div>
@@ -73,9 +75,10 @@ export function ForgotPasswordForm() {
       {formError && (
         <div
           role="alert"
-          className="rounded-2xl border border-red-200 bg-red-50 px-3.5 py-3 text-xs font-medium text-red-800 sm:text-sm"
+          className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-xs font-medium text-red-800 sm:text-sm"
         >
-          {formError}
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" strokeWidth={2} aria-hidden="true" />
+          <span>{formError}</span>
         </div>
       )}
 
@@ -83,7 +86,7 @@ export function ForgotPasswordForm() {
         <div className="space-y-1.5">
           <label
             htmlFor="forgot-email"
-            className="block text-xs font-bold uppercase tracking-wider text-[#4b6043] sm:text-sm sm:normal-case sm:tracking-normal sm:font-semibold sm:text-[#0F2E12]"
+            className="block text-sm font-medium text-[#0F2E12]"
           >
             Registered Email Address
           </label>
@@ -116,16 +119,24 @@ export function ForgotPasswordForm() {
           aria-busy={isPending}
           className="w-full"
         >
-          {isPending ? "Sending link..." : "Send Recovery Link"}
+          {isPending ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+              <span>Sending link...</span>
+            </>
+          ) : (
+            <span>Send Recovery Link</span>
+          )}
         </Button>
       </form>
 
       <div className="border-t border-[#EEF3E9] pt-4 text-center text-xs sm:text-sm">
         <Link
           href="/login"
-          className="font-bold text-[#245A1F] hover:text-[#3F7A2E] hover:underline"
+          className="inline-flex items-center gap-1.5 font-semibold text-[#245A1F] hover:text-[#3F7A2E] hover:underline"
         >
-          ← Return to Sign In
+          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+          <span>Return to Sign In</span>
         </Link>
       </div>
     </div>

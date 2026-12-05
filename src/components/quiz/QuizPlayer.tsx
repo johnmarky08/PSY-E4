@@ -1,125 +1,69 @@
 "use client";
 
-// TEST UI — minimal, unstyled quiz player wired to the real actions.
-// Answers are never sent to the browser; feedback comes back from submitAnswer.
-import { useEffect, useMemo, useState, useTransition } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+} from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  Clock,
+  Layers,
+  Loader2,
+  Target,
+  Trophy,
+  XCircle,
+} from "lucide-react";
 import { finishAttempt, submitAnswer } from "@/actions/quiz";
-import type { PublicAttemptItem } from "@/types/db";
+import { AnimatedContentSwap, BlurText } from "@/components/ui/MotionPrimitives";
+import type { PreviewTermWithModule } from "@/lib/data/practice";
 import { moduleImageUrl } from "@/lib/images/url";
+import {
+  createPreviewAttempt,
+  finishPreviewAttempt,
+  getPreviewAttemptById,
+  submitPreviewAnswer,
+} from "@/lib/preview-store";
+import type { PublicAttemptItem, QuestionType } from "@/types/db";
 
-type Feedback = { isCorrect: boolean; correctAnswer: string; explanation: string | null } | null;
+type Feedback = {
+  isCorrect: boolean;
+  correctAnswer: string;
+  correctChoiceId: string | null;
+  explanation: string | null;
+};
 
-export function QuizPlayer({
-  attemptId,
-  items,
-  mode,
-  deadline,
-}: {
-  attemptId: string;
-  items: PublicAttemptItem[];
-  mode: "practice" | "weak_spots" | "challenge";
-  deadline: string | null;
-}) {
-  const firstOpen = Math.max(0, items.findIndex((i) => i.given_answer === null));
-  const [index, setIndex] = useState(firstOpen === -1 ? 0 : firstOpen);
-  const [answer, setAnswer] = useState("");
-  const [feedback, setFeedback] = useState<Feedback>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [answered, setAnswered] = useState(() => new Set(items.filter((i) => i.given_answer !== null).map((i) => i.id)));
-  const [pending, start] = useTransition();
-  const item = items[index];
-  const isChallenge = mode === "challenge";
+export type QuizPlayItem = PublicAttemptItem & {
+  moduleTitle?: string | null;
+};
 
-  const remaining = useCountdown(deadline);
-  useEffect(() => {
-    if (remaining === 0) start(() => void finishAttempt(attemptId));
-  }, [remaining, attemptId]);
-
-  function submit(value: string) {
-    setError(null);
-    start(async () => {
-      const res = await submitAnswer({ attemptId, itemId: item.id, answer: value });
-      if (!res.ok) {
-        setError(res.message);
-        if (res.code === "TIME_UP" || res.code === "NOT_IN_PROGRESS") await finishAttempt(attemptId);
-        return;
-      }
-      setAnswered((s) => new Set(s).add(item.id));
-      if (res.data.mode === "practice") setFeedback(res.data.feedback);
-      else next();
-    });
+function formatTypeHeading(t: QuestionType) {
+  switch (t) {
+    case "multiple_choice":
+      return "MULTIPLE CHOICE";
+    case "true_false":
+      return "TRUE OR FALSE";
+    case "identification":
+      return "IDENTIFICATION";
   }
-
-  function next() {
-    setFeedback(null);
-    setAnswer("");
-    setIndex((i) => Math.min(i + 1, items.length - 1));
-  }
-
-  if (!item) return <p>No questions.</p>;
-  const done = answered.has(item.id);
-  const img = moduleImageUrl(item.prompt_image_path);
-
-  return (
-    <section aria-label="Quiz">
-      <p>
-        Question {index + 1} of {items.length} · answered {answered.size}
-        {deadline && (
-          <span aria-live="polite"> · time left {remaining !== null ? `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}` : "–"}</span>
-        )}
-      </p>
-      <progress max={items.length} value={answered.size} />
-      <h2>{item.prompt}</h2>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      {img && <img src={img} alt="" loading="lazy" />}
-
-      {item.type === "multiple_choice" &&
-        (item.choices ?? []).map((c) => (
-          <div key={c.id}>
-            <button type="button" disabled={done || pending} onClick={() => submit(c.id)}>
-              {c.id}. {c.text}
-            </button>
-          </div>
-        ))}
-      {item.type === "true_false" && (
-        <div>
-          <button type="button" disabled={done || pending} onClick={() => submit("true")}>True</button>{" "}
-          <button type="button" disabled={done || pending} onClick={() => submit("false")}>False</button>
-        </div>
-      )}
-      {item.type === "identification" && (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            submit(answer);
-          }}
-        >
-          <input value={answer} onChange={(e) => setAnswer(e.target.value)} maxLength={300} disabled={done || pending} aria-label="Your answer" />
-          <button type="submit" disabled={done || pending}>Answer</button>
-        </form>
-      )}
-
-      {feedback && (
-        <div role="status">
-          <strong>{feedback.isCorrect ? "Correct!" : "Not quite."}</strong> Answer: {feedback.correctAnswer}
-          {feedback.explanation && <p>{feedback.explanation}</p>}
-        </div>
-      )}
-      {error && <p role="alert">{error}</p>}
-
-      <div style={{ marginTop: 12 }}>
-        {!isChallenge && !done && <button type="button" onClick={next} disabled={pending}>Skip</button>}{" "}
-        {(done || isChallenge) && index < items.length - 1 && <button type="button" onClick={next}>Next</button>}{" "}
-        {index > 0 && <button type="button" onClick={() => { setFeedback(null); setIndex(index - 1); }}>Back</button>}{" "}
-        <button type="button" disabled={pending} onClick={() => start(() => void finishAttempt(attemptId))}>
-          Finish
-        </button>
-      </div>
-    </section>
-  );
 }
 
-/** Display-only countdown (seconds). The server enforces the real deadline. */
+function formatClock(seconds: number | null) {
+  if (seconds === null) return "--:--";
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${mins}:${String(secs).padStart(2, "0")}`;
+}
+
 function useCountdown(deadline: string | null): number | null {
   const end = useMemo(() => (deadline ? Date.parse(deadline) : null), [deadline]);
   const [now, setNow] = useState(() => Date.now());
@@ -130,4 +74,670 @@ function useCountdown(deadline: string | null): number | null {
   }, [end]);
   if (!end) return null;
   return Math.max(0, Math.round((end - now) / 1000));
+}
+
+export function QuizPlayer({
+  attemptId,
+  items,
+  mode,
+  deadline,
+  challengeTitle,
+  isPreviewMode = false,
+}: {
+  attemptId: string;
+  items: QuizPlayItem[];
+  mode: "practice" | "weak_spots" | "challenge";
+  deadline: string | null;
+  challengeTitle?: string | null;
+  isPreviewMode?: boolean;
+}) {
+  const router = useRouter();
+  const isChallenge = mode === "challenge";
+
+  const firstOpen = useMemo(
+    () => Math.max(0, items.findIndex((i) => i.given_answer === null)),
+    [items],
+  );
+
+  const [index, setIndex] = useState(firstOpen);
+  const [typedAnswer, setTypedAnswer] = useState("");
+  const [selectedByItem, setSelectedByItem] = useState<Record<string, string>>(
+    () =>
+      Object.fromEntries(
+        items
+          .filter((i) => i.given_answer !== null)
+          .map((i) => [i.id, i.given_answer as string]),
+      ),
+  );
+  const [feedbackByItem, setFeedbackByItem] = useState<Record<string, Feedback>>(
+    {},
+  );
+  const [answeredIds, setAnsweredIds] = useState<Set<string>>(
+    () => new Set(items.filter((i) => i.given_answer !== null).map((i) => i.id)),
+  );
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  const item = items[index];
+  const remaining = useCountdown(deadline);
+
+  const finalizeAndRedirect = useCallback(() => {
+    startTransition(async () => {
+      if (isPreviewMode) {
+        finishPreviewAttempt(attemptId);
+        router.push(
+          isChallenge
+            ? `/challenge/${attemptId}/results`
+            : `/practice/${attemptId}/results`,
+        );
+        return;
+      }
+      await finishAttempt(attemptId);
+    });
+  }, [attemptId, isChallenge, isPreviewMode, router]);
+
+  // Auto-finalize timed challenge when countdown hits 0
+  useEffect(() => {
+    if (isChallenge && remaining === 0) {
+      finalizeAndRedirect();
+    }
+  }, [finalizeAndRedirect, isChallenge, remaining]);
+
+  const goNextOrFinish = useCallback(() => {
+    setError(null);
+    if (index >= items.length - 1) {
+      finalizeAndRedirect();
+      return;
+    }
+    setTypedAnswer("");
+    setIndex((prev) => Math.min(prev + 1, items.length - 1));
+  }, [finalizeAndRedirect, index, items.length]);
+
+  const submitValue = useCallback(
+    (rawValue: string) => {
+      if (!item || answeredIds.has(item.id)) return;
+      setError(null);
+      setSelectedByItem((prev) => ({ ...prev, [item.id]: rawValue }));
+
+      startTransition(async () => {
+        if (isPreviewMode) {
+          const res = submitPreviewAnswer({
+            attemptId,
+            itemId: item.id,
+            answer: rawValue,
+          });
+          if (!res.ok) {
+            setError(res.message);
+            return;
+          }
+          setAnsweredIds((prev) => new Set(prev).add(item.id));
+          if (res.mode === "practice" && res.feedback) {
+            setFeedbackByItem((prev) => ({
+              ...prev,
+              [item.id]: res.feedback!,
+            }));
+          } else if (isChallenge) {
+            if (index >= items.length - 1) {
+              finishPreviewAttempt(attemptId);
+              router.push(`/challenge/${attemptId}/results`);
+            } else {
+              setTypedAnswer("");
+              setIndex((prev) => Math.min(prev + 1, items.length - 1));
+            }
+          }
+          return;
+        }
+
+        const res = await submitAnswer({
+          attemptId,
+          itemId: item.id,
+          answer: rawValue,
+        });
+        if (!res.ok) {
+          setError(res.message);
+          if (res.code === "TIME_UP" || res.code === "NOT_IN_PROGRESS") {
+            await finishAttempt(attemptId);
+          }
+          return;
+        }
+        setAnsweredIds((prev) => new Set(prev).add(item.id));
+        if (res.data.mode === "practice") {
+          const fb = res.data.feedback;
+          setFeedbackByItem((prev) => ({
+            ...prev,
+            [item.id]: fb,
+          }));
+        } else {
+          if (index >= items.length - 1) {
+            await finishAttempt(attemptId);
+          } else {
+            setTypedAnswer("");
+            setIndex((prev) => Math.min(prev + 1, items.length - 1));
+          }
+        }
+      });
+    },
+    [
+      answeredIds,
+      attemptId,
+      index,
+      isChallenge,
+      isPreviewMode,
+      item,
+      items.length,
+      router,
+    ],
+  );
+
+  if (!item) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-14 text-center">
+        <p className="text-sm text-[#606F49]">No questions found for this attempt.</p>
+        <Link
+          href={isChallenge ? "/challenge" : "/practice"}
+          className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white"
+        >
+          <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+          <span>Back</span>
+        </Link>
+      </div>
+    );
+  }
+
+  const isDone = answeredIds.has(item.id);
+  const currentFeedback = feedbackByItem[item.id] ?? null;
+  const chosenValue = selectedByItem[item.id] ?? null;
+  const img = moduleImageUrl(item.prompt_image_path);
+  const progressPercent = Math.round(((index + 1) / items.length) * 100);
+  const isLastQuestion = index === items.length - 1;
+  const badgeTitle =
+    item.moduleTitle ?? challengeTitle ?? "Psychology Module";
+
+  const handlePrimaryNext = () => {
+    // If identification has typed text not yet submitted, grade it first!
+    if (!isDone && item.type === "identification" && typedAnswer.trim()) {
+      submitValue(typedAnswer.trim());
+      return;
+    }
+    goNextOrFinish();
+  };
+
+  return (
+    <div className="min-h-[calc(100dvh-4rem)] w-full max-w-full overflow-x-clip bg-[#0B220E] px-4 py-5 sm:px-6 sm:py-9 lg:px-8">
+      <div className="mx-auto max-w-2xl">
+        {/* TOP MODE & TIMER STRIP (Practice Quiz.png & Challenge quiz.png) */}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6F0DF] px-3.5 py-1.5 text-xs font-semibold text-[#0F2E12]">
+              {isChallenge ? (
+                <>
+                  <Trophy
+                    className="h-3.5 w-3.5 text-[#245A1F]"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                  <span>Timed challenge</span>
+                </>
+              ) : mode === "weak_spots" ? (
+                <>
+                  <Target
+                    className="h-3.5 w-3.5 text-[#245A1F]"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                  <span>Weak spots</span>
+                </>
+              ) : (
+                <>
+                  <Layers
+                    className="h-3.5 w-3.5 text-[#245A1F]"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                  <span>Practice quiz</span>
+                </>
+              )}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3">
+            {isChallenge && deadline ? (
+              <span
+                aria-live="polite"
+                className={`inline-flex items-center gap-1.5 font-mono text-base font-bold sm:text-lg ${
+                  remaining !== null && remaining <= 20
+                    ? "text-amber-300"
+                    : "text-[#6E9A47]"
+                }`}
+              >
+                <Clock className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                <span>{formatClock(remaining)}</span>
+              </span>
+            ) : (
+              <span className="text-xs font-medium text-[#97A97C] sm:text-sm">
+                Take your time
+              </span>
+            )}
+
+            {answeredIds.size > 0 && !isLastQuestion && (
+              <button
+                type="button"
+                disabled={pending}
+                onClick={finalizeAndRedirect}
+                className="rounded-lg border border-white/12 bg-[#163B19] px-3 py-1.5 text-xs font-semibold text-[#DCEBCA] transition-all active:scale-[0.98] hover:bg-[#245A1F] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+              >
+                Finish early
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* ELEVATED WHITE QUESTION CARD (Practice Quiz.png & Challenge quiz.png) */}
+        <section
+          aria-label="Quiz question"
+          className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-8"
+        >
+          {/* Question Type + Counter */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#245A1F] sm:text-xs">
+              {formatTypeHeading(item.type)}
+            </span>
+            <span className="text-xs font-medium text-[#606F49] sm:text-sm">
+              Question {index + 1} of {items.length}
+            </span>
+          </div>
+
+          {/* Progress Bar */}
+          <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#E8F1E3]">
+            <div
+              className="h-full rounded-full bg-[#245A1F] transition-all duration-300"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+
+          {/* Module / Subject Pill */}
+          <AnimatedContentSwap swapKey={item.id} direction="forward">
+            <div className="mt-5">
+              <span className="inline-flex items-center rounded-full bg-[#E8F1E3] px-3.5 py-1 text-xs font-semibold text-[#245A1F]">
+                {badgeTitle}
+              </span>
+            </div>
+
+            {/* Question Prompt */}
+            <BlurText
+              as="h1"
+              text={item.prompt}
+              triggerKey={item.id}
+              staggerMs={18}
+              className="mt-4 block text-xl font-bold leading-snug text-[#0F2E12] sm:text-2xl"
+            />
+          </AnimatedContentSwap>
+
+          {img && (
+            <div className="mt-4 overflow-hidden rounded-2xl border border-[#ddead1] bg-[#F8FAF6]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={img}
+                alt="Question figure"
+                loading="lazy"
+                className="mx-auto max-h-72 w-auto object-contain"
+              />
+            </div>
+          )}
+
+          {/* ANSWER CONTROLS */}
+          <div className="mt-6 space-y-2.5">
+            {item.type === "multiple_choice" &&
+              (item.choices ?? []).map((choice, cIdx) => {
+                const letter = choice.id.toUpperCase() || String.fromCharCode(65 + cIdx);
+                const isSelected = chosenValue === choice.id;
+                const isRevealedCorrect =
+                  Boolean(currentFeedback) &&
+                  currentFeedback?.correctChoiceId === choice.id;
+                const isRevealedWrong =
+                  Boolean(currentFeedback) &&
+                  isSelected &&
+                  !currentFeedback?.isCorrect;
+
+                let cardStyle =
+                  "border-[#c7ddb5] bg-[#FAFDF8] text-[#0F2E12] hover:border-[#245A1F] hover:bg-[#EEF3E9]/60";
+                if (isRevealedCorrect) {
+                  cardStyle =
+                    "border-[#245A1F] bg-[#E6F0DF] text-[#0F2E12] ring-1 ring-[#245A1F]";
+                } else if (isRevealedWrong) {
+                  cardStyle = "border-red-300 bg-red-50/90 text-red-950";
+                } else if (isSelected) {
+                  cardStyle =
+                    "border-[#245A1F] bg-[#EEF3E9] text-[#0F2E12] ring-1 ring-[#245A1F]";
+                }
+
+                return (
+                  <button
+                    key={choice.id}
+                    type="button"
+                    disabled={isDone || pending}
+                    onClick={() => submitValue(choice.id)}
+                    className={`flex min-h-14 w-full items-center gap-3.5 rounded-2xl border px-4 py-3.5 text-left text-sm transition-all sm:text-base ${cardStyle} ${
+                      isDone ? "cursor-default" : "cursor-pointer active:scale-[0.99]"
+                    }`}
+                  >
+                    <span
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                        isRevealedCorrect
+                          ? "border-[#245A1F] bg-[#245A1F] text-white"
+                          : isRevealedWrong
+                            ? "border-red-500 bg-red-500 text-white"
+                            : isSelected
+                              ? "border-[#245A1F] bg-[#245A1F] text-white"
+                              : "border-[#97A97C] bg-white"
+                      }`}
+                    >
+                      {(isRevealedCorrect || (isSelected && !isRevealedWrong)) && (
+                        <Check className="h-3 w-3" strokeWidth={2.6} aria-hidden="true" />
+                      )}
+                    </span>
+                    <span className="shrink-0 font-bold text-[#0F2E12]">
+                      {letter}.
+                    </span>
+                    <span className="min-w-0 flex-1 break-words leading-snug">
+                      {choice.text}
+                    </span>
+                  </button>
+                );
+              })}
+
+            {item.type === "true_false" &&
+              (["true", "false"] as const).map((val) => {
+                const label = val === "true" ? "True" : "False";
+                const isSelected = chosenValue === val;
+                const isRevealedCorrect =
+                  Boolean(currentFeedback) &&
+                  currentFeedback?.correctAnswer.toLowerCase() === val;
+                const isRevealedWrong =
+                  Boolean(currentFeedback) &&
+                  isSelected &&
+                  !currentFeedback?.isCorrect;
+
+                let cardStyle =
+                  "border-[#c7ddb5] bg-[#FAFDF8] text-[#0F2E12] hover:border-[#245A1F] hover:bg-[#EEF3E9]/60";
+                if (isRevealedCorrect) {
+                  cardStyle =
+                    "border-[#245A1F] bg-[#E6F0DF] text-[#0F2E12] ring-1 ring-[#245A1F]";
+                } else if (isRevealedWrong) {
+                  cardStyle = "border-red-300 bg-red-50/90 text-red-950";
+                } else if (isSelected) {
+                  cardStyle =
+                    "border-[#245A1F] bg-[#EEF3E9] text-[#0F2E12] ring-1 ring-[#245A1F]";
+                }
+
+                return (
+                  <button
+                    key={val}
+                    type="button"
+                    disabled={isDone || pending}
+                    onClick={() => submitValue(val)}
+                    className={`flex min-h-14 w-full items-center gap-3.5 rounded-2xl border px-4 py-3.5 text-left text-sm font-medium transition-all sm:text-base ${cardStyle} ${
+                      isDone ? "cursor-default" : "cursor-pointer active:scale-[0.99]"
+                    }`}
+                  >
+                    <span
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                        isRevealedCorrect
+                          ? "border-[#245A1F] bg-[#245A1F] text-white"
+                          : isRevealedWrong
+                            ? "border-red-500 bg-red-500 text-white"
+                            : isSelected
+                              ? "border-[#245A1F] bg-[#245A1F] text-white"
+                              : "border-[#97A97C] bg-white"
+                      }`}
+                    >
+                      {(isRevealedCorrect || (isSelected && !isRevealedWrong)) && (
+                        <Check className="h-3 w-3" strokeWidth={2.6} aria-hidden="true" />
+                      )}
+                    </span>
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+
+            {item.type === "identification" && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!isDone && typedAnswer.trim()) {
+                    submitValue(typedAnswer.trim());
+                  } else if (isDone) {
+                    goNextOrFinish();
+                  }
+                }}
+                className="space-y-3"
+              >
+                <input
+                  type="text"
+                  value={isDone ? (chosenValue ?? "") : typedAnswer}
+                  onChange={(e) => setTypedAnswer(e.target.value)}
+                  maxLength={300}
+                  disabled={isDone || pending}
+                  placeholder="Type your answer..."
+                  aria-label="Your answer"
+                  className="min-h-13 w-full rounded-2xl border border-[#c7ddb5] bg-[#FAFDF8] px-4 py-3 text-sm font-medium text-[#0F2E12] placeholder:text-[#606F49] focus:border-[#245A1F] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#245A1F]/15 sm:text-base"
+                />
+                {!isDone && typedAnswer.trim().length > 0 && (
+                  <button
+                    type="submit"
+                    disabled={pending}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#245A1F] bg-[#EEF3E9] px-4 py-2 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#E2F0DA] sm:text-sm cursor-pointer"
+                  >
+                    <Check className="h-4 w-4 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
+                    <span>Submit answer</span>
+                  </button>
+                )}
+              </form>
+            )}
+          </div>
+
+          {/* IMMEDIATE FORMATIVE FEEDBACK (Practice & Weak Spots only) */}
+          {currentFeedback && (
+            <div
+              role="status"
+              className={`pq-section-snap mt-5 rounded-2xl border p-4 ${
+                currentFeedback.isCorrect
+                  ? "border-[#95bb72] bg-[#EEF3E9] text-[#0F2E12]"
+                  : "border-amber-200 bg-amber-50/90 text-amber-950"
+              }`}
+            >
+              <div className="flex items-start gap-2.5">
+                {currentFeedback.isCorrect ? (
+                  <CheckCircle2
+                    className="mt-0.5 h-5 w-5 shrink-0 text-[#245A1F]"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <XCircle
+                    className="mt-0.5 h-5 w-5 shrink-0 text-amber-700"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                )}
+                <div className="min-w-0 text-xs leading-relaxed sm:text-sm">
+                  <p className="font-bold">
+                    {currentFeedback.isCorrect
+                      ? "Correct!"
+                      : `Correct answer: ${currentFeedback.correctAnswer}`}
+                  </p>
+                  {currentFeedback.explanation && (
+                    <p className="mt-1 opacity-90">{currentFeedback.explanation}</p>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {error && (
+            <div
+              role="alert"
+              className="mt-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {/* CARD FOOTER: "You can skip a question." + "Next question ->" */}
+          <div className="mt-7 flex items-center justify-between gap-3 pt-1">
+            <div className="flex items-center gap-2">
+              {index > 0 && !isChallenge ? (
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => {
+                    setError(null);
+                    setIndex((i) => Math.max(0, i - 1));
+                  }}
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-3 py-1.5 text-xs font-semibold text-[#4b6043] transition-colors hover:bg-[#EEF3E9] cursor-pointer"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                  <span>Previous</span>
+                </button>
+              ) : (
+                <p className="text-xs leading-snug text-[#606F49] sm:text-sm">
+                  {isDone ? "Answer recorded." : "You can skip a question."}
+                </p>
+              )}
+            </div>
+
+            <button
+              type="button"
+              disabled={pending}
+              onClick={handlePrimaryNext}
+              className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-3 text-sm font-semibold text-white transition-all active:scale-[0.98] hover:bg-[#3F7A2E] disabled:opacity-50 cursor-pointer"
+            >
+              {pending && (
+                <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+              )}
+              <span>
+                {isLastQuestion ? "Finish quiz" : "Next question"}
+              </span>
+              <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            </button>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+const noopSubscribe = () => () => {};
+function useClientMounted() {
+  return useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
+}
+
+/**
+ * Host wrapper that resolves either real Supabase `serverPlay` data or
+ * client-side preview-mode `localStorage` attempts seamlessly.
+ */
+export function QuizPlayHost({
+  attemptId,
+  expectedMode,
+  serverPlay,
+  isPreviewMode,
+  previewTerms,
+}: {
+  attemptId: string;
+  expectedMode: "practice" | "challenge";
+  serverPlay: {
+    attempt: {
+      id: string;
+      mode: "practice" | "weak_spots" | "challenge";
+      status: string;
+    };
+    items: QuizPlayItem[];
+    deadline: string | null;
+    challenge: { id: string; title: string } | null;
+  } | null;
+  isPreviewMode: boolean;
+  previewTerms: PreviewTermWithModule[];
+}) {
+  const mounted = useClientMounted();
+
+  if (!isPreviewMode && serverPlay) {
+    return (
+      <QuizPlayer
+        attemptId={serverPlay.attempt.id}
+        items={serverPlay.items}
+        mode={serverPlay.attempt.mode}
+        deadline={serverPlay.deadline}
+        challengeTitle={serverPlay.challenge?.title ?? null}
+        isPreviewMode={false}
+      />
+    );
+  }
+
+  if (!mounted) {
+    return <div className="min-h-[calc(100dvh-4rem)] bg-[#0B220E]" />;
+  }
+
+  let stored = getPreviewAttemptById(attemptId);
+  if (!stored && previewTerms.length > 0) {
+    const allModuleIds = Array.from(new Set(previewTerms.map((t) => t.module_id)));
+    const created = createPreviewAttempt({
+      mode: expectedMode,
+      moduleIds: allModuleIds.slice(0, 2),
+      types: ["multiple_choice", "identification", "true_false"],
+      count: expectedMode === "challenge" ? 8 : 10,
+      terms: previewTerms,
+      timeLimitSeconds: expectedMode === "challenge" ? 120 : null,
+      challengeTitle: expectedMode === "challenge" ? "Timed challenge" : null,
+    });
+    if (created.ok) {
+      stored = getPreviewAttemptById(created.attemptId);
+    }
+  }
+
+  if (!stored) {
+    return (
+      <div className="min-h-[60dvh] bg-[#0B220E] px-4 py-16 text-center text-white">
+        <p className="text-base font-semibold">This quiz session was not found.</p>
+        <Link
+          href={expectedMode === "challenge" ? "/challenge" : "/practice"}
+          className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white"
+        >
+          <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+          <span>Start a new quiz</span>
+        </Link>
+      </div>
+    );
+  }
+
+  const deadline =
+    stored.mode === "challenge" && stored.time_limit_seconds
+      ? new Date(
+          Date.parse(stored.started_at) + stored.time_limit_seconds * 1000,
+        ).toISOString()
+      : null;
+
+  return (
+    <QuizPlayer
+      attemptId={stored.id}
+      items={stored.items.map((i) => ({
+        id: i.id,
+        position: i.position,
+        type: i.type,
+        prompt: i.prompt,
+        prompt_image_path: i.prompt_image_path,
+        choices: i.choices,
+        given_answer: i.given_answer,
+        moduleTitle: i.moduleTitle,
+      }))}
+      mode={stored.mode}
+      deadline={deadline}
+      challengeTitle={stored.challenge_title}
+      isPreviewMode
+    />
+  );
 }

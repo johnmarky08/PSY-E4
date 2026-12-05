@@ -1,16 +1,22 @@
-import { InDevelopment } from "@/components/layout/InDevelopment";
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import { AccountClient } from "@/components/account/AccountClient";
+import { AccountAnimatedSkeleton } from "@/components/ui/AnimatedSkeleton";
+import { loadAccountPageData } from "@/lib/data/practice";
+
+export const metadata: Metadata = {
+  title: "My Progress",
+};
+
+async function AccountProgressContent() {
+  const data = await loadAccountPageData("/account/progress");
+  return <AccountClient data={data} activeView="progress" />;
+}
 
 export default function AccountProgressPage() {
   return (
-    <InDevelopment
-      sectionLabel="Student Account"
-      pageTitle="Study Progress & Quiz History"
-      routeBadge="/account/progress"
-      subRoutes={[
-        { label: "Profile", href: "/account" },
-        { label: "Progress & History", href: "/account/progress", active: true },
-        { label: "Security", href: "/account/security" },
-      ]}
-    />
+    <Suspense fallback={<AccountAnimatedSkeleton />}>
+      <AccountProgressContent />
+    </Suspense>
   );
 }

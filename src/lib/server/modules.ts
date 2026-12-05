@@ -11,9 +11,10 @@ import { slugify } from "@/lib/content/normalize";
 import type { moduleMetaSchema } from "@/lib/validation/schemas";
 import type { z } from "zod";
 
-const MAX_MODULE_CHARS = 200_000;
-const MAX_SECTION_JSON_BYTES = 1_000_000;
+const MAX_MODULE_CHARS = 1_500_000;
+const MAX_SECTION_JSON_BYTES = 10_000_000;
 const BUCKET = "module-images";
+const ORIGINALS_BUCKET = "module-originals";
 
 type Meta = z.infer<typeof moduleMetaSchema>;
 
@@ -155,13 +156,27 @@ export async function deleteAllModuleImages(moduleId: string): Promise<void> {
   }
 }
 
+/** List and delete retained source files under module-originals/{moduleId}/. */
+export async function deleteAllModuleOriginals(moduleId: string): Promise<void> {
+  const storage = createAdminClient().storage.from(ORIGINALS_BUCKET);
+  const { data, error } = await storage.list(moduleId, { limit: 100 });
+  if (error || !data?.length) return;
+  const { error: removeError } = await storage.remove(
+    data.map((file) => `${moduleId}/${file.name}`),
+  );
+  if (removeError) console.error("[module originals] delete failed", removeError.message);
+}
+
 /** Permanently delete a trashed module (files first, then the row; FKs cascade). */
 export async function purgeModuleById(moduleId: string): Promise<void> {
   const admin = createAdminClient();
   const { data: mod } = await admin.from("modules").select("id, deleted_at").eq("id", moduleId).maybeSingle();
   if (!mod) throw new ActionError("NOT_FOUND");
   if (!mod.deleted_at) throw new ActionError("VALIDATION", "Move the module to the trash first.");
-  await deleteAllModuleImages(moduleId);
+  await Promise.all([
+    deleteAllModuleImages(moduleId),
+    deleteAllModuleOriginals(moduleId),
+  ]);
   check(await admin.from("modules").delete().eq("id", moduleId));
 }
 

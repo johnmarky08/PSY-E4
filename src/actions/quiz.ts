@@ -50,7 +50,7 @@ export async function startAttempt(input: unknown): Promise<ActionResult<{ attem
     if (v.mode === "weak_spots") {
       // Recomputed server-side (the client's list is never trusted).
       const { data: weak, error } = await ctx.supabase.rpc("get_weak_items", {
-        p_module_ids: v.moduleIds?.length ? v.moduleIds : null,
+        p_module_ids: v.moduleIds ?? null,
       });
       if (error) throw new ActionError("INTERNAL");
       const rows = (weak ?? []) as { key_term_id: string | null; manual_question_id: string | null }[];

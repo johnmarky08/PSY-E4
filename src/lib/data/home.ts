@@ -8,8 +8,11 @@ export async function getHomeData(ctx: AuthContext) {
   const [continueReading, dueFlashcards, weekly, challenges] = await Promise.all([
     ctx.supabase
       .from("reading_progress")
-      .select("percent, last_section_id, updated_at, module:modules(id, slug, title)")
+      // Progress rows outlive soft-deleted modules; filter joined modules before LIMIT.
+      .select("percent, last_section_id, updated_at, module:modules!inner(id, slug, title, status, deleted_at)")
       .eq("user_id", ctx.user.id)
+      .eq("module.status", "published")
+      .is("module.deleted_at", null)
       .lt("percent", 100)
       .order("updated_at", { ascending: false })
       .limit(5)
@@ -23,7 +26,15 @@ export async function getHomeData(ctx: AuthContext) {
     continueReading: continueReading
       .map((r) => {
         const mod = Array.isArray(r.module) ? r.module[0] : r.module;
-        return mod ? { ...mod, percent: r.percent, last_section_id: r.last_section_id } : null;
+        return mod
+          ? {
+              id: mod.id,
+              slug: mod.slug,
+              title: mod.title,
+              percent: r.percent,
+              last_section_id: r.last_section_id,
+            }
+          : null;
       })
       .filter(Boolean) as { id: string; slug: string; title: string; percent: number; last_section_id: string | null }[],
     dueFlashcards,

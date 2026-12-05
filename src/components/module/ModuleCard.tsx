@@ -1,9 +1,50 @@
+"use client";
+
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import type { LibraryModule } from "@/lib/data/modules";
+import {
+  getPreviewModuleMutations,
+  isPreviewModuleHiddenFromStudents,
+  MODULES_MUTATED_EVENT,
+} from "@/lib/preview-store";
 import { Badge } from "@/components/ui/Badge";
 import { ProgressRing } from "./ProgressRing";
 
+const emptySubscribe = () => () => {};
+function useHydrated() {
+  return useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+}
+
 export function ModuleCard({ module }: { module: LibraryModule }) {
+  const hydrated = useHydrated();
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    const onMutated = () => setTick((t) => t + 1);
+    window.addEventListener(MODULES_MUTATED_EVENT, onMutated);
+    window.addEventListener("storage", onMutated);
+    return () => {
+      window.removeEventListener(MODULES_MUTATED_EVENT, onMutated);
+      window.removeEventListener("storage", onMutated);
+    };
+  }, []);
+
+  void tick;
+  if (hydrated && isPreviewModuleHiddenFromStudents(module.id)) {
+    return null;
+  }
+
+  const edit = hydrated ? getPreviewModuleMutations().editsById[module.id] : undefined;
+  const displayTitle = edit?.title ?? module.title;
+  const displaySubtitle =
+    edit?.subtitle !== undefined ? edit.subtitle : module.subtitle;
+
   const percent = module.progress?.percent ?? 0;
   const resumeHref = module.progress?.last_section_id
     ? `/study/${module.slug}?s=${module.progress.last_section_id}`
@@ -13,7 +54,7 @@ export function ModuleCard({ module }: { module: LibraryModule }) {
     <Link
       href={resumeHref}
       data-sr-item=""
-      className="group flex flex-col justify-between rounded-2xl border border-[#c7ddb5] bg-[#FAFDF8] p-4 shadow-news transition-all active:scale-[0.99] hover:border-[#87ab69] sm:p-5"
+      className="group flex flex-col justify-between rounded-2xl border border-[#ddead1] bg-white p-4 shadow-news transition-all duration-220 hover:-translate-y-0.5 hover:border-[#87ab69] active:scale-[0.99] sm:p-5"
     >
       <div>
         <div className="flex items-start justify-between gap-2.5">
@@ -30,13 +71,13 @@ export function ModuleCard({ module }: { module: LibraryModule }) {
           <ProgressRing percent={percent} size={40} />
         </div>
 
-        <h4 className="mt-3 font-serif text-base font-bold leading-snug text-[#0F2E12] transition-colors group-hover:text-[#245A1F] sm:text-lg">
-          {module.title}
+        <h4 className="mt-3 text-base font-bold text-[#0F2E12] transition-colors group-hover:text-[#245A1F]">
+          {displayTitle}
         </h4>
 
-        {module.subtitle && (
-          <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#606F49]">
-            {module.subtitle}
+        {displaySubtitle && (
+          <p className="mt-1 text-xs leading-relaxed text-[#606F49]">
+            {displaySubtitle}
           </p>
         )}
 
@@ -45,17 +86,17 @@ export function ModuleCard({ module }: { module: LibraryModule }) {
             {module.tags.slice(0, 3).map((tag) => (
               <span
                 key={tag.id}
-                className="rounded-md bg-[#ddead1]/70 px-2 py-0.5 text-[10px] font-medium text-[#4b6043]"
+                className="rounded-md bg-[#EEF3E9] px-2 py-0.5 text-[10.5px] font-medium text-[#4b6043]"
               >
-                #{tag.name}
+                {tag.name}
               </span>
             ))}
           </div>
         )}
       </div>
 
-      <div className="mt-4 border-t border-[#ddead1] pt-3">
-        <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold text-[#4b6043]">
+      <div className="mt-4 border-t border-[#EEF3E9] pt-3">
+        <div className="mb-1.5 flex items-center justify-between text-[11px] font-medium text-[#606F49]">
           <span>
             {percent >= 100
               ? "Completed"
@@ -63,23 +104,27 @@ export function ModuleCard({ module }: { module: LibraryModule }) {
                 ? "In progress"
                 : "Not started"}
           </span>
-          <span>{percent}%</span>
+          <span className="font-semibold text-[#0F2E12]">{percent}%</span>
         </div>
-        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#ddead1]">
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EEF3E9]">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-[#245A1F] to-[#6E9A47] transition-all duration-700"
+            className="h-full rounded-full bg-[#3F7A2E] transition-all duration-500"
             style={{ width: `${Math.max(0, Math.min(100, percent))}%` }}
           />
         </div>
         <div className="mt-3 flex items-center justify-between">
-          <span className="text-[10px] font-semibold tracking-wide text-[#728359]">
+          <span className="text-[11px] font-medium text-[#606F49]">
             {module.exam_periods.length > 0
-              ? module.exam_periods.join(" · ").toUpperCase()
+              ? module.exam_periods.join(" / ").toUpperCase()
               : "CORE MODULE"}
           </span>
-          <span className="inline-flex items-center gap-1 text-xs font-bold text-[#245A1F]">
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#245A1F]">
             <span>{percent > 0 && percent < 100 ? "Resume" : "Open"}</span>
-            <span aria-hidden="true">→</span>
+            <ArrowRight
+              className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+              strokeWidth={2}
+              aria-hidden="true"
+            />
           </span>
         </div>
       </div>

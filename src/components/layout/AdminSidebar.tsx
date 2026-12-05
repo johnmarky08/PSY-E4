@@ -1,76 +1,304 @@
 "use client";
 
-import React, { Suspense } from "react";
+import React, {
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import {
+  ArrowLeft,
+  BookOpen,
+  ChevronRight,
+  ClipboardList,
+  LayoutDashboard,
+  Loader2,
+  Settings,
+  SlidersHorizontal,
+  Tags,
+  Timer,
+  Trash2,
+  Users,
+} from "lucide-react";
+import { useOptimisticPathname } from "@/components/ui/NavigationFeedback";
 import { ADMIN_SIDEBAR_LINKS } from "@/lib/nav-data";
 
+function AdminNavIcon({
+  href,
+  active,
+  highlighted,
+}: {
+  href: string;
+  active: boolean;
+  highlighted?: boolean;
+}) {
+  const iconProps = {
+    className: `h-4 w-4 shrink-0 transition-transform duration-200 ${
+      active
+        ? "pq-nav-active-icon scale-105 text-[#163F18]"
+        : highlighted
+          ? "scale-105 text-[#245A1F] dark:text-[#9BE086]"
+          : "text-[#3F7A2E] dark:text-[#8BD97C]"
+    }`,
+    strokeWidth: active ? 2.15 : 1.9,
+    "aria-hidden": true as const,
+  };
+  switch (href) {
+    case "/admin":
+      return <LayoutDashboard {...iconProps} />;
+    case "/admin/modules":
+      return <BookOpen {...iconProps} />;
+    case "/admin/labels":
+      return <Tags {...iconProps} />;
+    case "/admin/challenges":
+      return <Timer {...iconProps} />;
+    case "/admin/users":
+      return <Users {...iconProps} />;
+    case "/admin/trash":
+      return <Trash2 {...iconProps} />;
+    case "/admin/settings":
+      return <Settings {...iconProps} />;
+    default:
+      return <ClipboardList {...iconProps} />;
+  }
+}
+
 function AdminSidebarInner({ pathname }: { pathname: string }) {
+  const { effectivePathname, pendingPath } = useOptimisticPathname(pathname);
+  const [entered, setEntered] = useState(false);
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+
+  const activePillRef = useRef<HTMLSpanElement | null>(null);
+  const hoverPillRef = useRef<HTMLSpanElement | null>(null);
+  const itemRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const hoverEnterTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hoverLeaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const activeIdx = useMemo(() => {
+    const found = ADMIN_SIDEBAR_LINKS.findIndex((item) =>
+      item.exact
+        ? effectivePathname === item.href
+        : effectivePathname === item.href ||
+          effectivePathname.startsWith(`${item.href}/`),
+    );
+    return found >= 0 ? found : 0;
+  }, [effectivePathname]);
+
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => setEntered(true));
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (hoverEnterTimerRef.current) clearTimeout(hoverEnterTimerRef.current);
+      if (hoverLeaveTimerRef.current) clearTimeout(hoverLeaveTimerRef.current);
+    };
+  }, []);
+
+  // Measure each positioned <li> against the <ul>; an anchor's offsetParent is its <li>.
+  // Using the anchor offsetTop therefore pins the pill to the first row on every page.
+  useLayoutEffect(() => {
+    const pill = activePillRef.current;
+    if (!pill) return;
+    const el = itemRefs.current[activeIdx];
+    if (!el) {
+      pill.style.opacity = "0";
+      return;
+    }
+    pill.style.opacity = "1";
+    pill.style.transform = `translate3d(0, ${el.offsetTop}px, 0)`;
+    pill.style.height = `${el.offsetHeight}px`;
+  }, [activeIdx, entered]);
+
+  // Secondary hover preview pill
+  useLayoutEffect(() => {
+    const pill = hoverPillRef.current;
+    if (!pill) return;
+    if (hoverIdx === null || hoverIdx === activeIdx) {
+      pill.style.opacity = "0";
+      return;
+    }
+    const el = itemRefs.current[hoverIdx];
+    if (!el) {
+      pill.style.opacity = "0";
+      return;
+    }
+    pill.style.opacity = "1";
+    pill.style.transform = `translate3d(0, ${el.offsetTop}px, 0)`;
+    pill.style.height = `${el.offsetHeight}px`;
+  }, [hoverIdx, activeIdx, entered]);
+
+  const handleItemEnter = (idx: number) => {
+    if (hoverLeaveTimerRef.current) {
+      clearTimeout(hoverLeaveTimerRef.current);
+      hoverLeaveTimerRef.current = null;
+    }
+    if (hoverEnterTimerRef.current) clearTimeout(hoverEnterTimerRef.current);
+    hoverEnterTimerRef.current = setTimeout(() => {
+      setHoverIdx(idx);
+    }, 30);
+  };
+
+  const handleListLeave = () => {
+    if (hoverEnterTimerRef.current) {
+      clearTimeout(hoverEnterTimerRef.current);
+      hoverEnterTimerRef.current = null;
+    }
+    if (hoverLeaveTimerRef.current) clearTimeout(hoverLeaveTimerRef.current);
+    hoverLeaveTimerRef.current = setTimeout(() => {
+      setHoverIdx(null);
+    }, 120);
+  };
+
   return (
     <>
-      {/* Mobile-first Scroll-Snap pill bar with custom botanical scrollbar (< lg) */}
+      {/* Mobile-first Scroll-Snap pill bar (< lg) */}
       <nav
         aria-label="Admin sections"
-        className="pq-scroll-x pq-snap-x mb-4 flex w-full max-w-full min-w-0 items-center gap-2 rounded-2xl border border-[#c7ddb5] bg-white px-3 pb-2.5 pt-2 shadow-2xs lg:hidden"
+        className="pq-scroll-x pq-snap-x mb-4 flex w-full max-w-full min-w-0 items-center gap-2 rounded-2xl border border-[#ddead1] bg-white px-3 pb-2.5 pt-2 shadow-news lg:hidden"
       >
-        {ADMIN_SIDEBAR_LINKS.map((item) => {
-          const active = item.exact
-            ? pathname === item.href
-            : pathname === item.href || pathname.startsWith(`${item.href}/`);
+        {ADMIN_SIDEBAR_LINKS.map((item, idx) => {
+          const active = idx === activeIdx;
+          const isLoadingItem =
+            pendingPath !== null &&
+            pendingPath !== pathname &&
+            (item.exact
+              ? pendingPath === item.href
+              : pendingPath === item.href ||
+                pendingPath.startsWith(`${item.href}/`));
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`pq-snap-item inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              aria-current={active ? "page" : undefined}
+              className={`pq-snap-item inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-center text-xs font-semibold transition-colors outline-none focus:outline-none ${
                 active
-                  ? "bg-[#0F2E12] text-white"
-                  : "border border-[#c7ddb5] bg-[#F4F7F1] text-[#245A1F] active:bg-[#ddead1]"
+                  ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] text-[#0F2E12] shadow-2xs"
+                  : "border border-[#ddead1] bg-[#F4F7F1] text-[#245A1F] active:bg-[#ddead1]"
               }`}
             >
-              <span className={active ? "text-[#A9C78B]" : "text-[#3F7A2E]"}>
-                {item.num}
-              </span>
+              {isLoadingItem ? (
+                <Loader2
+                  className="pq-nav-active-icon h-3.5 w-3.5 animate-spin text-[#163F18]"
+                  strokeWidth={2.2}
+                  aria-hidden="true"
+                />
+              ) : (
+                <AdminNavIcon href={item.href} active={active} />
+              )}
               <span>{item.name}</span>
             </Link>
           );
         })}
       </nav>
 
-      {/* Desktop (lg+) floating "Admin Console" card modeled on 4.webp */}
-      <aside className="hidden overflow-hidden rounded-2xl border border-[#c7ddb5] bg-white shadow-card lg:block">
+      {/* Desktop (lg+) floating "Admin Console" left panel with unmistakable gliding active highlight */}
+      <aside
+        data-sr="left"
+        className="hidden overflow-hidden rounded-2xl border border-[#ddead1] bg-white shadow-card lg:block"
+      >
         <div className="flex items-center gap-2.5 bg-[#0F2E12] px-5 py-4 text-white">
-          <svg
+          <SlidersHorizontal
             className="h-4 w-4 text-[#A9C78B]"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
+            strokeWidth={2}
             aria-hidden="true"
-          >
-            <path strokeLinecap="round" d="M4 6h16M4 12h16M4 18h10" />
-          </svg>
-          <span className="text-sm font-bold tracking-wide">Admin Console</span>
+          />
+          <span className="text-sm font-semibold">Admin Console</span>
         </div>
 
-        <ul className="divide-y divide-[#EEF3E9] p-2">
-          {ADMIN_SIDEBAR_LINKS.map((item) => {
-            const active = item.exact
-              ? pathname === item.href
-              : pathname === item.href || pathname.startsWith(`${item.href}/`);
+        <ul
+          onMouseLeave={handleListLeave}
+          className="relative space-y-0.5 p-2"
+        >
+          {/* Hover preview pill */}
+          <span
+            ref={hoverPillRef}
+            aria-hidden="true"
+            style={{ opacity: 0, height: 0 }}
+            className="pointer-events-none absolute inset-x-2 top-0 rounded-xl border border-[#b3cf99]/70 bg-[#EEF3E9] dark:border-white/10 dark:bg-white/[0.06] transition-[transform,height,opacity] duration-180 ease-[var(--pq-ease-out)]"
+          />
+
+          {/* Light-green gliding active page highlight pill */}
+          <span
+            ref={activePillRef}
+            aria-hidden="true"
+            style={{ opacity: 0, height: 0 }}
+            className="pq-nav-active-pill pointer-events-none absolute inset-x-2 top-0 rounded-xl bg-[#DCEBCA] shadow-2xs transition-[transform,height,opacity] duration-240 ease-[var(--pq-ease-out)]"
+          />
+
+          {ADMIN_SIDEBAR_LINKS.map((item, idx) => {
+            const active = idx === activeIdx;
+            const isHovered = idx === hoverIdx && !active;
+            const isLoadingItem =
+              pendingPath !== null &&
+              pendingPath !== pathname &&
+              (item.exact
+                ? pendingPath === item.href
+                : pendingPath === item.href ||
+                  pendingPath.startsWith(`${item.href}/`));
+
             return (
-              <li key={item.href}>
+              <li
+                key={item.href}
+                ref={(el) => {
+                  itemRefs.current[idx] = el;
+                }}
+                className="relative z-10"
+              >
                 <Link
                   href={item.href}
-                  className={`flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-colors ${
+                  aria-current={active ? "page" : undefined}
+                  onMouseEnter={() => handleItemEnter(idx)}
+                  onFocus={() => setHoverIdx(idx)}
+                  onBlur={handleListLeave}
+                  style={{
+                    transitionDelay: entered ? `${20 + idx * 24}ms` : "0ms",
+                  }}
+                  className={`pq-sidenav-item group flex min-h-10 items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:outline-none ${
+                    entered
+                      ? "translate-y-0 opacity-100"
+                      : "translate-y-1.5 opacity-0"
+                  } ${
                     active
-                      ? "border-l-4 border-[#3F7A2E] bg-[#ddead1]/75 font-semibold text-[#0F2E12]"
-                      : "text-[#4b6043] hover:bg-[#F4F7F1] hover:text-[#0F2E12]"
+                      ? "pq-nav-active-text font-semibold text-[#0F2E12]"
+                      : isHovered
+                        ? "font-medium text-[#0F2E12] dark:text-white"
+                        : "text-[#4b6043] dark:text-[#C4D7B6]"
                   }`}
                 >
-                  <span className="text-xs font-bold text-[#3F7A2E]">
-                    {item.num}
+                  <span className="flex items-center gap-3">
+                    <AdminNavIcon
+                      href={item.href}
+                      active={active}
+                      highlighted={isHovered}
+                    />
+                    <span>{item.name}</span>
                   </span>
-                  <span>{item.name}</span>
+
+                  {isLoadingItem ? (
+                    <Loader2
+                      className="pq-nav-active-icon h-4 w-4 shrink-0 animate-spin text-[#163F18]"
+                      strokeWidth={2.2}
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <ChevronRight
+                      className={`h-4 w-4 shrink-0 transition-all duration-200 ${
+                        active
+                          ? "pq-nav-active-icon translate-x-0.5 text-[#163F18] opacity-100"
+                          : isHovered
+                            ? "translate-x-0.5 text-[#3F7A2E] opacity-100"
+                            : "text-[#728359] opacity-0 group-hover:opacity-70"
+                      }`}
+                      strokeWidth={1.9}
+                      aria-hidden="true"
+                    />
+                  )}
                 </Link>
               </li>
             );
@@ -80,9 +308,14 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
         <div className="border-t border-[#EEF3E9] bg-[#F8FAF6] px-4 py-3">
           <Link
             href="/"
-            className="flex items-center justify-between text-xs font-semibold text-[#245A1F] hover:text-[#3F7A2E]"
+            className="group inline-flex items-center gap-1.5 text-xs font-semibold text-[#245A1F] transition-colors hover:text-[#3F7A2E]"
           >
-            <span>← Switch to Student Portal</span>
+            <ArrowLeft
+              className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-x-0.5"
+              strokeWidth={2}
+              aria-hidden="true"
+            />
+            <span>Switch to Student Portal</span>
           </Link>
         </div>
       </aside>

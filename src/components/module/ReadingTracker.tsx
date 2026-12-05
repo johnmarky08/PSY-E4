@@ -9,16 +9,19 @@ export function ReadingTracker({
   moduleId,
   sectionIds,
   currentSectionId,
+  disabled = false,
 }: {
   moduleId: string;
   sectionIds: string[];
   /** Card view: the visible section. Omit in full-page view. */
   currentSectionId?: string;
+  disabled?: boolean;
 }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastSent = useRef<string | null>(null);
 
   const report = (sectionId: string) => {
+    if (disabled) return;
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       if (lastSent.current === sectionId) return;
@@ -33,11 +36,14 @@ export function ReadingTracker({
   };
 
   useEffect(() => {
+    if (disabled) return;
     if (currentSectionId) {
       report(currentSectionId);
       return;
     }
-    const headings = Array.from(document.querySelectorAll<HTMLElement>("[data-section-id]"));
+    const headings = Array.from(
+      document.querySelectorAll<HTMLElement>("[data-section-id]"),
+    );
     if (headings.length === 0) {
       if (sectionIds[0]) report(sectionIds[0]);
       return;
@@ -57,11 +63,14 @@ export function ReadingTracker({
     headings.forEach((h) => observer.observe(h));
     return () => observer.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentSectionId, moduleId]);
+  }, [currentSectionId, moduleId, disabled]);
 
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
 
   return null;
 }

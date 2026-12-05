@@ -1,3 +1,5 @@
+import React from "react";
+
 export function ProgressRing({
   percent,
   size = 44,
@@ -10,9 +12,10 @@ export function ProgressRing({
   tone?: "light" | "dark";
 }) {
   const clamped = Math.max(0, Math.min(100, Math.round(percent)));
-  const radius = (size - strokeWidth) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const dashOffset = circumference - (clamped / 100) * circumference;
+  const activeColor = tone === "dark" ? "#A9C78B" : "#3F7A2E";
+  const trackColor =
+    tone === "dark" ? "rgba(255, 255, 255, 0.15)" : "#ddead1";
+  const ringMask = `radial-gradient(farthest-side, transparent calc(100% - ${strokeWidth}px), #000 calc(100% - ${strokeWidth}px + 0.5px))`;
 
   return (
     <div
@@ -20,37 +23,17 @@ export function ProgressRing({
       style={{ width: size, height: size }}
       aria-label={`${clamped}% complete`}
     >
-      <svg width={size} height={size} className="-rotate-90">
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="transparent"
-          stroke="currentColor"
-          strokeWidth={strokeWidth}
-          className={
-            tone === "dark" ? "text-white/15" : "text-[#ddead1]"
-          }
-        />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="transparent"
-          stroke="currentColor"
-          strokeWidth={strokeWidth}
-          strokeDasharray={circumference}
-          strokeDashoffset={dashOffset}
-          strokeLinecap="round"
-          className={
-            tone === "dark"
-              ? "text-[#A9C78B] transition-all duration-700"
-              : "text-[#3F7A2E] transition-all duration-700"
-          }
-        />
-      </svg>
       <span
-        className={`absolute text-[10px] font-extrabold ${
+        aria-hidden="true"
+        className="absolute inset-0 rounded-full transition-all duration-500"
+        style={{
+          background: `conic-gradient(${activeColor} ${clamped}%, ${trackColor} ${clamped}% 100%)`,
+          WebkitMaskImage: ringMask,
+          maskImage: ringMask,
+        }}
+      />
+      <span
+        className={`relative text-[10px] font-bold ${
           tone === "dark" ? "text-white" : "text-[#0F2E12]"
         }`}
       >

@@ -1,27 +1,21 @@
 import { Suspense } from "react";
-import { InDevelopment } from "@/components/layout/InDevelopment";
-import { requireAdminViewer } from "@/lib/data/dashboard";
-import { AdminModuleSubRoutes } from "@/lib/nav-data";
+import type { Metadata } from "next";
+import { ModuleAssessmentClient } from "@/components/admin/ModuleAssessmentClient";
+import { AdminWorkspaceSkeleton } from "@/components/ui/AnimatedSkeleton";
+import { loadAdminQuestionsData } from "@/lib/data/admin-loader";
 
-async function AdminModuleFlashcardsContent({
+export const metadata: Metadata = {
+  title: "Module Flashcards",
+};
+
+async function FlashcardsAdminContent({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const [, { id }] = await Promise.all([requireAdminViewer(), params]);
-  return (
-    <InDevelopment
-      compact
-      sectionLabel="Module Workspace"
-      pageTitle="Manual Flashcards"
-      routeBadge={`/admin/modules/${id}/flashcards`}
-      subRoutes={AdminModuleSubRoutes(id).map((r) => ({
-        label: r.name,
-        href: r.link,
-        active: r.name === "Flashcards",
-      }))}
-    />
-  );
+  const { id } = await params;
+  const data = await loadAdminQuestionsData(id);
+  return <ModuleAssessmentClient data={data} initialSection="flashcards" />;
 }
 
 export default function AdminModuleFlashcardsPage({
@@ -30,8 +24,8 @@ export default function AdminModuleFlashcardsPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense fallback={<div className="h-64" />}>
-      <AdminModuleFlashcardsContent params={params} />
+    <Suspense fallback={<AdminWorkspaceSkeleton rows={3} />}>
+      <FlashcardsAdminContent params={params} />
     </Suspense>
   );
 }

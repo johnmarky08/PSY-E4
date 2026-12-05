@@ -1,5 +1,12 @@
 import { Suspense } from "react";
-import { InDevelopment } from "@/components/layout/InDevelopment";
+import type { Metadata } from "next";
+import { QuizResultsHost } from "@/components/quiz/ResultsView";
+import { RouteSkeletonGate } from "@/components/ui/NavigationFeedback";
+import { loadQuizResultsData } from "@/lib/data/practice";
+
+export const metadata: Metadata = {
+  title: "Practice Results",
+};
 
 async function PracticeResultsContent({
   params,
@@ -7,18 +14,15 @@ async function PracticeResultsContent({
   params: Promise<{ attemptId: string }>;
 }) {
   const { attemptId } = await params;
+  const data = await loadQuizResultsData(attemptId, "practice");
+
   return (
-    <InDevelopment
-      sectionLabel="Practice Center"
-      pageTitle="Practice Results"
-      routeBadge={`/practice/${attemptId}/results`}
-      subRoutes={[
-        { label: "Practice Setup", href: "/practice" },
-        { label: "Flashcards", href: "/practice/flashcards" },
-        { label: "Weak Spots", href: "/practice/weak-spots" },
-        { label: "Quiz Player", href: `/practice/${attemptId}` },
-        { label: "Quiz Results", href: `/practice/${attemptId}/results`, active: true },
-      ]}
+    <QuizResultsHost
+      attemptId={data.attemptId}
+      expectedMode="practice"
+      serverResults={data.serverResults}
+      isPreviewMode={data.isPreviewMode}
+      previewTerms={data.previewTerms}
     />
   );
 }
@@ -31,11 +35,14 @@ export default function PracticeResultsPage({
   return (
     <Suspense
       fallback={
-        <InDevelopment
-          sectionLabel="Practice Center"
-          pageTitle="Practice Results"
-          routeBadge="/practice/[attemptId]/results"
-        />
+        <RouteSkeletonGate>
+          <div
+            role="status"
+            aria-busy="true"
+            aria-label="Loading practice results"
+            className="min-h-[70dvh] bg-[#0B220E]"
+          />
+        </RouteSkeletonGate>
       }
     >
       <PracticeResultsContent params={params} />

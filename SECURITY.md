@@ -1,4 +1,4 @@
-# PsychQuest security notes (OWASP Top 10:2025)
+# PSY E4 security notes (OWASP Top 10:2025)
 
 No system is "invulnerable". This document lists what defends against each OWASP Top 10 category, and the residual risks we accepted. `npm run test:db` checks most database controls (55 checks), and CI runs it on every push.
 

@@ -1,17 +1,40 @@
-import { InDevelopment } from "@/components/layout/InDevelopment";
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import { ChallengeCenterClient } from "@/components/challenge/ChallengeCenterClient";
+import { LeaderboardAnimatedSkeleton } from "@/components/ui/AnimatedSkeleton";
+import { loadChallengeCenterData } from "@/lib/data/practice";
 
-export default function LeaderboardPage() {
+export const metadata: Metadata = {
+  title: "Leaderboard",
+};
+
+async function LeaderboardPageContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ challenge?: string }>;
+}) {
+  const [params, data] = await Promise.all([
+    searchParams,
+    loadChallengeCenterData(),
+  ]);
+
   return (
-    <InDevelopment
-      sectionLabel="Challenge Center"
-      pageTitle="Weekly & Overall Leaderboard"
-      routeBadge="/challenge/leaderboard"
-      subRoutes={[
-        { label: "Active Challenges", href: "/challenge" },
-        { label: "Leaderboard", href: "/challenge/leaderboard", active: true },
-        { label: "Challenge Play", href: "/challenge/sample-attempt" },
-        { label: "Challenge Results", href: "/challenge/sample-attempt/results" },
-      ]}
+    <ChallengeCenterClient
+      data={data}
+      initialChallengeId={params.challenge}
+      leaderboardOnly
     />
+  );
+}
+
+export default function LeaderboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ challenge?: string }>;
+}) {
+  return (
+    <Suspense fallback={<LeaderboardAnimatedSkeleton />}>
+      <LeaderboardPageContent searchParams={searchParams} />
+    </Suspense>
   );
 }

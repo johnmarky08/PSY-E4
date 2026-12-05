@@ -45,11 +45,23 @@ async function as(role, uid) {
 await db.exec(stubs);
 const migDir = join(root, "supabase/migrations");
 for (const f of readdirSync(migDir).sort()) {
-  try { await db.exec(readFileSync(join(migDir, f), "utf8")); console.log(`migrated ${f}`); }
+  try {
+    if (f === "0011_module_original_files.sql") {
+      await db.exec(`insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('module-originals', 'module-originals', true, 104857600, array['text/html'])`);
+    }
+    await db.exec(readFileSync(join(migDir, f), "utf8"));
+    console.log(`migrated ${f}`);
+  }
   catch (e) { console.error(`MIGRATION FAILED ${f}: ${e.message}`); process.exit(1); }
 }
 await db.exec(readFileSync(join(root, "supabase/seed.sql"), "utf8"));
 console.log("seeded");
+await db.exec(`update public.module_authors set name='PsychQuest Team' where module_id='00000000-0000-4000-8000-000000001000'`);
+await db.exec(readFileSync(join(migDir, "0012_psy_e4_sample_branding.sql"), "utf8"));
+ok(
+  (await db.query(`select name from public.module_authors where module_id='00000000-0000-4000-8000-000000001000'`)).rows[0]?.name === "PSY E4 Team",
+  "sample module author uses PSY E4 branding",
+);
 
 // ---- users
 const one = async (sql, p) => (await db.query(sql, p)).rows[0];
@@ -64,6 +76,17 @@ await db.exec(`update app_settings set value='["school.edu"]' where key='allowed
 await expectError(`insert into auth.users (email, raw_user_meta_data) values ('z@gmail.com', '{"username":"outsider"}')`, [], /EMAIL_DOMAIN_NOT_ALLOWED/, "domain allow list blocks outside emails");
 ok((await one(`select onboarded from profiles where id=$1`, [student])).onboarded === true, "new accounts are onboarded");
 await db.exec(`update app_settings set value='[]' where key='allowed_email_domains'`);
+
+const draftSearchModuleId = "00000000-0000-4000-8000-00000000f105";
+await db.query(
+  `insert into modules (id, slug, title, status) values ($1, 'draft-search-marker', 'Draft Search Marker', 'draft')`,
+  [draftSearchModuleId],
+);
+await db.query(
+  `insert into sections (id, module_id, position, title, content_text)
+   values ('00000000-0000-4000-8000-00000000f106', $1, 0, 'Draft content', 'draftvisibilitymarker')`,
+  [draftSearchModuleId],
+);
 
 // ---- anon
 await as("anon");
@@ -90,10 +113,59 @@ await expectError(`select public.create_attempt('{}'::jsonb, '[]'::jsonb)`, [], 
 await expectError(`truncate quiz_attempts`, [], /permission denied/, "student cannot truncate");
 await expectError(`select * from public.get_most_missed_terms('00000000-0000-4000-8000-000000001000')`, [], /FORBIDDEN/, "student cannot run admin report");
 ok((await db.query(`select * from public.search_content('conditioning')`)).rows.length >= 1, "search_content works for students");
+ok((await db.query(`select * from public.search_content('draftvisibilitymarker')`)).rows.length === 0, "students cannot search draft modules");
 await expectError(`insert into storage.objects (bucket_id, name) values ('avatars', '${admin}/11111111-1111-4111-8111-111111111111.webp')`, [], /row-level security/, "student cannot upload into another user's avatar folder");
 await db.query(`insert into storage.objects (bucket_id, name) values ('avatars', '${student}/11111111-1111-4111-8111-111111111111.webp')`);
 ok(true, "student can upload own avatar");
 await expectError(`insert into storage.objects (bucket_id, name) values ('module-images', '00000000-0000-4000-8000-000000001000/11111111-1111-4111-8111-111111111111.webp')`, [], /row-level security/, "student cannot upload module images");
+await expectError(`insert into storage.objects (bucket_id, name) values ('module-originals', '00000000-0000-4000-8000-000000001000/source.pdf')`, [], /row-level security/, "student cannot upload original module files");
+await as(null);
+const originalsBucket = await one(`select public, file_size_limit, allowed_mime_types from storage.buckets where id='module-originals'`);
+ok(originalsBucket.public === false, "module original bucket is private");
+ok(
+  originalsBucket.file_size_limit === 31457280 && originalsBucket.allowed_mime_types.includes("application/pdf"),
+  "migration enforces original bucket size and MIME restrictions",
+);
+
+const draftSourceModuleId = "00000000-0000-4000-8000-00000000f101";
+await as("service_role");
+await db.query(`insert into modules (id, slug, title, status) values ($1, 'original-policy-check', 'Original Policy Check', 'draft')`, [draftSourceModuleId]);
+await db.query(`insert into storage.objects (bucket_id, name) values
+  ('module-originals', '00000000-0000-4000-8000-000000001000/source.pdf'),
+  ('module-originals', '${draftSourceModuleId}/source.pptx')`);
+const validDocxModuleId = "00000000-0000-4000-8000-00000000f102";
+await db.query(
+  `insert into modules (id, slug, title, status, original_format_kind, original_file_path, original_file_name, original_file_mime_type, original_file_size, original_projection_path)
+   values ($1, 'original-meta-check', 'Original Meta Check', 'draft', 'docx', $2, 'Lecture.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 1024, $3)`,
+  [validDocxModuleId, `${validDocxModuleId}/source.docx`, `${validDocxModuleId}/projection.html`],
+);
+ok(true, "valid original-file metadata is accepted");
+await expectError(
+  `insert into modules (id, slug, title, status, original_format_kind)
+   values ($1, 'partial-original-meta', 'Partial Original Meta', 'draft', 'pdf')`,
+  ["00000000-0000-4000-8000-00000000f104"],
+  /modules_original_file_path_check|modules_original_file_metadata_check/,
+  "partial original-file metadata is rejected",
+);
+await expectError(
+  `insert into modules (id, slug, title, status, original_format_kind, original_file_path, original_file_name, original_file_mime_type, original_file_size, original_projection_path)
+   values ($1, 'bad-original-meta', 'Bad Original Meta', 'draft', 'docx', $2, 'Lecture.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 1024, $3)`,
+  ["00000000-0000-4000-8000-00000000f103", "00000000-0000-4000-8000-00000000f103/source.pdf", "00000000-0000-4000-8000-00000000f103/projection.html"],
+  /modules_original_file_path_check|modules_original_file_metadata_check/,
+  "original metadata path must match its format",
+);
+await as("authenticated", student);
+const studentOriginals = (await db.query(`select name from storage.objects where bucket_id='module-originals'`)).rows.map((row) => row.name);
+ok(studentOriginals.includes('00000000-0000-4000-8000-000000001000/source.pdf'), "student can read originals for published modules");
+ok(!studentOriginals.includes(`${draftSourceModuleId}/source.pptx`), "student cannot read originals for drafts");
+await as("authenticated", admin);
+ok((await db.query(`select name from storage.objects where bucket_id='module-originals' and name='${draftSourceModuleId}/source.pptx'`)).rows.length === 1, "admin can read private originals for drafts");
+await db.query(`insert into storage.objects (bucket_id, name) values ('module-originals', '${validDocxModuleId}/source.docx')`);
+ok(true, "admin can upload a retained source file");
+await db.query(`insert into storage.objects (bucket_id, name) values ('module-originals', '${draftSourceModuleId}/projection.html')`);
+await expectError(`insert into storage.objects (bucket_id, name) values ('module-originals', '${draftSourceModuleId}/source.exe')`, [], /row-level security/, "admin original upload policy restricts file paths");
+await as("anon");
+await expectError(`select * from storage.objects where bucket_id='module-originals'`, [], /permission denied/, "anonymous visitors cannot list private originals");
 
 // ---- quiz engine (service role)
 await as("service_role");
@@ -155,6 +227,8 @@ ok(allowed === 5, `rate limiter allows exactly the limit (${allowed}/7)`);
 
 // ---- admin: save_module_content, locks, last admin
 await as("authenticated", admin);
+ok((await db.query(`select id from modules where id=$1`, [draftSearchModuleId])).rows.length === 1, "admin RLS can inspect draft modules");
+ok((await db.query(`select * from public.search_content('draftvisibilitymarker')`)).rows.length === 0, "student-facing search excludes drafts even for admins");
 const mod = await one(`select id, updated_at::text as ts from modules where slug='intro-to-conditioning'`);
 await db.query(`update modules set editing_by=$1, editing_heartbeat_at=now() where id=$2`, [admin, mod.id]);
 const afterLock = await one(`select updated_at::text as ts from modules where id=$1`, [mod.id]);

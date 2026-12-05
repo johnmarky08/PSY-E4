@@ -1,6 +1,6 @@
-# PsychQuest
+# PSY E4
 
-Next.js 16 + Supabase app where admins author psychology modules and students read, practice and compete on them. Hosted on Netlify's free plan.
+Next.js 16 + Supabase academic psychology portal where admins author modules and students read, practice and compete on them. Hosted on Netlify's free plan.
 
 - **Setup (Supabase, Netlify, GitHub):** [docs/SETUP.md](docs/SETUP.md)
 - **Backend guide for the frontend team:** [docs/BACKEND.md](docs/BACKEND.md)
@@ -17,7 +17,7 @@ npm run dev
 ## Layout
 
 ```
-supabase/migrations/   SQL schema, RLS, functions (0001–0010, re-runnable)
+supabase/migrations/   SQL schema, RLS, functions (0001–0013, re-runnable)
 supabase/seed.sql      starter labels, sample module and challenge
 supabase/reset.sql     wipe script used by the fresh bundle (npm run db:bundle)
 supabase/tests/        database security regression checks (npm run test:db)

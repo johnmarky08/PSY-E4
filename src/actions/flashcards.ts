@@ -25,7 +25,12 @@ function toRow(v: FlashcardInput) {
   };
 }
 
-const revalidateCards = (moduleId: string) => revalidatePath(`/admin/modules/${moduleId}/flashcards`);
+const revalidateCards = (moduleId: string) => {
+  revalidatePath(`/admin/modules/${moduleId}/flashcards`);
+  revalidatePath("/practice");
+  revalidatePath("/practice/flashcards");
+  revalidatePath("/", "layout");
+};
 
 export async function createFlashcard(input: unknown): Promise<ActionResult<{ id: string }>> {
   return runAction("createFlashcard", async () => {

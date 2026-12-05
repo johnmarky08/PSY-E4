@@ -1,25 +1,25 @@
 import { Suspense } from "react";
-import { InDevelopment } from "@/components/layout/InDevelopment";
-import { requireAdminViewer } from "@/lib/data/dashboard";
-import { AdminModuleSubRoutes } from "@/lib/nav-data";
+import type { Metadata } from "next";
+import { ModuleReportClient } from "@/components/admin/ModuleAssessmentClient";
+import { AdminWorkspaceSkeleton } from "@/components/ui/AnimatedSkeleton";
+import { loadAdminReportData } from "@/lib/data/admin-loader";
 
-async function AdminModuleReportContent({
+export const metadata: Metadata = {
+  title: "Module Missed Terms Report",
+};
+
+async function ReportContent({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const [, { id }] = await Promise.all([requireAdminViewer(), params]);
+  const { id } = await params;
+  const data = await loadAdminReportData(id);
   return (
-    <InDevelopment
-      compact
-      sectionLabel="Module Workspace"
-      pageTitle="Most-Missed Terms Report"
-      routeBadge={`/admin/modules/${id}/report`}
-      subRoutes={AdminModuleSubRoutes(id).map((r) => ({
-        label: r.name,
-        href: r.link,
-        active: r.name === "Missed Report",
-      }))}
+    <ModuleReportClient
+      moduleId={data.moduleId}
+      moduleTitle={data.moduleTitle}
+      missedTerms={data.missedTerms}
     />
   );
 }
@@ -30,8 +30,8 @@ export default function AdminModuleReportPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense fallback={<div className="h-64" />}>
-      <AdminModuleReportContent params={params} />
+    <Suspense fallback={<AdminWorkspaceSkeleton rows={2} />}>
+      <ReportContent params={params} />
     </Suspense>
   );
 }

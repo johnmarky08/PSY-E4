@@ -5,8 +5,21 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const src = join(root, "node_modules/browser-image-compression/dist/browser-image-compression.js");
 const destDir = join(root, "public/vendor");
 mkdirSync(destDir, { recursive: true });
-copyFileSync(src, join(destDir, "browser-image-compression.js"));
-console.log("copied browser-image-compression.js to public/vendor/");
+
+const files = [
+  [
+    join(root, "node_modules/browser-image-compression/dist/browser-image-compression.js"),
+    join(destDir, "browser-image-compression.js"),
+  ],
+  [
+    join(root, "node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs"),
+    join(destDir, "pdf.worker.min.mjs"),
+  ],
+];
+
+for (const [source, destination] of files) {
+  copyFileSync(source, destination);
+  console.log(`copied ${source.split("/").at(-1)} to public/vendor/`);
+}

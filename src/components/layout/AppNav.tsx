@@ -3,50 +3,98 @@
 import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import {
+  Bell,
+  BookOpen,
+  Layers,
+  LayoutGrid,
+  Loader2,
+  Moon,
+  Search,
+  Sun,
+  Timer,
+  Trophy,
+} from "lucide-react";
+import { useOptimisticPathname } from "@/components/ui/NavigationFeedback";
+import { PsychQuestLogoMark } from "@/components/ui/PsychQuestLogo";
 import { STUDENT_NAV_TABS } from "@/lib/nav-data";
 import type { Profile } from "@/types/db";
+import { useTheme } from "./ThemeProvider";
 import { UserMenu } from "./UserMenu";
 
-function MobileTabIcon({ name }: { name: string }) {
+function MobileTabIcon({
+  name,
+  active,
+  loading,
+}: {
+  name: string;
+  active?: boolean;
+  loading?: boolean;
+}) {
+  if (loading) {
+    return (
+      <Loader2
+        className={`h-[18px] w-[18px] animate-spin ${
+          active ? "pq-nav-active-icon text-[#163F18]" : "text-[#9BE086]"
+        }`}
+        strokeWidth={2.1}
+        aria-hidden="true"
+      />
+    );
+  }
+  const iconProps = {
+    className: `h-[18px] w-[18px] shrink-0 ${
+      active ? "pq-nav-active-icon text-[#163F18]" : ""
+    }`,
+    strokeWidth: active ? 2.15 : 1.9,
+    "aria-hidden": true as const,
+  };
   switch (name) {
     case "Dashboard":
-      return (
-        <svg className="h-[19px] w-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <rect x="3" y="3" width="7.5" height="7.5" rx="1.8" />
-          <rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8" />
-          <rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8" />
-          <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8" />
-        </svg>
-      );
+      return <LayoutGrid {...iconProps} />;
     case "Study":
-      return (
-        <svg className="h-[19px] w-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M4 5.5A2.5 2.5 0 016.5 3H20v16H6.5A2.5 2.5 0 004 21.5V5.5z" />
-          <path strokeLinecap="round" d="M8 7h8M8 11h6" />
-        </svg>
-      );
+      return <BookOpen {...iconProps} />;
     case "Practice":
-      return (
-        <svg className="h-[19px] w-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <rect x="4" y="5" width="16" height="14" rx="2.5" />
-          <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4" />
-        </svg>
-      );
+      return <Layers {...iconProps} />;
     case "Challenges":
-      return (
-        <svg className="h-[19px] w-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <circle cx="12" cy="13" r="8" />
-          <path strokeLinecap="round" d="M12 9v4l2.5 2M9.5 3h5" />
-        </svg>
-      );
+      return <Timer {...iconProps} />;
     default:
-      return (
-        <svg className="h-[19px] w-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M8 21h8M12 17v4M6 4h12v5a6 6 0 01-12 0V4z" />
-          <path strokeLinecap="round" d="M6 6H4a2 2 0 000 4h2M18 6h2a2 2 0 010 4h-2" />
-        </svg>
-      );
+      return <Trophy {...iconProps} />;
   }
+}
+
+function MainNavThemeToggle() {
+  const { dark, toggleDark } = useTheme();
+
+  return (
+    <button
+      type="button"
+      onClick={toggleDark}
+      aria-pressed={dark}
+      title={dark ? "Switch to light mode" : "Switch to dark mode"}
+      aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 rounded-xl text-center text-xs font-semibold transition-all duration-200 active:scale-95 outline-none focus:outline-none focus-visible:outline-none sm:h-10 sm:w-10 lg:w-auto lg:px-3 cursor-pointer ${
+        dark
+          ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] text-[#0F2E12] hover:bg-[#D0E5BA]"
+          : "text-[#DCEBCA] hover:bg-white/10 hover:text-white"
+      }`}
+    >
+      {dark ? (
+        <Sun
+          className="pq-nav-active-icon h-[18px] w-[18px] shrink-0 text-[#163F18]"
+          strokeWidth={2.1}
+          aria-hidden="true"
+        />
+      ) : (
+        <Moon
+          className="h-[18px] w-[18px] shrink-0 text-[#CFE1B9]"
+          strokeWidth={1.9}
+          aria-hidden="true"
+        />
+      )}
+      <span className="hidden lg:inline">{dark ? "Light" : "Dark"}</span>
+    </button>
+  );
 }
 
 function AppNavInner({
@@ -60,6 +108,7 @@ function AppNavInner({
   dueFlashcardsCount?: number;
   isPreviewMode?: boolean;
 }) {
+  const { effectivePathname, pendingPath } = useOptimisticPathname(pathname);
   const [hiddenOnPath, setHiddenOnPath] = useState<string | null>(null);
   const mobileNavShown = hiddenOnPath !== pathname;
 
@@ -79,10 +128,8 @@ function AppNavInner({
       if (currentY < 72 || currentY + vh >= docH - 96) {
         setHiddenOnPath(null);
       } else if (delta < -6) {
-        // User scrolled up -> smoothly animate mobile nav back into view
         setHiddenOnPath(null);
       } else if (delta > 12 && currentY > 128) {
-        // Sustained downward reading -> gently tuck mobile nav
         setHiddenOnPath(pathname);
       }
 
@@ -100,104 +147,103 @@ function AppNavInner({
     return () => window.removeEventListener("scroll", onScroll);
   }, [profile, pathname]);
 
+  const isSearchActive = effectivePathname === "/search";
+  const isFlashcardsActive = effectivePathname === "/practice/flashcards";
+
   return (
     <>
-      {/* Mobile-First Top App Bar (56px mobile -> 64px md+, Deep Moss #0F2E12 from 4.webp) */}
+      {/* Mobile-First Top App Bar */}
       <header
         data-pq-header=""
-        className="pq-mobile-header-enter sticky top-0 z-50 w-full max-w-full border-b border-[#1D461E] bg-[#0F2E12] pt-[env(safe-area-inset-top)] text-white"
+        className="pq-mobile-header-enter sticky top-0 z-50 w-full max-w-full border-b border-white/10 bg-[#0F2E12] pt-[env(safe-area-inset-top)] text-white"
       >
-        <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-2 px-3.5 sm:px-6 md:h-16 lg:px-8">
-          {/* Brand Crest: Brain Outline + PSYCH + College of Arts & Sciences */}
+        <div className="mx-auto flex min-h-14 w-full max-w-7xl items-center justify-between gap-2.5 px-3.5 py-1.5 sm:gap-4 sm:px-6 md:h-16 md:py-0 lg:px-8">
+          {/* Brand Identity: Official logo + PSY E4 name (safe mobile truncation prevents collisions) */}
           <Link
             href={profile ? "/" : "/login"}
-            className="flex min-h-11 min-w-0 flex-1 items-center gap-2 sm:flex-initial sm:gap-2.5"
+            className="group flex min-h-11 min-w-0 shrink items-center gap-2 rounded-xl outline-none focus:outline-none focus-visible:outline-none sm:gap-2.5"
           >
-            <svg
-              className="h-7 w-7 shrink-0 text-white sm:h-8 sm:w-8"
-              viewBox="0 0 32 32"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              aria-hidden="true"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M15 6.5a4 4 0 00-7.4 2.1A4.2 4.2 0 005.5 13a4.3 4.3 0 001.6 3.4A4.2 4.2 0 009 23.2a3.8 3.8 0 006 1.3V6.5z"
-              />
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M17 6.5a4 4 0 017.4 2.1A4.2 4.2 0 0126.5 13a4.3 4.3 0 01-1.6 3.4 4.2 4.2 0 01-1.9 6.8 3.8 3.8 0 01-6 1.3V6.5z"
-              />
-              <path strokeLinecap="round" d="M11.5 11.5h3.5M10.5 16h4.5M17 13.5h3.5M17 18h4" />
-            </svg>
-            <span className="min-w-0 leading-none">
-              <span className="block truncate text-base font-bold tracking-[0.12em] text-white sm:text-xl">
-                PSYCH
+            <PsychQuestLogoMark size="sm" priority />
+            <span className="min-w-0 leading-tight">
+              <span className="block truncate text-[14px] font-bold tracking-[0.04em] text-white sm:text-lg sm:tracking-[0.06em]">
+                PSY E4
               </span>
-              <span className="mt-0.5 block truncate text-[7.5px] font-medium uppercase tracking-[0.13em] text-[#B5C99A] sm:text-[9px] sm:tracking-[0.16em]">
+              <span className="mt-0.5 hidden min-[400px]:block truncate text-[8.5px] font-medium uppercase leading-tight tracking-[0.05em] text-[#B5C99A] sm:text-[9px] sm:tracking-[0.12em]">
                 College of Arts &amp; Sciences
               </span>
             </span>
           </Link>
 
-          {/* Desktop/Tablet Center Primary Tabs (md+): ONLY the 5 main student tabs, flat 4.webp underline */}
+          {/* Desktop/Tablet Center Primary Tabs (md+): tinted label border and separate active underline */}
           {profile && (
             <nav
               aria-label="Primary"
-              className="hidden h-full items-center gap-6 md:flex lg:gap-8"
+              className="hidden h-16 items-center justify-center gap-1.5 md:flex lg:gap-2"
             >
               {STUDENT_NAV_TABS.map((tab) => {
-                const active = tab.activeMatch(pathname);
+                const active = tab.activeMatch(effectivePathname);
                 return (
                   <Link
                     key={tab.href}
                     href={tab.href}
                     aria-current={active ? "page" : undefined}
-                    className={`relative flex h-full items-center px-1 text-sm transition-colors ${
+                    className={`group relative inline-flex min-h-9 items-center justify-center rounded-xl outline-none focus:outline-none focus-visible:outline-none ${
                       active
-                        ? "font-semibold text-white"
-                        : "font-normal text-[#CFE1B9]/80 hover:text-white"
+                        ? "after:absolute after:inset-x-0 after:-bottom-1 after:h-0.5 after:rounded-full after:bg-[#A9C78B]"
+                        : ""
                     }`}
                   >
-                    <span>{tab.name}</span>
                     <span
-                      aria-hidden="true"
-                      className={`absolute bottom-2.5 left-0 right-0 h-[2.5px] rounded-full bg-[#6E9A47] transition-all duration-300 ${
-                        active ? "scale-x-100 opacity-100" : "scale-x-0 opacity-0"
+                      className={`inline-flex min-h-9 items-center justify-center rounded-xl border px-2.5 py-1.5 text-center text-sm transition-colors duration-200 ${
+                        active
+                          ? "border-white/25 bg-white/[0.06] font-semibold text-white"
+                          : "border-transparent font-medium text-[#CFE1B9]/85 group-hover:border-white/20 group-hover:bg-white/[0.05] group-hover:text-white"
                       }`}
-                    />
+                    >
+                      {tab.name}
+                    </span>
                   </Link>
                 );
               })}
             </nav>
           )}
 
-          {/* Right Touch Controls */}
+          {/* Right Touch Controls: Balanced spacing, centered contents, light active highlight, zero click border box */}
           {profile ? (
-            <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              <MainNavThemeToggle />
+
               <Link
                 href="/search"
                 aria-label="Search modules and key terms"
-                className={`flex h-11 w-11 items-center justify-center rounded-full transition-colors active:scale-95 ${
-                  pathname === "/search"
-                    ? "bg-white/15 text-white"
+                aria-current={isSearchActive ? "page" : undefined}
+                className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-center transition-colors duration-150 active:scale-95 outline-none focus:outline-none focus-visible:outline-none sm:h-10 sm:w-10 ${
+                  isSearchActive
+                    ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] text-[#0F2E12]"
                     : "text-[#CFE1B9] hover:bg-white/10 hover:text-white"
                 }`}
               >
-                <svg
-                  className="h-[19px] w-[19px]"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  aria-hidden="true"
-                >
-                  <circle cx="11" cy="11" r="7" />
-                  <path strokeLinecap="round" d="M20 20l-3.8-3.8" />
-                </svg>
+                {pendingPath === "/search" && pathname !== "/search" ? (
+                  <Loader2
+                    className={`h-[18px] w-[18px] animate-spin ${
+                      isSearchActive
+                        ? "pq-nav-active-icon text-[#163F18]"
+                        : "text-[#9BE086]"
+                    }`}
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Search
+                    className={`h-[18px] w-[18px] ${
+                      isSearchActive
+                        ? "pq-nav-active-icon text-[#163F18]"
+                        : ""
+                    }`}
+                    strokeWidth={isSearchActive ? 2.15 : 1.9}
+                    aria-hidden="true"
+                  />
+                )}
               </Link>
 
               <Link
@@ -207,24 +253,43 @@ function AppNavInner({
                     ? `${dueFlashcardsCount} due flashcards`
                     : "Flashcards"
                 }
-                className="relative flex h-11 w-11 items-center justify-center rounded-full text-[#CFE1B9] transition-colors active:scale-95 hover:bg-white/10 hover:text-white"
+                aria-current={isFlashcardsActive ? "page" : undefined}
+                className={`relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-center transition-colors duration-150 active:scale-95 outline-none focus:outline-none focus-visible:outline-none sm:h-10 sm:w-10 ${
+                  isFlashcardsActive
+                    ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] text-[#0F2E12]"
+                    : "text-[#CFE1B9] hover:bg-white/10 hover:text-white"
+                }`}
               >
-                <svg
-                  className="h-[19px] w-[19px]"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  aria-hidden="true"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M15 17h5l-1.4-1.4A2 2 0 0118 14.17V11a6 6 0 10-12 0v3.17a2 2 0 01-.6 1.43L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
+                {pendingPath === "/practice/flashcards" &&
+                pathname !== "/practice/flashcards" ? (
+                  <Loader2
+                    className={`h-[18px] w-[18px] animate-spin ${
+                      isFlashcardsActive
+                        ? "pq-nav-active-icon text-[#163F18]"
+                        : "text-[#9BE086]"
+                    }`}
+                    strokeWidth={2}
+                    aria-hidden="true"
                   />
-                </svg>
+                ) : (
+                  <Bell
+                    className={`h-[18px] w-[18px] ${
+                      isFlashcardsActive
+                        ? "pq-nav-active-icon text-[#163F18]"
+                        : ""
+                    }`}
+                    strokeWidth={isFlashcardsActive ? 2.15 : 1.9}
+                    aria-hidden="true"
+                  />
+                )}
                 {dueFlashcardsCount > 0 && (
-                  <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#6E9A47] px-1 text-[9px] font-extrabold text-[#0F2E12] ring-2 ring-[#0F2E12]">
+                  <span
+                    className={`pointer-events-none absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold leading-none shadow-2xs ${
+                      isFlashcardsActive
+                        ? "bg-[#0F2E12] text-[#DCEBCA]"
+                        : "pq-nav-active-text bg-[#DCEBCA] text-[#0F2E12]"
+                    }`}
+                  >
                     {dueFlashcardsCount > 99 ? "99+" : dueFlashcardsCount}
                   </span>
                 )}
@@ -235,47 +300,65 @@ function AppNavInner({
           ) : (
             /* Guest Auth Header Actions (/login, /signup, /forgot-password, /reset-password) */
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              <MainNavThemeToggle />
+
               <Link
                 href="/login"
-                className={`inline-flex min-h-10 items-center rounded-full px-3 py-1.5 text-xs font-semibold transition-colors sm:px-4 sm:text-sm ${
-                  pathname === "/login"
-                    ? "bg-[#245A1F] text-white"
+                aria-current={effectivePathname === "/login" ? "page" : undefined}
+                className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-center text-xs font-semibold transition-colors outline-none focus:outline-none focus-visible:outline-none sm:px-4 sm:text-sm ${
+                  effectivePathname === "/login"
+                    ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] text-[#0F2E12]"
                     : "text-[#DCEBCA] hover:bg-white/10 hover:text-white"
                 }`}
               >
-                Sign In
+                <span>Sign In</span>
+                {pendingPath === "/login" && pathname !== "/login" && (
+                  <Loader2
+                    className="h-3.5 w-3.5 animate-spin"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                )}
               </Link>
               <Link
                 href="/signup"
-                className={`inline-flex min-h-10 items-center rounded-full px-3 py-1.5 text-xs font-semibold transition-colors sm:px-4 sm:text-sm ${
-                  pathname === "/signup"
-                    ? "bg-[#6E9A47] text-[#0F2E12]"
-                    : "border border-[#87ab69] text-[#DCEBCA] hover:bg-[#245A1F] hover:text-white"
+                aria-current={effectivePathname === "/signup" ? "page" : undefined}
+                className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-center text-xs font-semibold transition-colors outline-none focus:outline-none focus-visible:outline-none sm:px-4 sm:text-sm ${
+                  effectivePathname === "/signup"
+                    ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] text-[#0F2E12]"
+                    : "bg-[#1B431E] text-[#DCEBCA] hover:bg-[#245A1F] hover:text-white"
                 }`}
               >
-                Register
+                <span>Register</span>
+                {pendingPath === "/signup" && pathname !== "/signup" && (
+                  <Loader2
+                    className="h-3.5 w-3.5 animate-spin"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                )}
               </Link>
             </div>
           )}
         </div>
 
-        {/* Preview-mode 1-tap screen switcher (shown ONLY when Supabase env is unconfigured in local/sandbox preview) */}
+        {/* Preview-mode 1-tap screen switcher */}
         {isPreviewMode && (
-          <div className="w-full max-w-full border-t border-[#1D461E] bg-[#153918] px-3.5 py-1.5 text-[11px] text-[#CFE1B9]">
-            <div className="mx-auto flex max-w-7xl items-center justify-between gap-2">
-              <span className="min-w-0 truncate font-medium text-[#A9C78B]">
-                Preview · Student View
+          <div className="w-full max-w-full border-t border-white/10 bg-[#143517] px-3.5 py-1.5 text-[11px] text-[#CFE1B9] sm:px-4">
+            <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
+              <span className="min-w-0 font-medium text-[#A9C78B]">
+                Preview mode: Student View
               </span>
               <div className="flex shrink-0 items-center gap-1.5">
                 <Link
                   href="/login"
-                  className="rounded-full border border-[#4b6043] bg-[#0F2E12]/70 px-2.5 py-0.5 font-semibold text-[#DCEBCA] active:bg-[#245A1F] hover:bg-[#245A1F]"
+                  className="inline-flex items-center justify-center rounded-lg bg-[#0F2E12]/70 px-2.5 py-0.5 text-center font-semibold text-[#DCEBCA] transition-colors outline-none focus:outline-none hover:bg-[#DCEBCA] hover:text-[#0F2E12]"
                 >
                   Sign In
                 </Link>
                 <Link
                   href="/signup"
-                  className="rounded-full bg-[#6E9A47] px-2.5 py-0.5 font-bold text-[#0F2E12] active:bg-[#A9C78B] hover:bg-[#A9C78B]"
+                  className="inline-flex items-center justify-center rounded-lg bg-[#DCEBCA] px-2.5 py-0.5 text-center font-bold text-[#0F2E12] pq-nav-active-text transition-colors outline-none focus:outline-none hover:bg-[#D0E5BA]"
                 >
                   Register
                 </Link>
@@ -284,36 +367,39 @@ function AppNavInner({
           </div>
         )}
 
-        {/* Pattern 4 — Scroll Driven ("Progress follows scroll") */}
+        {/* Scroll-driven top progress indicator */}
         <div
           aria-hidden="true"
-          className="pointer-events-none h-[2.5px] w-full overflow-hidden bg-[#0B230E]"
+          className="pointer-events-none h-[2px] w-full overflow-hidden bg-[#0B230E]"
         >
           <div
             data-sr-progress-bar=""
-            className="h-full w-full bg-gradient-to-r from-[#6E9A47] via-[#A9C78B] to-[#DCEBCA]"
+            className="h-full w-full bg-[#A9C78B]"
           />
         </div>
       </header>
 
-      {/* Mobile-First Fixed Bottom Thumb-Zone Bar (ONLY the 5 main student tabs, md:hidden)
-          Animated entrance + smooth scroll-aware show/reveal choreography */}
+      {/* Mobile-First Fixed Bottom Thumb-Zone Bar: Light-green active pill + contrasting dark icon/text + centered contents */}
       {profile && (
         <nav
           aria-label="Mobile primary navigation"
           data-nav-shown={mobileNavShown ? "true" : "false"}
           onFocusCapture={() => setHiddenOnPath(null)}
-          className="pq-mobile-bottom-nav pq-mobile-bottom-nav-enter fixed inset-x-0 bottom-0 z-50 w-full max-w-full border-t border-[#1F4B20] bg-[#0F2E12]/98 pb-[env(safe-area-inset-bottom)] text-white backdrop-blur-md md:hidden"
+          className="pq-mobile-bottom-nav pq-mobile-bottom-nav-enter fixed inset-x-0 bottom-0 z-40 w-full max-w-full border-t border-white/10 bg-[#0F2E12]/98 pb-[env(safe-area-inset-bottom)] text-white backdrop-blur-md md:hidden"
         >
-          <ul className="grid w-full grid-cols-5 px-1">
+          <ul className="grid w-full grid-cols-5 gap-0.5 px-1.5 py-1">
             {STUDENT_NAV_TABS.map((tab, index) => {
-              const active = tab.activeMatch(pathname);
+              const active = tab.activeMatch(effectivePathname);
+              const isLoadingTab =
+                pendingPath !== null &&
+                pendingPath !== pathname &&
+                tab.activeMatch(pendingPath);
               return (
                 <li
                   key={tab.href}
                   style={
                     {
-                      "--nav-delay": `${index * 45}ms`,
+                      "--nav-delay": `${index * 40}ms`,
                     } as React.CSSProperties
                   }
                   className="pq-mobile-nav-item pq-mobile-nav-item-enter min-w-0"
@@ -321,28 +407,20 @@ function AppNavInner({
                   <Link
                     href={tab.href}
                     aria-current={active ? "page" : undefined}
-                    className={`relative flex min-h-[60px] min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[10px] transition-colors duration-300 active:scale-95 ${
+                    className={`relative flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-center text-[10px] tracking-[-0.01em] transition-colors duration-200 active:scale-95 outline-none focus:outline-none focus-visible:outline-none ${
                       active
-                        ? "font-bold text-white"
-                        : "font-medium text-[#B5C99A]"
+                        ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] font-semibold text-[#0F2E12]"
+                        : "font-medium text-[#B5C99A]/90 hover:text-white"
                     }`}
                   >
-                    <span
-                      aria-hidden="true"
-                      className={`absolute left-3 right-3 top-0 h-[2.5px] rounded-b-full bg-[#6E9A47] transition-all duration-300 ${
-                        active ? "scale-x-100 opacity-100" : "scale-x-0 opacity-0"
-                      }`}
-                    />
-                    <span
-                      className={`flex h-7 w-10 max-w-full items-center justify-center rounded-full transition-all duration-300 ${
-                        active
-                          ? "scale-105 bg-[#245A1F] text-[#DCEBCA] shadow-[0_0_12px_rgba(110,154,71,0.35)]"
-                          : "scale-100 text-current"
-                      }`}
-                    >
-                      <MobileTabIcon name={tab.name} />
+                    <span className="flex h-6 items-center justify-center">
+                      <MobileTabIcon
+                        name={tab.name}
+                        active={active}
+                        loading={isLoadingTab}
+                      />
                     </span>
-                    <span className="max-w-full truncate leading-tight">
+                    <span className="max-w-full truncate leading-none">
                       {tab.name}
                     </span>
                   </Link>
@@ -371,16 +449,7 @@ export function AppNav(props: {
   isPreviewMode?: boolean;
 }) {
   return (
-    <Suspense
-      fallback={
-        <AppNavInner
-          pathname="/"
-          profile={props.profile}
-          dueFlashcardsCount={props.dueFlashcardsCount}
-          isPreviewMode={props.isPreviewMode}
-        />
-      }
-    >
+    <Suspense fallback={<AppNavInner pathname="/" {...props} />}>
       <AppNavWithPathname {...props} />
     </Suspense>
   );

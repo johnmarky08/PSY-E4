@@ -1,7 +1,7 @@
 import type { Config } from "tailwindcss";
 
 /**
- * PsychQuest Tailwind Color System — sourced from the provided botanical
+ * PSY E4 Tailwind Color System — sourced from the provided botanical
  * & moss-green color palettes. Tailwind v4 reads `@theme` in `src/app/globals.css`,
  * and this file mirrors the tokens for tooling compatibility.
  */

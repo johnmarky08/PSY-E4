@@ -32,5 +32,13 @@ export async function GET(request: NextRequest) {
     await supabase.auth.signOut();
     return NextResponse.redirect(`${origin}/login?error=inactive`);
   }
-  return NextResponse.redirect(`${origin}${next}`);
+  const res = NextResponse.redirect(`${origin}${next}`);
+  if (!next.startsWith("/reset-password")) {
+    res.cookies.set("pq_post_login_logo", "1", {
+      path: "/",
+      maxAge: 90,
+      sameSite: "lax",
+    });
+  }
+  return res;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
 
 export type ToastKind = "success" | "error" | "info";
 
@@ -54,8 +55,6 @@ export function Toaster() {
     };
   }, []);
 
-  // Mobile-first: top-anchored below safe-area header so virtual keyboards & bottom tab bar never cover alerts;
-  // md+: bottom-right anchored card stack.
   if (items.length === 0) {
     return (
       <div
@@ -75,37 +74,46 @@ export function Toaster() {
       {items.map((item) => {
         const tone =
           item.kind === "error"
-            ? "border-red-300 bg-red-950/95 text-red-50"
+            ? "border-red-500/35 bg-red-950/95 text-red-50"
             : item.kind === "success"
-              ? "border-[#87ab69] bg-[#0F2E12]/96 text-[#DCEBCA]"
-              : "border-[#658354] bg-[#173D1A]/96 text-white";
+              ? "border-white/12 bg-[#0F2E12]/96 text-[#DCEBCA]"
+              : "border-white/12 bg-[#163B19]/96 text-white";
 
         return (
           <div
             key={item.id}
             role="status"
-            className={`pointer-events-auto flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm shadow-adjusted backdrop-blur-md ${tone}`}
+            className={`pq-micro-chip pointer-events-auto flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm shadow-overlay backdrop-blur-md ${tone}`}
           >
             <div className="flex min-w-0 items-center gap-2.5">
-              <span
-                aria-hidden="true"
-                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                  item.kind === "error"
-                    ? "bg-red-500/25 text-red-200"
-                    : "bg-[#6E9A47]/30 text-[#A9C78B]"
-                }`}
-              >
-                {item.kind === "error" ? "!" : "✓"}
-              </span>
+              {item.kind === "error" ? (
+                <AlertCircle
+                  aria-hidden="true"
+                  className="h-4 w-4 shrink-0 text-red-300"
+                  strokeWidth={2}
+                />
+              ) : item.kind === "success" ? (
+                <CheckCircle2
+                  aria-hidden="true"
+                  className="h-4 w-4 shrink-0 text-[#A9C78B]"
+                  strokeWidth={2}
+                />
+              ) : (
+                <Info
+                  aria-hidden="true"
+                  className="h-4 w-4 shrink-0 text-[#CFE1B9]"
+                  strokeWidth={2}
+                />
+              )}
               <p className="leading-snug font-medium">{item.message}</p>
             </div>
             <button
               type="button"
               onClick={() => dismissToast(item.id)}
               aria-label="Dismiss notification"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs opacity-80 hover:bg-white/10 hover:opacity-100 cursor-pointer"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-current opacity-75 transition-opacity hover:bg-white/10 hover:opacity-100 cursor-pointer"
             >
-              ✕
+              <X className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
             </button>
           </div>
         );

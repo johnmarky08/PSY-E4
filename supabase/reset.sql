@@ -1,9 +1,9 @@
 -- =============================================================================
--- DANGER: wipes ALL PsychQuest data AND every user account (auth.users),
+-- DANGER: wipes ALL PSY E4 data AND every user account (auth.users),
 -- so the migrations can then build a completely fresh database.
 -- Only used by `npm run db:bundle` to produce supabase/.bundle/fresh.sql.
 -- Storage FILES are not deleted here (Supabase blocks deleting them via SQL);
--- empty the `module-images` and `avatars` buckets in Dashboard -> Storage if you want.
+-- empty `module-images`, `module-originals`, and `avatars` in Dashboard -> Storage if needed.
 -- =============================================================================
 
 -- 1. Our tables (profiles first, so deleting users below doesn't hit triggers)
@@ -39,6 +39,10 @@ drop policy if exists module_images_admin_delete on storage.objects;
 drop policy if exists avatars_owner_insert on storage.objects;
 drop policy if exists avatars_owner_update on storage.objects;
 drop policy if exists avatars_owner_delete on storage.objects;
+drop policy if exists module_originals_admin_insert on storage.objects;
+drop policy if exists module_originals_admin_update on storage.objects;
+drop policy if exists module_originals_admin_delete on storage.objects;
+drop policy if exists module_originals_published_read on storage.objects;
 
 -- 3. Our functions (any signature)
 do $$

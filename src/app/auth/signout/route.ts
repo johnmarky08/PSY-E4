@@ -28,5 +28,7 @@ export async function POST(request: NextRequest) {
   }
   const supabase = await createClient();
   await supabase.auth.signOut();
-  return NextResponse.redirect(new URL("/login", request.url), { status: 303 });
+  const res = NextResponse.redirect(new URL("/login", request.url), { status: 303 });
+  res.cookies.delete("pq_post_login_logo");
+  return res;
 }

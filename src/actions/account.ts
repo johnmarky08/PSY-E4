@@ -33,6 +33,8 @@ export async function updateProfile(input: unknown): Promise<ActionResult<null>>
         .eq("id", user.id),
     );
     revalidatePath("/account");
+    revalidatePath("/", "layout");
+    revalidatePath("/admin", "layout");
     return null;
   });
 }
@@ -47,6 +49,8 @@ export async function changeUsername(value: unknown): Promise<ActionResult<null>
     check(await supabase.from("profiles").update({ username }).eq("id", user.id));
     await audit({ actorId: user.id, action: "username_changed", details: { from: profile.username, to: username } });
     revalidatePath("/account");
+    revalidatePath("/", "layout");
+    revalidatePath("/admin", "layout");
     return null;
   });
 }
@@ -95,6 +99,8 @@ export async function uploadAvatarPath(path: unknown): Promise<ActionResult<{ av
       await admin.storage.from("avatars").remove([profile.avatar_url.slice(avatarUrl("").length)]);
     }
     revalidatePath("/account");
+    revalidatePath("/", "layout");
+    revalidatePath("/admin", "layout");
     return { avatarUrl: url };
   });
 }

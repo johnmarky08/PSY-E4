@@ -187,7 +187,7 @@ export async function listMyAttempts(ctx: AuthContext, limit = 50) {
 
 /** Weak-spot summary (term names / question prompts) for the weak-spots page. */
 export async function getWeakSummary(ctx: AuthContext, moduleIds?: string[]) {
-  const { data } = await ctx.supabase.rpc("get_weak_items", { p_module_ids: moduleIds?.length ? moduleIds : null });
+  const { data } = await ctx.supabase.rpc("get_weak_items", { p_module_ids: moduleIds ?? null });
   const rows = (data ?? []) as { key_term_id: string | null; manual_question_id: string | null; misses: number }[];
   const termIds = rows.map((r) => r.key_term_id).filter((x): x is string => Boolean(x));
   const { data: terms } = termIds.length

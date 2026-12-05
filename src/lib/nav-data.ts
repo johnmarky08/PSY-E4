@@ -1,4 +1,4 @@
-// Role-separated primary navigation definitions for PsychQuest.
+// Role-separated primary navigation definitions for PSY E4.
 // Only top-level primary destinations belong in the main navigation bar.
 
 export type PrimaryTab = {
@@ -46,7 +46,7 @@ export const STUDENT_NAV_TABS: PrimaryTab[] = [
 export const STUDENT_ACCOUNT_LINKS = [
   { name: "Account Profile", href: "/account" },
   { name: "My Progress", href: "/account/progress" },
-  { name: "Security", href: "/account/security" },
+  { name: "Security & Session", href: "/account/security" },
 ] as const;
 
 /**

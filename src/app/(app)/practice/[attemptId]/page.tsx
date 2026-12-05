@@ -1,5 +1,14 @@
 import { Suspense } from "react";
-import { InDevelopment } from "@/components/layout/InDevelopment";
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { QuizPlayHost } from "@/components/quiz/QuizPlayer";
+import { CompactStatusSkeleton } from "@/components/ui/AnimatedSkeleton";
+import { RouteSkeletonGate } from "@/components/ui/NavigationFeedback";
+import { loadQuizPlayData } from "@/lib/data/practice";
+
+export const metadata: Metadata = {
+  title: "Practice Quiz",
+};
 
 async function PracticeAttemptContent({
   params,
@@ -7,18 +16,19 @@ async function PracticeAttemptContent({
   params: Promise<{ attemptId: string }>;
 }) {
   const { attemptId } = await params;
+  const data = await loadQuizPlayData(attemptId, "practice");
+
+  if (data.serverPlay?.attempt.status === "finished") {
+    redirect(`/practice/${attemptId}/results`);
+  }
+
   return (
-    <InDevelopment
-      sectionLabel="Practice Center"
-      pageTitle="Practice Quiz Player"
-      routeBadge={`/practice/${attemptId}`}
-      subRoutes={[
-        { label: "Practice Setup", href: "/practice" },
-        { label: "Flashcards", href: "/practice/flashcards" },
-        { label: "Weak Spots", href: "/practice/weak-spots" },
-        { label: "Quiz Player", href: `/practice/${attemptId}`, active: true },
-        { label: "Quiz Results", href: `/practice/${attemptId}/results` },
-      ]}
+    <QuizPlayHost
+      attemptId={data.attemptId}
+      expectedMode="practice"
+      serverPlay={data.serverPlay}
+      isPreviewMode={data.isPreviewMode}
+      previewTerms={data.previewTerms}
     />
   );
 }
@@ -31,11 +41,14 @@ export default function PracticeAttemptPage({
   return (
     <Suspense
       fallback={
-        <InDevelopment
-          sectionLabel="Practice Center"
-          pageTitle="Practice Quiz Player"
-          routeBadge="/practice/[attemptId]"
-        />
+        <RouteSkeletonGate>
+          <div className="min-h-[75dvh] bg-[#0B220E] pt-10">
+            <CompactStatusSkeleton
+              label="Preparing Practice Session"
+              sublabel="Assembling questions and mastery distractors"
+            />
+          </div>
+        </RouteSkeletonGate>
       }
     >
       <PracticeAttemptContent params={params} />

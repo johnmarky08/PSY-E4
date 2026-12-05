@@ -24,6 +24,9 @@ async function loadSection(ctx: AuthContext, moduleId: string, sectionId: string
 function revalidateTerms(moduleId: string) {
   revalidatePath(`/admin/modules/${moduleId}/edit`);
   revalidatePath("/study", "layout");
+  revalidatePath("/practice");
+  revalidatePath("/practice/flashcards");
+  revalidatePath("/", "layout");
 }
 
 /** Add a glossary term (merges into an existing bold term with the same normalized form). */

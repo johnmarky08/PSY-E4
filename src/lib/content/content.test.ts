@@ -4,6 +4,12 @@ import { ContentValidationError, sanitizeDoc, type DocNode } from "./schema";
 import { joinSections, splitSections } from "./split-sections";
 import { buildTermList, extractBoldTerms } from "./extract-terms";
 import { suggestTerms } from "./suggest-terms";
+import {
+  applyOriginalProjectionViewOptions,
+  buildDocxOriginalFormat,
+  buildMarkdownOrTextOriginalFormat,
+  sanitizeHtmlForIframe,
+} from "./original-format";
 import { safeNextPath } from "@/lib/security/redirect";
 
 const MID = "11111111-1111-4111-8111-111111111111";
@@ -122,5 +128,45 @@ describe("safeNextPath", () => {
     expect(safeNextPath("//evil.com")).toBe("/");
     expect(safeNextPath("/\\evil.com")).toBe("/");
     expect(safeNextPath(undefined)).toBe("/");
+  });
+});
+
+describe("original-format iframe projection", () => {
+  it("strips executable scripts and event handlers from HTML before srcDoc projection", () => {
+    const dirty =
+      '<h1>Memory</h1><script>alert(1)</script><p onclick="evil()">Consolidation</p><a href="javascript:evil()">link</a>';
+    const clean = sanitizeHtmlForIframe(dirty);
+    expect(clean).not.toContain("<script");
+    expect(clean).not.toContain("onclick");
+    expect(clean).not.toContain("javascript:");
+    expect(clean).toContain("<h1>Memory</h1>");
+    expect(clean).toContain("Consolidation");
+  });
+
+  it("wraps Word .docx HTML and Markdown into paper-sheet iframe srcDoc", () => {
+    const docxFmt = buildDocxOriginalFormat({
+      title: "Cognitive Memory",
+      fileName: "Cognitive-Memory.docx",
+      originalHtml: "<table><tr><th>Stage</th></tr><tr><td>Encoding</td></tr></table>",
+    });
+    expect(docxFmt.kind).toBe("docx");
+    expect(docxFmt.srcDoc).toContain("<table>");
+    expect(docxFmt.srcDoc).toContain("Cognitive-Memory.docx");
+
+    const mdFmt = buildMarkdownOrTextOriginalFormat({
+      title: "Neuro Notes",
+      fileName: "Neuro-Notes.md",
+      rawText: "# Synaptic Plasticity\n\n**Long-term potentiation** strengthens synapses.",
+    });
+    expect(mdFmt.kind).toBe("markdown");
+    expect(mdFmt.srcDoc).toContain("<h1>Synaptic Plasticity</h1>");
+    expect(mdFmt.srcDoc).toContain("<strong>Long-term potentiation</strong>");
+
+    const zoomed = applyOriginalProjectionViewOptions(mdFmt.srcDoc!, {
+      zoomPercent: 115,
+      paperLayout: false,
+    });
+    expect(zoomed).toContain("font-size: 115%;");
+    expect(zoomed).toContain("max-width: 100%;");
   });
 });

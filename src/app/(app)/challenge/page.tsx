@@ -1,17 +1,39 @@
-import { InDevelopment } from "@/components/layout/InDevelopment";
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import { ChallengeCenterClient } from "@/components/challenge/ChallengeCenterClient";
+import { ChallengeAnimatedSkeleton } from "@/components/ui/AnimatedSkeleton";
+import { loadChallengeCenterData } from "@/lib/data/practice";
 
-export default function ChallengePage() {
+export const metadata: Metadata = {
+  title: "Challenge Center",
+};
+
+async function ChallengePageContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ challenge?: string }>;
+}) {
+  const [params, data] = await Promise.all([
+    searchParams,
+    loadChallengeCenterData(),
+  ]);
+
   return (
-    <InDevelopment
-      sectionLabel="Challenge Center"
-      pageTitle="Active Timed Challenges"
-      routeBadge="/challenge"
-      subRoutes={[
-        { label: "Active Challenges", href: "/challenge", active: true },
-        { label: "Leaderboard", href: "/challenge/leaderboard" },
-        { label: "Challenge Play", href: "/challenge/sample-attempt" },
-        { label: "Challenge Results", href: "/challenge/sample-attempt/results" },
-      ]}
+    <ChallengeCenterClient
+      data={data}
+      initialChallengeId={params.challenge}
     />
+  );
+}
+
+export default function ChallengePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ challenge?: string }>;
+}) {
+  return (
+    <Suspense fallback={<ChallengeAnimatedSkeleton />}>
+      <ChallengePageContent searchParams={searchParams} />
+    </Suspense>
   );
 }

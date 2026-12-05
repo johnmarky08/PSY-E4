@@ -1,14 +1,22 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useSyncExternalStore } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useSyncExternalStore,
+} from "react";
 
 type ThemeContextValue = {
   dark: boolean;
+  setDark: (dark: boolean) => void;
   toggleDark: () => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue>({
   dark: false,
+  setDark: () => {},
   toggleDark: () => {},
 });
 
@@ -37,6 +45,12 @@ function getServerThemeSnapshot(): boolean {
   return false;
 }
 
+type DocumentWithViewTransition = Document & {
+  startViewTransition?: (updateCallback: () => void) => {
+    finished: Promise<void>;
+  };
+};
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const dark = useSyncExternalStore(
     subscribeTheme,
@@ -45,23 +59,57 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   );
 
   useEffect(() => {
-    document.documentElement.classList.toggle("dark", dark);
+    const root = document.documentElement;
+    root.classList.toggle("dark", dark);
+    root.style.colorScheme = dark ? "dark" : "light";
   }, [dark]);
 
-  const toggleDark = useCallback(() => {
-    const next = !getThemeSnapshot();
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // Ignore storage errors
+  const setDark = useCallback((next: boolean) => {
+    const root = document.documentElement;
+    if (
+      root.classList.contains("dark") === next &&
+      getThemeSnapshot() === next
+    ) {
+      return;
     }
-    document.documentElement.classList.toggle("dark", next);
-    window.dispatchEvent(new Event(THEME_EVENT));
+
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    const commitTheme = () => {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      root.classList.toggle("dark", next);
+      root.style.colorScheme = next ? "dark" : "light";
+      window.dispatchEvent(new Event(THEME_EVENT));
+    };
+
+    const docWithVt = document as DocumentWithViewTransition;
+    if (!reduceMotion && typeof docWithVt.startViewTransition === "function") {
+      try {
+        const transition = docWithVt.startViewTransition(commitTheme);
+        void transition.finished.catch(() => {});
+        return;
+      } catch {
+        // If view-transition capture is unavailable, apply the theme immediately.
+      }
+    }
+
+    // Avoid per-element CSS color transitions on large pages and unsupported browsers.
+    commitTheme();
   }, []);
 
+  const toggleDark = useCallback(() => {
+    setDark(!document.documentElement.classList.contains("dark"));
+  }, [setDark]);
+
   return (
-    <ThemeContext.Provider value={{ dark, toggleDark }}>
-      <div className={dark ? "dark" : ""}>{children}</div>
+    <ThemeContext.Provider value={{ dark, setDark, toggleDark }}>
+      {children}
     </ThemeContext.Provider>
   );
 }

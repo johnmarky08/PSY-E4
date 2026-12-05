@@ -1,4 +1,4 @@
-# PsychQuest — Setup (Supabase, Netlify, GitHub)
+# PSY E4 — Setup (Supabase, Netlify, GitHub)
 
 Do these once, in order. Everything is on free plans. Sign-in is **email + password only** (no Google or other OAuth). Steps marked **(dashboard)** happen in your browser.
 
@@ -55,6 +55,8 @@ Fill in the three Supabase values and keep `NEXT_PUBLIC_SITE_URL=http://localhos
 
 **Schema changes later:** edit or add files in `supabase/migrations/`, keep them re-runnable (`create table if not exists`, `alter table … add column if not exists`, `create or replace function`, `drop policy if exists` + `create policy`), then run `npm run db:bundle` and run `setup.sql` again.
 
+**Upload error: “Bucket not found”**: uploaded source documents use the private `module-originals` Storage bucket. Deploying the app does not apply database migrations. From the repository root, run `npm run db:bundle`, then run the refreshed `supabase/.bundle/setup.sql` in the **same Supabase project's SQL Editor** using step 3A. The setup is re-runnable and preserves data; migration `0011_module_original_files.sql` creates the bucket and its access policies. Alternatively, if the project is linked to the Supabase CLI, run `npx supabase db push --remote`. In **Storage → Buckets**, verify `module-originals` exists and is private, then retry the upload.
+
 ### 3B. Supabase CLI (optional, needs open Postgres ports)
 
 Only if your network allows outbound port 5432:
@@ -68,7 +70,7 @@ npx supabase db push --remote
 If you set up the database with 3A and later want to use the CLI, first tell it the migrations are already applied:
 
 ```bash
-npx supabase migration repair --status applied 0001 0002 0003 0004 0005 0006 0007 0008 0009 0010 --remote
+npx supabase migration repair --status applied 0001 0002 0003 0004 0005 0006 0007 0008 0009 0010 0011 0012 0013 --remote
 ```
 
 ### 3C. Security check (dashboard)

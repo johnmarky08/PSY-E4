@@ -48,7 +48,12 @@ function toRow(q: QuestionInput) {
   }
 }
 
-const revalidateQuestions = (moduleId: string) => revalidatePath(`/admin/modules/${moduleId}/questions`);
+const revalidateQuestions = (moduleId: string) => {
+  revalidatePath(`/admin/modules/${moduleId}/questions`);
+  revalidatePath("/practice");
+  revalidatePath("/challenge");
+  revalidatePath("/", "layout");
+};
 
 export async function createQuestion(input: unknown): Promise<ActionResult<{ id: string }>> {
   return runAction("createQuestion", async () => {

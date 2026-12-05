@@ -1,2 +1,2 @@
-// Module editor components — scheduled for future milestone (Dashboard-only scope).
-export {};
+export { ModuleEditor } from "./ModuleEditor";
+export { DocxImport } from "./DocxImport";

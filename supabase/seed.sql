@@ -33,7 +33,7 @@ values ('00000000-0000-4000-8000-000000001000', 'intro-to-conditioning', 'Introd
 on conflict do nothing;
 
 insert into public.module_authors (module_id, name, position) values
-  ('00000000-0000-4000-8000-000000001000', 'PsychQuest Team', 0)
+  ('00000000-0000-4000-8000-000000001000', 'PSY E4 Team', 0)
 on conflict do nothing;
 
 insert into public.module_tags (module_id, tag_id) values

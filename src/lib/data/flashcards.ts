@@ -79,12 +79,33 @@ export async function getDeck(
   return orderDeck(cards, opts);
 }
 
-/** Number of cards due now (for the home page). */
+/**
+ * Number of visible cards due now. Progress rows can outlive module trash/draft changes.
+ */
 export async function countDueFlashcards(ctx: AuthContext): Promise<number> {
-  const { count } = await ctx.supabase
-    .from("flashcard_progress")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", ctx.user.id)
-    .lte("next_review_at", new Date().toISOString());
-  return count ?? 0;
+  const dueAt = new Date().toISOString();
+  const [terms, manualCards] = await Promise.all([
+    ctx.supabase
+      .from("flashcard_progress")
+      .select(
+        "id, key_term:key_terms!inner(is_enabled, module:modules!inner(id, status, deleted_at))",
+        { count: "exact", head: true },
+      )
+      .eq("user_id", ctx.user.id)
+      .lte("next_review_at", dueAt)
+      .eq("key_term.is_enabled", true)
+      .eq("key_term.module.status", "published")
+      .is("key_term.module.deleted_at", null),
+    ctx.supabase
+      .from("flashcard_progress")
+      .select(
+        "id, manual_flashcard:manual_flashcards!inner(module:modules!inner(id, status, deleted_at))",
+        { count: "exact", head: true },
+      )
+      .eq("user_id", ctx.user.id)
+      .lte("next_review_at", dueAt)
+      .eq("manual_flashcard.module.status", "published")
+      .is("manual_flashcard.module.deleted_at", null),
+  ]);
+  return (terms.count ?? 0) + (manualCards.count ?? 0);
 }

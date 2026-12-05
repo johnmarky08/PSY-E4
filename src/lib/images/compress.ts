@@ -11,14 +11,14 @@ const PRESETS: Record<ImageUse, { maxWidthOrHeight: number; maxSizeMB: number }>
   avatar: { maxWidthOrHeight: 256, maxSizeMB: 0.05 },
 };
 
-const MAX_INPUT_BYTES = 15 * 1024 * 1024;
+const MAX_INPUT_BYTES = 30 * 1024 * 1024;
 const ACCEPTED = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/bmp"];
 
 export type UploadedImage = { path: string; publicUrl: string; width: number; height: number };
 
 export async function compressImage(file: File | Blob, use: ImageUse): Promise<File> {
   if (!ACCEPTED.includes(file.type)) throw new Error("Please choose a JPG, PNG, WebP, GIF or BMP image.");
-  if (file.size > MAX_INPUT_BYTES) throw new Error("Images must be 15 MB or smaller.");
+  if (file.size > MAX_INPUT_BYTES) throw new Error("Images must be 30 MB or smaller.");
   const input = file instanceof File ? file : new File([file], "image", { type: file.type });
   return imageCompression(input, {
     ...PRESETS[use],

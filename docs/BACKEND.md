@@ -1,4 +1,4 @@
-# PsychQuest backend guide (for the frontend team)
+# PSY E4 backend guide (for the frontend team)
 
 The backend is complete. Every page under `src/app` is a **bare test page** (unstyled, marked `// TEST UI`) that shows how to call the real backend. Restyle or rebuild them freely; keep the data calls and the guards.
 

@@ -24,7 +24,7 @@ const csp = [
   "font-src 'self' data:",
   `connect-src 'self' ${supabaseOrigin} ${supabaseWs}${isDev ? " ws: wss:" : ""}`,
   "worker-src 'self' blob:",
-  "frame-src 'none'",
+  `frame-src 'self' blob: data: ${supabaseOrigin}`,
   ...(isDev ? [] : ["frame-ancestors 'none'"]),
   "object-src 'none'",
   "base-uri 'self'",
@@ -59,8 +59,8 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     serverActions: {
-      // whole-module saves send the TipTap JSON (up to 200k characters of text)
-      bodySizeLimit: "4mb",
+      // Supports full module uploads & conversions up to 30 MB
+      bodySizeLimit: "32mb",
       ...(isDev ? { allowedOrigins: ["*.e2b.app", "localhost:3000"] } : {}),
     },
   },

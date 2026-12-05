@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { requireAdminPage, requireUserPage } from "@/lib/auth/guards";
@@ -39,11 +40,22 @@ export type DashboardPayload = {
 /**
  * Default preview profile is strictly a `"student"` (matching 4.webp "A. Santos · Student")
  * so student views never leak admin navigation or capabilities.
- * Set `PREVIEW_ROLE=admin` locally only when previewing `/admin/*` without Supabase.
+ * Set `PREVIEW_ROLE=admin` or opt into `pq_preview_role=admin` locally when previewing `/admin/*` without Supabase.
  */
-function getPreviewProfile(): Profile {
-  const role =
-    !IS_PRODUCTION && process.env.PREVIEW_ROLE === "admin" ? "admin" : "student";
+async function getPreviewProfile(): Promise<Profile> {
+  let isAdminPreview =
+    !IS_PRODUCTION && process.env.PREVIEW_ROLE === "admin";
+  if (!IS_PRODUCTION && !IS_SUPABASE_CONFIGURED && !isAdminPreview) {
+    try {
+      const jar = await cookies();
+      if (jar.get("pq_preview_role")?.value === "admin") {
+        isAdminPreview = true;
+      }
+    } catch {
+      // Static build collection without request context falls back to student.
+    }
+  }
+  const role = isAdminPreview ? "admin" : "student";
 
   return {
     id: "00000000-0000-4000-8000-000000009001",
@@ -227,7 +239,7 @@ const PREVIEW_DASHBOARD: Omit<DashboardPayload, "profile" | "isPreviewMode"> = {
 export async function requireViewer(nextPath?: string): Promise<ViewerSummary> {
   if (!IS_PRODUCTION && !IS_SUPABASE_CONFIGURED) {
     return {
-      profile: getPreviewProfile(),
+      profile: await getPreviewProfile(),
       isPreviewMode: true,
       dueFlashcardsCount: PREVIEW_DASHBOARD.dueFlashcards,
     };
@@ -249,7 +261,7 @@ export async function requireViewer(nextPath?: string): Promise<ViewerSummary> {
 export async function requireAdminViewer(): Promise<ViewerSummary> {
   if (!IS_PRODUCTION && !IS_SUPABASE_CONFIGURED) {
     await connection();
-    const preview = getPreviewProfile();
+    const preview = await getPreviewProfile();
     if (preview.role !== "admin") {
       notFound();
     }
@@ -289,7 +301,7 @@ export async function loadAllowedSignupDomains(): Promise<string[]> {
 export async function loadDashboardData(): Promise<DashboardPayload> {
   if (!IS_PRODUCTION && !IS_SUPABASE_CONFIGURED) {
     return {
-      profile: getPreviewProfile(),
+      profile: await getPreviewProfile(),
       isPreviewMode: true,
       ...PREVIEW_DASHBOARD,
     };

@@ -1,2 +1,2 @@
-// Quiz player & results components — scheduled for future milestone (Dashboard-only scope).
-export {};
+export { QuizPlayer } from "./QuizPlayer";
+export { ResultsView } from "./ResultsView";

@@ -41,6 +41,12 @@ export type ModuleRow = {
   year_levels: number[];
   exam_periods: ExamPeriod[];
   cover_path: string | null;
+  original_format_kind?: "docx" | "pdf" | "pptx" | null;
+  original_file_path?: string | null;
+  original_file_name?: string | null;
+  original_file_mime_type?: string | null;
+  original_file_size?: number | null;
+  original_projection_path?: string | null;
   footer: unknown;
   status: ModuleStatus;
   question_mix: QuestionMix;

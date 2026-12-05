@@ -4,7 +4,7 @@
 
 @theme {
   --font-sans: Inter, "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-serif: Georgia, "Playfair Display", Cambria, "Times New Roman", ui-serif, serif;
+  --font-serif: Inter, "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Provided Botanical Green Palettes */
@@ -77,9 +77,21 @@ html {
 
 body {
   font-family: var(--font-sans);
-  background-color: #F3F6F0;
+  background-color: #F4F7F1;
   color: #0F2E12;
   overscroll-behavior-y: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Typography discipline: single cohesive sans family, tightened display tracking (-2.5%) & crisp line-height (1.15) */
+h1,
+h2,
+h3,
+h4,
+.pq-heading {
+  letter-spacing: -0.025em;
+  line-height: 1.16;
 }
 
 a,
@@ -110,14 +122,14 @@ textarea,
 }
 
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #6E9A47 0%, #3F7A2E 52%, #245A1F 100%);
+  background-color: #3F7A2E;
   border-radius: 9999px;
   border: 1px solid #e3eed8;
 }
 
 ::-webkit-scrollbar-thumb:hover,
 ::-webkit-scrollbar-thumb:active {
-  background: linear-gradient(180deg, #3F7A2E 0%, #0F2E12 100%);
+  background-color: #245A1F;
 }
 
 ::-webkit-scrollbar-corner {
@@ -156,13 +168,13 @@ textarea,
 }
 
 .pq-scroll-x::-webkit-scrollbar-thumb {
-  background: linear-gradient(90deg, #6E9A47 0%, #3F7A2E 100%);
+  background-color: #6E9A47;
   border-radius: 9999px;
   border: none;
 }
 
 .pq-scroll-x::-webkit-scrollbar-thumb:active {
-  background: #245A1F;
+  background-color: #245A1F;
 }
 
 /* Designed slim vertical scrollbar for mobile bottom sheets & scrollable panels */
@@ -186,7 +198,7 @@ textarea,
 }
 
 .pq-scroll-y::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #6E9A47 0%, #245A1F 100%);
+  background-color: #3F7A2E;
   border-radius: 9999px;
   border: none;
 }
@@ -197,7 +209,7 @@ textarea,
 @keyframes pqHeaderSlideIn {
   0% {
     opacity: 0;
-    transform: translate3d(0, -14px, 0);
+    transform: translate3d(0, -12px, 0);
   }
   100% {
     opacity: 1;
@@ -219,7 +231,7 @@ textarea,
 @keyframes pqBottomNavItemEnter {
   0% {
     opacity: 0;
-    transform: translate3d(0, 10px, 0);
+    transform: translate3d(0, 8px, 0);
   }
   100% {
     opacity: 1;
@@ -227,18 +239,17 @@ textarea,
   }
 }
 
-/* Top bar entrance on mobile (< md); ends at transform: none so fixed children work cleanly */
 @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
   .pq-mobile-header-enter {
-    animation: pqHeaderSlideIn 480ms cubic-bezier(0.16, 1, 0.3, 1);
+    animation: pqHeaderSlideIn 360ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .pq-mobile-bottom-nav-enter {
-    animation: pqBottomNavEnter 520ms cubic-bezier(0.16, 1, 0.3, 1);
+    animation: pqBottomNavEnter 400ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .pq-mobile-nav-item-enter {
-    animation: pqBottomNavItemEnter 480ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation: pqBottomNavItemEnter 360ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
     animation-delay: var(--nav-delay, 0ms);
   }
 }
@@ -248,10 +259,9 @@ textarea,
   transform: translate3d(0, 0, 0);
   opacity: 1;
   transition:
-    transform 460ms cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 340ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 340ms ease;
-  box-shadow: 0 -8px 28px -8px rgba(15, 46, 18, 0.38);
+    transform 340ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 -4px 20px -6px rgba(15, 46, 18, 0.24);
   will-change: transform, opacity;
 }
 
@@ -265,35 +275,46 @@ textarea,
   opacity: 1;
   transform: translate3d(0, 0, 0);
   transition:
-    opacity 420ms cubic-bezier(0.16, 1, 0.3, 1) var(--nav-delay, 0ms),
-    transform 460ms cubic-bezier(0.16, 1, 0.3, 1) var(--nav-delay, 0ms);
+    opacity 300ms cubic-bezier(0.16, 1, 0.3, 1) var(--nav-delay, 0ms),
+    transform 340ms cubic-bezier(0.16, 1, 0.3, 1) var(--nav-delay, 0ms);
 }
 
 .pq-mobile-bottom-nav[data-nav-shown="false"] .pq-mobile-nav-item {
   opacity: 0;
-  transform: translate3d(0, 10px, 0);
+  transform: translate3d(0, 8px, 0);
 }
 
 /* ==========================================================================
    8-Pattern Scroll Choreography Primitives
-   1. Sticky positioning  — Headers pin, then hand off (.pq-sticky-handoff)
-   2. Scroll snap         — Panels lock into place (.pq-snap-x / .pq-scrolly-step)
-   3. Scroll triggered    — Fades in on enter (.sr-reveal / [data-sr])
-   4. Scroll driven       — Progress follows scroll ([data-sr-progress-bar])
-   5. Zoom on scroll      — Image grows as it passes ([data-sr-zoom])
-   6. Parallax            — Background moves slower ([data-sr-parallax])
-   7. Horizontal scroll   — Vertical -> sideways track ([data-sr-hscroll])
-   8. Scrollytelling      — Steps play, scene stays put ([data-sr-scrolly])
+   1. Sticky positioning  - Headers pin, then hand off (.pq-sticky-handoff)
+   2. Scroll snap         - Panels lock into place (.pq-snap-x / .pq-scrolly-step)
+   3. Scroll triggered    - Fades in on enter (.sr-reveal / [data-sr])
+   4. Scroll driven       - Progress follows scroll ([data-sr-progress-bar])
+   5. Zoom on scroll      - Image grows as it passes ([data-sr-zoom])
+   6. Parallax            - Background moves slower ([data-sr-parallax])
+   7. Horizontal scroll   - Vertical -> sideways track ([data-sr-hscroll])
+   8. Scrollytelling      - Steps play, scene stays put ([data-sr-scrolly])
    ========================================================================== */
 
-/* 1. Sticky positioning: Headers pin beneath AppNav, then hand off per section */
+/* 1. Sticky positioning: Headers & Search pin beneath AppNav, then hand off per section */
 .pq-sticky-handoff {
   position: sticky;
   top: var(--pq-header-h, 56px);
   z-index: 20;
 }
 
-/* 2. Scroll snap: Horizontal rails & Vertical Scrollytelling step lock-in */
+.pq-sticky-search {
+  position: sticky;
+  top: calc(var(--pq-header-h, 56px) + 0.5rem);
+  z-index: 30;
+  transition:
+    box-shadow 240ms var(--pq-ease-out),
+    border-color 220ms ease,
+    background-color 220ms ease,
+    transform 240ms var(--pq-ease-out);
+}
+
+/* 2. Scroll snap: Horizontal rails, Search result lock-in & Vertical Scrollytelling step lock-in */
 .pq-snap-x {
   scroll-snap-type: x mandatory;
   scroll-padding-inline: 0.25rem;
@@ -304,65 +325,113 @@ textarea,
   scroll-snap-stop: always;
 }
 
-/* Vertical scroll-snap slot for Section 02 Scrollytelling steps:
-   On mobile (< sm), snaps cleanly right below AppNav + Section 02 sticky header + Pinned Stage.
-   On sm+, snaps aligned with the side-by-side Pinned Stage column. */
-.pq-scrolly-step {
+.pq-search-snap-target {
+  scroll-snap-align: start;
+  scroll-margin-top: calc(var(--pq-header-h, 56px) + 18.75rem);
+}
+
+@media (min-width: 640px) {
+  .pq-search-snap-target {
+    scroll-margin-top: calc(var(--pq-header-h, 64px) + 16rem);
+  }
+}
+
+@media (min-width: 1024px) {
+  .pq-search-snap-target {
+    scroll-margin-top: calc(var(--pq-header-h, 64px) + 13.75rem);
+  }
+}
+
+/* Never snap at the first row of modules so users can always scroll freely up to Header & Hero */
+.pq-module-snap-grid > :first-child {
+  scroll-snap-align: none;
+}
+
+@media (min-width: 768px) {
+  .pq-module-snap-grid > :nth-child(-n + 2) {
+    scroll-snap-align: none;
+  }
+}
+
+@media (min-width: 1280px) {
+  .pq-module-snap-grid > :nth-child(-n + 3) {
+    scroll-snap-align: none;
+  }
+}
+
+.pq-page-header-snap {
   scroll-snap-align: start;
   scroll-snap-stop: always;
+  scroll-margin-top: calc(var(--pq-header-h, 56px) + 1rem);
+}
+
+.pq-section-snap {
+  scroll-snap-align: start;
+  scroll-margin-top: calc(var(--pq-header-h, 56px) + 1.5rem);
+}
+
+/* Flashcards & Practice Scrollytelling Steps: Snap enabled on BOTH mobile and desktop,
+   except the very first step so scrolling up into Hero/Section 01 is never trapped */
+.pq-scrolly-step {
+  scroll-snap-align: start;
   scroll-margin-top: calc(
-    var(--pq-header-h, 56px) + 2.85rem + var(--pq-scrolly-scene-h, 224px) + 0.75rem
+    var(--pq-header-h, 56px) + var(--pq-scrolly-offset-top, 236px)
   );
+}
+
+.pq-scrolly-step:first-child {
+  scroll-snap-align: none;
 }
 
 @media (min-width: 640px) {
   .pq-scrolly-step {
-    scroll-margin-top: calc(var(--pq-header-h, 64px) + 4.1rem);
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    scroll-margin-top: calc(var(--pq-header-h, 64px) + 4.25rem);
+  }
+
+  .pq-scrolly-step:first-child {
+    scroll-snap-align: none;
   }
 }
 
-/* Section 02 Scrollytelling Panel: unified hover + active-stage hover state */
+/* Section 02 Scrollytelling Panel: clean uniform 1px border (never left-heavy), subtle natural shadow */
 .pq-scrolly-panel {
   position: relative;
   overflow: hidden;
   border-color: #ddead1;
   background-color: #ffffff;
-  box-shadow: 0 2px 10px rgba(15, 46, 18, 0.06);
+  box-shadow: 0 1px 2px rgba(15, 46, 18, 0.04), 0 6px 16px -8px rgba(15, 46, 18, 0.06);
   transform: translate3d(0, 0, 0);
   transition:
-    transform 460ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 460ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 360ms ease,
-    background-color 360ms ease,
-    opacity 420ms ease;
+    transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 260ms ease,
+    background-color 260ms ease,
+    opacity 300ms ease;
 }
 
 .pq-scrolly-panel[data-stage-active="false"] {
-  opacity: 0.84;
+  opacity: 0.86;
 }
 
 .pq-scrolly-panel:hover,
 .pq-scrolly-panel[data-stage-active="true"] {
   opacity: 1;
-  border-color: #3F7A2E;
-  background-image: linear-gradient(
-    135deg,
-    rgba(221, 234, 209, 0.72) 0%,
-    rgba(255, 255, 255, 0.98) 54%,
-    rgba(240, 247, 234, 0.92) 100%
-  );
-  transform: translate3d(0, -4px, 0);
+  border-color: #87ab69;
+  background-color: #FAFDF8;
+  transform: translate3d(0, -3px, 0);
   box-shadow:
-    0 18px 38px -12px rgba(15, 46, 18, 0.2),
-    0 4px 14px -3px rgba(63, 122, 46, 0.14);
+    0 2px 6px rgba(15, 46, 18, 0.05),
+    0 14px 28px -10px rgba(15, 46, 18, 0.12);
 }
 
 .pq-scrolly-panel .pq-panel-glow {
   opacity: 0;
-  transform: scale(0.9);
+  transform: scale(0.92);
   transition:
-    opacity 480ms ease,
-    transform 560ms cubic-bezier(0.16, 1, 0.3, 1);
+    opacity 340ms ease,
+    transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .pq-scrolly-panel:hover .pq-panel-glow,
@@ -373,7 +442,7 @@ textarea,
 
 .pq-scrolly-panel .pq-panel-title {
   color: #0F2E12;
-  transition: color 320ms ease;
+  transition: color 240ms ease;
 }
 
 .pq-scrolly-panel:hover .pq-panel-title,
@@ -382,15 +451,15 @@ textarea,
 }
 
 .pq-scrolly-panel .pq-panel-cta {
-  border: 1.5px solid rgba(63, 122, 46, 0.42);
+  border: 1px solid #b3cf99;
   background-color: #F4F7F1;
   color: #245A1F;
   transition:
-    background-color 340ms ease,
-    border-color 340ms ease,
-    color 340ms ease,
-    box-shadow 340ms ease,
-    transform 340ms cubic-bezier(0.16, 1, 0.3, 1);
+    background-color 240ms ease,
+    border-color 240ms ease,
+    color 240ms ease,
+    box-shadow 240ms ease,
+    transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .pq-scrolly-panel:hover .pq-panel-cta,
@@ -398,28 +467,28 @@ textarea,
   border-color: #245A1F;
   background-color: #245A1F;
   color: #ffffff;
-  box-shadow: 0 8px 20px -6px rgba(15, 46, 18, 0.34);
+  box-shadow: 0 4px 12px -4px rgba(15, 46, 18, 0.25);
 }
 
 .pq-scrolly-panel .pq-panel-cta-arrow {
-  display: inline-block;
+  display: inline-flex;
   transform: translate3d(0, 0, 0);
-  transition: transform 340ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .pq-scrolly-panel:hover .pq-panel-cta-arrow,
 .pq-scrolly-panel[data-stage-active="true"] .pq-panel-cta-arrow {
-  transform: translate3d(4px, 0, 0);
+  transform: translate3d(3px, 0, 0);
 }
 
 /* Smooth staggered reveal of text & elements inside Scrollytelling stages & step panels */
 .pq-stage-scene {
   opacity: 0;
-  transform: translate3d(0, 12px, 0) scale(0.985);
+  transform: translate3d(0, 10px, 0) scale(0.99);
   pointer-events: none;
   transition:
-    opacity 460ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
+    opacity 360ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
   will-change: opacity, transform;
 }
 
@@ -431,10 +500,10 @@ textarea,
 
 .pq-stage-el {
   opacity: 0;
-  transform: translate3d(0, 10px, 0);
+  transform: translate3d(0, 8px, 0);
   transition:
-    opacity 480ms cubic-bezier(0.16, 1, 0.3, 1) var(--stagger, 0ms),
-    transform 540ms cubic-bezier(0.16, 1, 0.3, 1) var(--stagger, 0ms);
+    opacity 380ms cubic-bezier(0.16, 1, 0.3, 1) var(--stagger, 0ms),
+    transform 440ms cubic-bezier(0.16, 1, 0.3, 1) var(--stagger, 0ms);
 }
 
 .pq-stage-scene[data-scene-active="true"] .pq-stage-el {
@@ -445,7 +514,7 @@ textarea,
 .pq-stage-bar-y {
   transform: scaleY(0);
   transform-origin: bottom center;
-  transition: transform 680ms cubic-bezier(0.16, 1, 0.3, 1) var(--stagger, 120ms);
+  transition: transform 560ms cubic-bezier(0.16, 1, 0.3, 1) var(--stagger, 120ms);
 }
 
 .pq-stage-scene[data-scene-active="true"] .pq-stage-bar-y {
@@ -455,7 +524,7 @@ textarea,
 .pq-stage-bar-x {
   transform: scaleX(0);
   transform-origin: left center;
-  transition: transform 720ms cubic-bezier(0.16, 1, 0.3, 1) var(--stagger, 140ms);
+  transition: transform 580ms cubic-bezier(0.16, 1, 0.3, 1) var(--stagger, 140ms);
 }
 
 .pq-stage-scene[data-scene-active="true"] .pq-stage-bar-x {
@@ -464,10 +533,10 @@ textarea,
 
 .pq-step-reveal-el {
   opacity: 0;
-  transform: translate3d(0, 12px, 0);
+  transform: translate3d(0, 10px, 0);
   transition:
-    opacity 540ms cubic-bezier(0.16, 1, 0.3, 1) var(--step-delay, 0ms),
-    transform 600ms cubic-bezier(0.16, 1, 0.3, 1) var(--step-delay, 0ms);
+    opacity 420ms cubic-bezier(0.16, 1, 0.3, 1) var(--step-delay, 0ms),
+    transform 480ms cubic-bezier(0.16, 1, 0.3, 1) var(--step-delay, 0ms);
 }
 
 .pq-scrolly-panel[data-step-revealed="true"] .pq-step-reveal-el {
@@ -475,12 +544,13 @@ textarea,
   transform: translate3d(0, 0, 0);
 }
 
-/* 3. Scroll triggered: Fades in on enter */
+/* 3. Scroll triggered & Post-Load Entrance Reveal */
 .sr-reveal {
   opacity: 0;
-  transform: translate3d(var(--sr-x, 0), var(--sr-y, 16px), 0);
+  transform: translate3d(var(--sr-x, 0px), var(--sr-y, 16px), 0)
+    scale3d(var(--sr-scale, 1), var(--sr-scale, 1), 1);
   transition-property: opacity, transform;
-  transition-duration: 680ms;
+  transition-duration: 580ms;
   transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
   transition-delay: var(--sr-delay, 0ms);
   will-change: opacity, transform;
@@ -488,13 +558,13 @@ textarea,
 
 @media (min-width: 768px) {
   .sr-reveal {
-    transition-duration: 900ms;
+    transition-duration: 700ms;
   }
 }
 
 .sr-reveal.sr-visible {
   opacity: 1;
-  transform: translate3d(0, 0, 0);
+  transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
 }
 
 /* 4. Scroll driven: Progress bar follows scroll position (0 -> 1) */
@@ -546,39 +616,1652 @@ textarea,
 }
 
 /* ==========================================================================
-   Elevation Shadows
+   Elevation Shadow Scale ([6:19] Shadows: low-opacity soft blur on base cards,
+   progressively deeper shadows for sticky bars, popovers & modal overlays)
    ========================================================================== */
 .shadow-sheet {
-  box-shadow: 0 -6px 24px -8px rgba(15, 46, 18, 0.14);
+  box-shadow: 0 -6px 24px -10px rgba(15, 46, 18, 0.08);
 }
 
 .shadow-card {
   box-shadow:
-    0 10px 28px -12px rgba(15, 46, 18, 0.12),
-    0 2px 8px -2px rgba(15, 46, 18, 0.06);
+    0 1px 2px rgba(15, 46, 18, 0.03),
+    0 10px 28px -12px rgba(15, 46, 18, 0.07);
 }
 
 @media (min-width: 640px) {
   .shadow-card {
     box-shadow:
-      0 18px 45px -18px rgba(15, 46, 18, 0.15),
-      0 4px 14px -4px rgba(15, 46, 18, 0.07);
+      0 2px 4px rgba(15, 46, 18, 0.03),
+      0 14px 36px -14px rgba(15, 46, 18, 0.08);
   }
 }
 
 .shadow-adjusted {
-  box-shadow: 0 14px 34px -8px rgba(15, 46, 18, 0.26);
+  box-shadow:
+    0 4px 14px -3px rgba(15, 46, 18, 0.07),
+    0 18px 40px -12px rgba(15, 46, 18, 0.13);
+}
+
+.shadow-overlay {
+  box-shadow:
+    0 8px 20px -4px rgba(10, 31, 12, 0.12),
+    0 24px 56px -12px rgba(10, 31, 12, 0.24);
 }
 
 .shadow-news {
-  box-shadow: 0 2px 10px rgba(15, 46, 18, 0.06);
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.25s ease;
+  box-shadow:
+    0 1px 2px rgba(15, 46, 18, 0.025),
+    0 6px 18px -6px rgba(15, 46, 18, 0.05);
+  transition:
+    transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 200ms ease,
+    background-color 200ms ease;
 }
 
 @media (hover: hover) {
   .shadow-news:hover {
-    box-shadow: 0 12px 26px rgba(15, 46, 18, 0.14);
+    box-shadow:
+      0 3px 8px rgba(15, 46, 18, 0.045),
+      0 14px 30px -10px rgba(15, 46, 18, 0.1);
   }
+}
+
+/* [8:36] Overlays: Smooth linear gradient scrims + progressive backdrop blur instead of dull flat dimming */
+.pq-overlay-scrim {
+  background: linear-gradient(
+    180deg,
+    rgba(10, 31, 12, 0.48) 0%,
+    rgba(15, 46, 18, 0.66) 55%,
+    rgba(8, 24, 10, 0.8) 100%
+  );
+  backdrop-filter: blur(8px) saturate(1.1);
+  -webkit-backdrop-filter: blur(8px) saturate(1.1);
+}
+
+/* [8:07] Micro-interaction confirmation chip pop-in */
+@keyframes pqChipSlideUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.pq-micro-chip {
+  animation: pqChipSlideUp 220ms var(--pq-ease-spring) both;
+}
+
+/* ==========================================================================
+   PSY E4 Cohesive Motion System
+   (Inspired by logosystem.co, reactbits.dev, and purposeful UI motion principles)
+   ========================================================================== */
+:root {
+  --pq-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --pq-ease-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
+}
+
+@keyframes pqLogoReveal {
+  0% {
+    opacity: 0;
+    filter: blur(7px);
+    transform: translate3d(0, 12px, 0) scale(0.82);
+  }
+  70% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translate3d(0, -1.5px, 0) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes pqLogoLoop {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0) scale(1.035);
+  }
+}
+
+@keyframes pqLogoSheen {
+  0% {
+    transform: translate3d(-150%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.65;
+  }
+  65% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(230%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+@keyframes pqOrbitSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pqHaloPulse {
+  0%,
+  100% {
+    opacity: 0.32;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes pqBlurWordIn {
+  0% {
+    opacity: 0;
+    filter: blur(5px);
+    transform: translate3d(0, 7px, 0);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pqSwapForward {
+  0% {
+    opacity: 0;
+    filter: blur(3px);
+    transform: translate3d(16px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pqSwapBackward {
+  0% {
+    opacity: 0;
+    filter: blur(3px);
+    transform: translate3d(-16px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pqSwapFade {
+  0% {
+    opacity: 0;
+    filter: blur(3px);
+    transform: translate3d(0, 8px, 0) scale(0.992);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.pq-logo-reveal {
+  animation: pqLogoReveal 640ms var(--pq-ease-spring) both;
+}
+
+@keyframes pqAuthBrandMarkIn {
+  0% {
+    opacity: 0;
+    filter: blur(5px);
+    transform: translate3d(-8px, 10px, 0) scale(0.72) rotate(-8deg);
+  }
+  68% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(1px, -1px, 0) scale(1.07) rotate(2deg);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(0, 0, 0) scale(1) rotate(0);
+  }
+}
+
+.pq-auth-brand-mark {
+  animation: pqAuthBrandMarkIn 720ms var(--pq-ease-spring) 40ms both;
+}
+
+.pq-auth-brand-name .pq-blur-word {
+  animation-duration: 520ms;
+}
+
+.pq-logo-loop {
+  animation: pqLogoLoop 2.1s ease-in-out infinite;
+}
+
+.pq-logo-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 100%
+  );
+  animation: pqLogoSheen 2.4s var(--pq-ease-out) infinite;
+}
+
+.pq-logo-hover-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 100%
+  );
+  transform: translate3d(-150%, 0, 0) skewX(-22deg);
+}
+
+@media (hover: hover) {
+  .group:hover .pq-logo-hover-sheen::after {
+    animation: pqLogoSheen 760ms var(--pq-ease-out) both;
+  }
+}
+
+.pq-orbit-ring {
+  animation: pqOrbitSpin 2.6s linear infinite;
+}
+
+.pq-halo-pulse {
+  animation: pqHaloPulse 2.1s ease-in-out infinite;
+}
+
+.pq-blur-word {
+  display: inline-block;
+  animation: pqBlurWordIn 340ms var(--pq-ease-out) both;
+  animation-delay: var(--pq-word-delay, 0ms);
+}
+
+.pq-swap-forward {
+  animation: pqSwapForward 310ms var(--pq-ease-out) both;
+}
+
+.pq-swap-backward {
+  animation: pqSwapBackward 310ms var(--pq-ease-out) both;
+}
+
+.pq-swap-fade {
+  animation: pqSwapFade 290ms var(--pq-ease-out) both;
+}
+
+html[data-pq-logo-gate="1"] .pq-route-enter {
+  animation: none;
+  opacity: 0;
+  transform: translate3d(0, 0.75rem, 0);
+}
+
+/* Smooth accordion / drawer height reveal */
+.pq-collapse-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 280ms var(--pq-ease-out),
+    opacity 220ms var(--pq-ease-out);
+}
+
+.pq-collapse-grid[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.pq-collapse-inner {
+  overflow: hidden;
+}
+
+/* ==========================================================================
+   Idle + Active Loading Botanical Skeleton System
+   Dual-layer motion: sweeping diagonal shimmer + calm organic idle breathing
+   ========================================================================== */
+@keyframes pqSkeletonWave {
+  0% {
+    transform: translate3d(-130%, 0, 0);
+  }
+  100% {
+    transform: translate3d(130%, 0, 0);
+  }
+}
+
+@keyframes pqSkeletonBreath {
+  0%,
+  100% {
+    opacity: 0.94;
+    background-color: #E7F0E1;
+  }
+  50% {
+    opacity: 0.68;
+    background-color: #D8E8CF;
+  }
+}
+
+@keyframes pqSkeletonBreathDark {
+  0%,
+  100% {
+    opacity: 0.92;
+    background-color: rgba(36, 90, 31, 0.58);
+  }
+  50% {
+    opacity: 0.62;
+    background-color: rgba(63, 122, 46, 0.42);
+  }
+}
+
+@keyframes pqSkeletonFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+@keyframes pqSkeletonDriftX {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  40% {
+    transform: translate3d(7px, 0, 0);
+  }
+  75% {
+    transform: translate3d(-3px, 0, 0);
+  }
+}
+
+@keyframes pqSkeletonStretch {
+  0%,
+  100% {
+    transform: scaleX(0.94);
+  }
+  45% {
+    transform: scaleX(1);
+  }
+  78% {
+    transform: scaleX(0.86);
+  }
+}
+
+@keyframes pqSkeletonSway {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  35% {
+    transform: translate3d(3px, -3.5px, 0);
+  }
+  70% {
+    transform: translate3d(-2px, -1.5px, 0);
+  }
+}
+
+@keyframes pqSkeletonRunner {
+  0% {
+    transform: translate3d(-110%, 0, 0);
+  }
+  50% {
+    transform: translate3d(190%, 0, 0);
+  }
+  100% {
+    transform: translate3d(-110%, 0, 0);
+  }
+}
+
+@keyframes pqSkeletonDotWave {
+  0%,
+  80%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(0.85);
+    opacity: 0.55;
+  }
+  40% {
+    transform: translate3d(0, -3.5px, 0) scale(1.15);
+    opacity: 1;
+  }
+}
+
+.pq-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: #E7F0E1;
+  animation: pqSkeletonBreath 2.6s ease-in-out infinite;
+  animation-delay: var(--sk-delay, 0ms);
+}
+
+.pq-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 15%,
+    rgba(255, 255, 255, 0.72) 48%,
+    rgba(244, 249, 240, 0.85) 52%,
+    transparent 85%
+  );
+  animation: pqSkeletonWave 1.85s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation-delay: var(--sk-delay, 0ms);
+}
+
+.pq-skeleton-dark {
+  position: relative;
+  overflow: hidden;
+  background-color: rgba(36, 90, 31, 0.55);
+  animation: pqSkeletonBreathDark 2.6s ease-in-out infinite;
+  animation-delay: var(--sk-delay, 0ms);
+}
+
+.pq-skeleton-dark::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 15%,
+    rgba(207, 225, 185, 0.22) 50%,
+    transparent 85%
+  );
+  animation: pqSkeletonWave 1.85s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation-delay: var(--sk-delay, 0ms);
+}
+
+.pq-skeleton-idle-card {
+  animation: pqSkeletonFloat 3.2s ease-in-out infinite;
+  animation-delay: var(--sk-delay, 0ms);
+  will-change: transform;
+}
+
+.pq-skeleton-sway {
+  animation: pqSkeletonSway 3.8s ease-in-out infinite;
+  animation-delay: var(--sk-delay, 0ms);
+  will-change: transform;
+}
+
+.pq-skeleton-move-x {
+  animation: pqSkeletonDriftX 3.1s ease-in-out infinite;
+  animation-delay: var(--sk-delay, 0ms);
+  will-change: transform;
+}
+
+.pq-skeleton-stretch {
+  transform-origin: left center;
+  animation: pqSkeletonStretch 2.9s ease-in-out infinite;
+  animation-delay: var(--sk-delay, 0ms);
+  will-change: transform;
+}
+
+.pq-skeleton-runner {
+  animation: pqSkeletonRunner 2.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  animation-delay: var(--sk-delay, 0ms);
+  will-change: transform;
+}
+
+.pq-skeleton-dot {
+  animation: pqSkeletonDotWave 1.25s ease-in-out infinite;
+  animation-delay: var(--sk-delay, 0ms);
+}
+
+/* ==========================================================================
+   Custom Background-Free Structural Logo Construction Keyframes
+   Slowly traces book spine -> Psi architecture -> growth arrows -> full fill
+   ========================================================================== */
+@keyframes pqStrokeDraw {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes pqStrokeDrawAndFade {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.9;
+  }
+  74% {
+    stroke-dashoffset: 0;
+    opacity: 0.72;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes pqSvgWipeOut {
+  0% {
+    opacity: 0;
+    clip-path: inset(0% 50% 0% 50%);
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0% 0% 0% 0%);
+  }
+}
+
+@keyframes pqSvgWipeUp {
+  0% {
+    opacity: 0;
+    clip-path: inset(100% 0% 0% 0%);
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0% 0% 0% 0%);
+  }
+}
+
+@keyframes pqSvgLockIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.pq-struct-trace {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  animation: pqStrokeDrawAndFade var(--trace-dur, 900ms)
+    cubic-bezier(0.22, 1, 0.36, 1) var(--trace-delay, 0ms) forwards;
+}
+
+.pq-svg-wipe-out {
+  opacity: 0;
+  clip-path: inset(0% 50% 0% 50%);
+  will-change: clip-path, opacity;
+  animation: pqSvgWipeOut var(--part-dur, 640ms)
+    cubic-bezier(0.22, 1, 0.36, 1) var(--part-delay, 0ms) forwards;
+}
+
+.pq-svg-wipe-up {
+  opacity: 0;
+  clip-path: inset(100% 0% 0% 0%);
+  will-change: clip-path, opacity;
+  animation: pqSvgWipeUp var(--part-dur, 680ms)
+    cubic-bezier(0.22, 1, 0.36, 1) var(--part-delay, 0ms) forwards;
+}
+
+@keyframes pqLogoWhiteBgAppear {
+  0% {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  45% {
+    opacity: 0.96;
+    transform: scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.pq-logo-white-bg-appear {
+  opacity: 0;
+  transform-origin: 20px 20px;
+  animation: pqLogoWhiteBgAppear 520ms cubic-bezier(0.16, 1, 0.3, 1) 40ms
+    forwards;
+}
+
+/* Always preserve the crisp white rounded-square background of the PSY E4 logo */
+[data-pq-logo-bg="true"] {
+  fill: #ffffff !important;
+}
+
+.pq-svg-lock-in {
+  opacity: 0;
+  animation: pqSvgLockIn 440ms cubic-bezier(0.22, 1, 0.36, 1) 2160ms forwards;
+}
+
+/* ==========================================================================
+   Universal Clicked / Loading / Working Indicators
+   Shows immediate tactile feedback + working ring/spinner on every option
+   ========================================================================== */
+@keyframes pqClickedRing {
+  0% {
+    box-shadow: 0 0 0 0 rgba(76, 166, 68, 0.48);
+  }
+  100% {
+    box-shadow: 0 0 0 7px rgba(76, 166, 68, 0);
+  }
+}
+
+@keyframes pqInlineSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+[data-pq-clicked="true"] {
+  animation: pqClickedRing 440ms var(--pq-ease-out);
+}
+
+[data-pq-loading="true"] {
+  position: relative;
+  box-shadow: 0 0 0 2px rgba(76, 166, 68, 0.55) !important;
+  transition: box-shadow 160ms ease, opacity 160ms ease;
+}
+
+/* Append an inline working spinner to links/cards/buttons without an existing .animate-spin icon */
+a[data-pq-loading="true"]:not(:has(.animate-spin))::after,
+button[data-pq-loading="true"]:not(:has(.animate-spin))::after {
+  content: "";
+  display: inline-block;
+  width: 0.82rem;
+  height: 0.82rem;
+  margin-left: 0.4rem;
+  flex-shrink: 0;
+  vertical-align: middle;
+  border-radius: 9999px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: pqInlineSpin 640ms linear infinite;
+}
+
+/* ==========================================================================
+   Post-Login Logo Gate Pre-Paint Stage
+   ========================================================================== */
+html[data-pq-logo-gate="1"] {
+  overflow: hidden;
+}
+
+html[data-pq-logo-gate="1"] [data-pq-app-shell] {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+.pq-login-gate-backdrop {
+  background: radial-gradient(
+    circle at 50% 36%,
+    #ffffff 0%,
+    #f3f7ef 62%,
+    #e7efe0 100%
+  );
+}
+
+html.dark .pq-login-gate-backdrop {
+  background: radial-gradient(
+    circle at 50% 36%,
+    #142918 0%,
+    #0b170d 64%,
+    #060e07 100%
+  );
+}
+
+/* Light active nav highlight + high-contrast dark text & icon colors (both themes) */
+.pq-nav-active-pill,
+html.dark .pq-nav-active-pill {
+  background-color: #dcebca !important;
+  color: #0f2e12 !important;
+}
+
+.pq-nav-active-text,
+html.dark .pq-nav-active-text,
+html.dark .pq-nav-active-pill .pq-nav-active-text {
+  color: #0f2e12 !important;
+}
+
+.pq-nav-active-icon,
+html.dark .pq-nav-active-icon,
+html.dark .pq-nav-active-pill .pq-nav-active-icon {
+  color: #163f18 !important;
+}
+
+/* ==========================================================================
+   Smooth, low-cost theme change (`setDark` / `toggleDark`)
+   Both root snapshots cross-fade symmetrically, so light -> dark and dark ->
+   light feel equally deliberate without transitioning every element.
+   ========================================================================== */
+@keyframes pqThemeSnapshotOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes pqThemeSnapshotIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(root),
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 320ms;
+    animation-timing-function: cubic-bezier(0.42, 0, 0.58, 1);
+  }
+
+  ::view-transition-old(root) {
+    animation-name: pqThemeSnapshotOut;
+  }
+
+  ::view-transition-new(root) {
+    animation-name: pqThemeSnapshotIn;
+  }
+}
+
+/* ==========================================================================
+   Site-Wide Dark Mode (`html.dark`)
+   Applies cohesive dark botanical palette across Dashboard, Study, Reader,
+   Practice, Flashcards, Challenge, Leaderboard, Search, Account, Admin & Auth
+   ========================================================================== */
+html.dark,
+html.dark * {
+  scrollbar-color: #4ca644 #102013;
+}
+
+html.dark {
+  color-scheme: dark;
+  --color-cream: #0b170d;
+  --color-paper: #132516;
+  --color-paper-2: #19301d;
+  --color-paper-3: #203b25;
+  --color-ink: #eaf4e2;
+  --color-ink-2: #cfe2c0;
+  --color-muted: #9eb98d;
+  --color-line: #28462d;
+  --color-line-strong: #37613e;
+  --color-accent-soft: #1d3822;
+}
+
+html.dark ::-webkit-scrollbar-track,
+html.dark .pq-scroll-x::-webkit-scrollbar-track,
+html.dark .pq-scroll-y::-webkit-scrollbar-track {
+  background-color: #102013;
+}
+
+html.dark ::-webkit-scrollbar-thumb,
+html.dark .pq-scroll-x::-webkit-scrollbar-thumb,
+html.dark .pq-scroll-y::-webkit-scrollbar-thumb {
+  background-color: #3f7a2e;
+  border-color: #102013;
+}
+
+html.dark body {
+  background-color: #0b170d !important;
+  color: #eaf4e2;
+}
+
+/* Light neutral page & card surfaces -> Deep Botanical Slate */
+html.dark .bg-white {
+  background-color: #132516 !important;
+}
+
+html.dark .bg-white\/98 {
+  background-color: rgba(19, 37, 22, 0.98) !important;
+}
+
+html.dark .bg-white\/95 {
+  background-color: rgba(19, 37, 22, 0.95) !important;
+}
+
+html.dark .bg-white\/90,
+html.dark .bg-white\/85,
+html.dark .bg-white\/80 {
+  background-color: rgba(19, 37, 22, 0.9) !important;
+}
+
+html.dark .bg-\[\#F3F6F0\],
+html.dark .bg-\[\#F4F7F1\],
+html.dark .bg-\[\#F4F8F0\],
+html.dark .bg-\[\#EFF4EB\] {
+  background-color: #0b170d !important;
+}
+
+html.dark .bg-\[\#FCFDFB\],
+html.dark .bg-\[\#FAFDF8\],
+html.dark .bg-\[\#F8FAF6\],
+html.dark .bg-\[\#F6F9F3\],
+html.dark .bg-\[\#F3F8EE\],
+html.dark .bg-\[\#F7FAF5\],
+html.dark .bg-\[\#A6B98B\] {
+  background-color: #102013 !important;
+}
+
+html.dark .bg-\[\#F8FAF6\]\/95 {
+  background-color: rgba(16, 32, 19, 0.95) !important;
+}
+
+html.dark .bg-\[\#EEF3E9\],
+html.dark .bg-\[\#EEF3E9\]\/55,
+html.dark .bg-\[\#EEF3E9\]\/60,
+html.dark .bg-\[\#EEF3E9\]\/65,
+html.dark .bg-\[\#EEF3E9\]\/70,
+html.dark .bg-\[\#EEF3E9\]\/80,
+html.dark .bg-\[\#EEF3E9\]\/85,
+html.dark .bg-\[\#EEF3E9\]\/90,
+html.dark .bg-\[\#E8F1E3\],
+html.dark .bg-\[\#E8F1E3\]\/80,
+html.dark .bg-\[\#E7F0E1\],
+html.dark .bg-\[\#E6F0DF\],
+html.dark .bg-\[\#E4EFE0\],
+html.dark .bg-\[\#E2F0DA\],
+html.dark .bg-\[\#ddead1\],
+html.dark .bg-\[\#ddead1\]\/80,
+html.dark .bg-\[\#d7e7cc\],
+html.dark .bg-\[\#c7ddb5\],
+html.dark .bg-\[\#CFE4C3\],
+html.dark .bg-gray-100 {
+  background-color: #1b3320 !important;
+}
+
+/* Keep olive accents, pill surfaces and drag handles legible over dark cards. */
+html.dark .bg-\[\#6E9A47\] {
+  background-color: #3f7a2e !important;
+}
+
+html.dark .bg-\[\#CFE4C3\],
+html.dark .bg-\[\#d7e7cc\] {
+  background-color: #234129 !important;
+}
+
+html.dark .bg-\[\#c7ddb5\] {
+  background-color: #6e9a47 !important;
+}
+
+html.dark .pq-search-spotlight {
+  background-image:
+    radial-gradient(circle at 85% 18%, rgba(155, 224, 134, 0.1) 0%, transparent 45%),
+    linear-gradient(180deg, #1b3320 0%, #102013 100%) !important;
+}
+
+/* Dashboard Section 02 Scrollytelling panels in Dark Mode */
+html.dark .pq-scrolly-panel {
+  border-color: rgba(169, 199, 139, 0.2);
+  background-color: #132516;
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.25),
+    0 10px 24px -10px rgba(0, 0, 0, 0.38);
+}
+
+html.dark .pq-scrolly-panel:hover,
+html.dark .pq-scrolly-panel[data-stage-active="true"] {
+  border-color: rgba(143, 224, 126, 0.45);
+  background-color: #18301d;
+}
+
+html.dark .pq-scrolly-panel .pq-panel-title {
+  color: #ecf6e5;
+}
+
+html.dark .pq-scrolly-panel:hover .pq-panel-title,
+html.dark .pq-scrolly-panel[data-stage-active="true"] .pq-panel-title {
+  color: #b4f0a7;
+}
+
+html.dark .pq-scrolly-panel .pq-panel-cta {
+  border-color: rgba(169, 199, 139, 0.28);
+  background-color: #1b3320;
+  color: #9be086;
+}
+
+html.dark .pq-scrolly-panel:hover .pq-panel-cta,
+html.dark .pq-scrolly-panel[data-stage-active="true"] .pq-panel-cta {
+  border-color: #2f6823;
+  background-color: #245a1f;
+  color: #ffffff;
+}
+
+/* Semantic validation, error and warning colors in Dark Mode */
+html.dark .bg-red-50,
+html.dark .bg-red-50\/40,
+html.dark .bg-red-50\/75,
+html.dark .bg-red-50\/90,
+html.dark .bg-red-50\/95,
+html.dark .bg-red-100,
+html.dark .bg-red-100\/80 {
+  background-color: rgba(127, 29, 29, 0.34) !important;
+}
+
+html.dark .bg-red-500 {
+  background-color: #b91c1c !important;
+}
+
+html.dark .border-red-200,
+html.dark .border-red-100,
+html.dark .border-red-200\/80,
+html.dark .border-red-300 {
+  border-color: rgba(248, 113, 113, 0.42) !important;
+}
+
+html.dark .text-red-600,
+html.dark .text-red-700,
+html.dark .text-red-800,
+html.dark .text-red-950 {
+  color: #fca5a5 !important;
+}
+
+html.dark .bg-amber-50,
+html.dark .bg-amber-50\/35,
+html.dark .bg-amber-50\/90 {
+  background-color: rgba(120, 53, 15, 0.34) !important;
+}
+
+html.dark .border-amber-200,
+html.dark .border-amber-500,
+html.dark .border-amber-600 {
+  border-color: rgba(251, 191, 36, 0.42) !important;
+}
+
+html.dark .text-amber-700,
+html.dark .text-amber-800,
+html.dark .text-amber-900,
+html.dark .text-amber-950 {
+  color: #fde68a !important;
+}
+
+html.dark .text-green-700 {
+  color: #86efac !important;
+}
+
+html.dark .text-gray-700 {
+  color: #e5e7eb !important;
+}
+
+/* Preserve readable text contrast on converted badges/surfaces */
+html.dark .text-\[\#0F2E12\]:not(.pq-nav-active-text),
+html.dark .text-\[\#132A13\],
+html.dark .text-\[\#1B3B1E\],
+html.dark .text-\[\#233320\],
+html.dark .text-\[\#1E4D1B\]:not(.pq-nav-active-icon),
+html.dark .text-\[\#2F3E2B\],
+html.dark .text-\[\#2F4B28\],
+html.dark .text-\[\#3B5233\] {
+  color: #ecf6e5 !important;
+}
+
+html:not(.dark) .text-\[\#728359\] {
+  color: #606f49 !important;
+}
+
+html.dark .text-\[\#4b6043\],
+html.dark .text-\[\#606F49\],
+html.dark .text-\[\#728359\] {
+  color: #a9c499 !important;
+}
+
+html.dark .text-\[\#245A1F\]:not(.pq-nav-active-icon),
+html.dark .text-\[\#3F7A2E\]:not(.pq-nav-active-icon) {
+  color: #8fe07e !important;
+}
+
+html.dark .hover\:text-\[\#0F2E12\]:hover {
+  color: #ecf6e5 !important;
+}
+
+html.dark .hover\:text-\[\#245A1F\]:hover,
+html.dark .hover\:text-\[\#3F7A2E\]:hover,
+html.dark .group:hover .group-hover\:text-\[\#245A1F\] {
+  color: #8fe07e !important;
+}
+
+/* The preview sign-in chip deliberately keeps dark ink over its pale hover surface. */
+html.dark .hover\:bg-\[\#DCEBCA\]:hover.hover\:text-\[\#0F2E12\] {
+  color: #0f2e12 !important;
+}
+
+html.dark .bg-\[\#DCEBCA\].text-\[\#0F2E12\] {
+  color: #0f2e12 !important;
+}
+
+/* Keep solid #245A1F active buttons/pills bright white text */
+html.dark .bg-\[\#245A1F\].text-white,
+html.dark .bg-\[\#245A1F\] .text-white {
+  color: #ffffff !important;
+}
+
+/* Borders & Dividers in Dark Mode */
+html.dark .border-\[\#ddead1\],
+html.dark .border-\[\#dce6d5\],
+html.dark .border-\[\#DCE6D5\],
+html.dark .border-\[\#c7ddb5\],
+html.dark .border-\[\#b3cf99\],
+html.dark .border-\[\#97A97C\],
+html.dark .border-\[\#EEF3E9\],
+html.dark .border-\[\#E4EFE0\],
+html.dark .border-\[\#e2e8dd\],
+html.dark .border-\[\#DCE8D2\] {
+  border-color: rgba(169, 199, 139, 0.22) !important;
+}
+
+html.dark .border-\[\#4b6043\] {
+  border-color: rgba(169, 199, 139, 0.34) !important;
+}
+
+html.dark .border-\[\#E5EDE0\] {
+  border-color: rgba(169, 199, 139, 0.22) !important;
+}
+
+html.dark .border-\[\#245A1F\]:not(.bg-\[\#245A1F\]) {
+  border-color: rgba(169, 199, 139, 0.42) !important;
+}
+
+html.dark .divide-\[\#EEF3E9\] > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-\[\#E4EFE0\] > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-\[\#ddead1\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(169, 199, 139, 0.16) !important;
+}
+
+/* Form Inputs, Selects & Textareas keep readable placeholders in dark mode. */
+html.dark input:not([type="checkbox"]):not([type="radio"]),
+html.dark textarea,
+html.dark select {
+  color: #eef7e8;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #9eb98d !important;
+  opacity: 1;
+}
+
+html.dark .disabled\:bg-\[\#EFF4EB\]:disabled {
+  background-color: #1b3320 !important;
+}
+
+html.dark .focus\:bg-white:focus {
+  background-color: #132516 !important;
+}
+
+html.dark .focus\:border-\[\#245A1F\]:focus,
+html.dark .focus\:border-\[\#3F7A2E\]:focus,
+html.dark .focus-within\:border-\[\#245A1F\]:focus-within {
+  border-color: #8bd97c !important;
+}
+
+html.dark .focus\:ring-\[\#245A1F\]\/15:focus {
+  --tw-ring-color: rgba(155, 224, 134, 0.42) !important;
+}
+
+html.dark .ring-\[\#245A1F\],
+html.dark .focus-visible\:ring-\[\#3F7A2E\]:focus-visible,
+html.dark .focus-visible\:ring-\[\#6E9A47\]:focus-visible {
+  --tw-ring-color: #9be086 !important;
+}
+
+html.dark .focus-visible\:ring-offset-2:focus-visible {
+  --tw-ring-offset-color: #132516 !important;
+}
+
+html.dark .accent-\[\#245A1F\] {
+  accent-color: #6cc25e !important;
+}
+
+/* Hover and pressed states on light surfaces use dark equivalents in dark mode. */
+@media (hover: hover) {
+  html.dark .hover\:bg-\[\#EEF3E9\]:hover,
+  html.dark .hover\:bg-\[\#EEF3E9\]\/60:hover,
+  html.dark .hover\:bg-\[\#F4F7F1\]:hover,
+  html.dark .hover\:bg-\[\#F4F8F0\]:hover,
+  html.dark .hover\:bg-\[\#F8FAF6\]:hover,
+  html.dark .hover\:bg-\[\#FAFDF8\]:hover,
+  html.dark .hover\:bg-\[\#E1ECDA\]:hover,
+  html.dark .hover\:bg-\[\#E2F0DA\]:hover,
+  html.dark .hover\:bg-\[\#CFE4C3\]:hover,
+  html.dark .hover\:bg-\[\#d7e7cc\]:hover,
+  html.dark .hover\:bg-\[\#ddead1\]:hover,
+  html.dark .hover\:bg-\[\#ddead1\]\/80:hover,
+  html.dark .hover\:bg-white:hover,
+  html.dark .hover\:bg-white\/70:hover {
+    background-color: #234129 !important;
+  }
+
+  html.dark .hover\:bg-red-50:hover,
+  html.dark .hover\:bg-red-100:hover,
+  html.dark .hover\:bg-red-100\/80:hover {
+    background-color: rgba(127, 29, 29, 0.52) !important;
+  }
+
+  html.dark .hover\:bg-amber-50:hover {
+    background-color: rgba(120, 53, 15, 0.52) !important;
+  }
+
+  html.dark .hover\:text-red-700:hover,
+  html.dark .hover\:text-red-800:hover {
+    color: #fca5a5 !important;
+  }
+}
+
+html.dark .active\:bg-\[\#EEF3E9\]:active,
+html.dark .active\:bg-\[\#ddead1\]:active {
+  background-color: #234129 !important;
+}
+
+html.dark .active\:bg-red-100:active {
+  background-color: rgba(127, 29, 29, 0.52) !important;
+}
+
+/* Skeletons in Dark Mode */
+html.dark .pq-skeleton {
+  background-color: #1a311e;
+  animation-name: pqSkeletonBreathDark;
+}
+
+html.dark .pq-skeleton::after {
+  background: linear-gradient(
+    102deg,
+    transparent 0%,
+    rgba(155, 224, 134, 0.12) 45%,
+    rgba(155, 224, 134, 0.2) 50%,
+    rgba(155, 224, 134, 0.12) 55%,
+    transparent 100%
+  );
+}
+
+.pq-sidenav-item {
+  transition:
+    color 200ms var(--pq-ease-out) 25ms,
+    transform 220ms var(--pq-ease-out) 35ms,
+    opacity 260ms var(--pq-ease-out);
+}
+
+@media (hover: hover) {
+  .pq-sidenav-item:hover {
+    transform: translate3d(2px, 0, 0);
+  }
+}
+
+/* =========================================================================
+   PHYSICAL 3D FLASHCARD FLIP & LEADERBOARD PODIUM / IDLE ANIMATIONS
+   ========================================================================= */
+
+.pq-flip-stage {
+  perspective: 1400px;
+  -webkit-perspective: 1400px;
+}
+
+@keyframes pqPhysicalCardLiftBack {
+  0% {
+    transform: translateZ(0) rotateY(0deg) scale(1);
+  }
+  42% {
+    transform: translateZ(28px) rotateY(92deg) scale(1.02);
+  }
+  100% {
+    transform: translateZ(0) rotateY(180deg) scale(1);
+  }
+}
+
+@keyframes pqPhysicalCardLiftFront {
+  0% {
+    transform: translateZ(0) rotateY(180deg) scale(1);
+  }
+  42% {
+    transform: translateZ(28px) rotateY(88deg) scale(1.02);
+  }
+  100% {
+    transform: translateZ(0) rotateY(0deg) scale(1);
+  }
+}
+
+.pq-flip-card-inner {
+  display: grid;
+  position: relative;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  transition: transform 580ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.pq-flip-card-inner[data-flipped="false"] {
+  transform: rotateY(0deg);
+}
+
+.pq-flip-card-inner[data-flipped="true"] {
+  transform: rotateY(180deg);
+}
+
+.pq-flip-card-inner[data-flipping="true"][data-flipped="true"] {
+  animation: pqPhysicalCardLiftBack 580ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.pq-flip-card-inner[data-flipping="true"][data-flipped="false"] {
+  animation: pqPhysicalCardLiftFront 580ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.pq-flip-card-face {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform-style: preserve-3d;
+  box-shadow:
+    0 18px 38px -16px rgba(7, 24, 8, 0.45),
+    0 2px 6px rgba(15, 46, 18, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.pq-flip-card-front {
+  transform: rotateY(0deg);
+  background: linear-gradient(155deg, #c2dba8 0%, #9fc380 100%);
+}
+
+.pq-flip-card-back {
+  transform: rotateY(180deg);
+  background: linear-gradient(155deg, #eef6e7 0%, #d8e9c9 100%);
+}
+
+html.dark .pq-flip-card-front {
+  background: linear-gradient(155deg, #214926 0%, #17361b 100%);
+  border-color: rgba(155, 224, 134, 0.35);
+}
+
+html.dark .pq-flip-card-back {
+  background: linear-gradient(155deg, #1b3b20 0%, #132a16 100%);
+  border-color: rgba(155, 224, 134, 0.42);
+}
+
+html.dark .pq-flip-card-face p,
+html.dark .pq-flip-card-face span {
+  color: #ecf6e5;
+}
+
+/* Leaderboard Idle, Podium & Row Animations */
+@keyframes pqLbIdleFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+@keyframes pqLbPillarPulse {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(0, -3px, 0);
+  }
+}
+
+@keyframes pqPodiumRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes pqLbRowEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.pq-lb-idle-trophy {
+  animation: pqLbIdleFloat 3.4s ease-in-out infinite;
+}
+
+.pq-lb-idle-pillar {
+  animation: pqLbPillarPulse 3.2s ease-in-out infinite;
+}
+
+.pq-podium-rise {
+  animation: pqPodiumRise 460ms var(--pq-ease-spring) both;
+}
+
+.pq-lb-crown {
+  animation: pqLbIdleFloat 2.8s ease-in-out infinite;
+}
+
+.pq-lb-row {
+  animation: pqLbRowEnter 360ms var(--pq-ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pq-logo-reveal,
+  .pq-logo-loop,
+  .pq-logo-sheen::after,
+  .pq-logo-hover-sheen::after,
+  .pq-orbit-ring,
+  .pq-halo-pulse,
+  .pq-blur-word,
+  .pq-swap-forward,
+  .pq-swap-backward,
+  .pq-swap-fade,
+  .pq-route-enter,
+  .pq-skeleton,
+  .pq-skeleton::after,
+  .pq-skeleton-dark,
+  .pq-skeleton-dark::after,
+  .pq-skeleton-idle-card,
+  .pq-skeleton-sway,
+  .pq-skeleton-move-x,
+  .pq-skeleton-stretch,
+  .pq-skeleton-runner,
+  .pq-skeleton-dot,
+  .pq-struct-trace,
+  .pq-svg-wipe-out,
+  .pq-svg-wipe-up,
+  .pq-svg-lock-in,
+  .pq-lb-idle-trophy,
+  .pq-lb-idle-pillar,
+  .pq-podium-rise,
+  .pq-lb-crown,
+  .pq-lb-row {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+    clip-path: none !important;
+    filter: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+
+  .pq-flip-card-inner {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .pq-collapse-grid,
+  .pq-sidenav-item {
+    transition: none !important;
+  }
+}
+
+
+/* Fullscreen reader and authoring workspaces. The class variant keeps a usable
+   immersive viewport on mobile browsers that expose but reject the Fullscreen API. */
+.pq-reader-fullscreen-context {
+  display: none;
+}
+
+:is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-fullscreen-context {
+  display: block;
+  min-width: 0;
+  flex: 0 0 auto;
+}
+
+:is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  min-height: 100dvh;
+  flex-direction: column;
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding:
+    max(clamp(0.75rem, 2.5vw, 2.25rem), env(safe-area-inset-top))
+    max(clamp(0.75rem, 2.5vw, 2.25rem), env(safe-area-inset-right))
+    max(clamp(0.75rem, 2.5vw, 2.25rem), env(safe-area-inset-bottom))
+    max(clamp(0.75rem, 2.5vw, 2.25rem), env(safe-area-inset-left));
+  background: #ffffff;
+  scrollbar-width: thin;
+  scrollbar-color: #3f7a2e #e3eed8;
+}
+
+:is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback)::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+:is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback)::-webkit-scrollbar-track {
+  border-radius: 9999px;
+  background: #e3eed8;
+}
+
+:is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback)::-webkit-scrollbar-thumb {
+  border: 1px solid #e3eed8;
+  border-radius: 9999px;
+  background: #3f7a2e;
+}
+
+:is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-sticky-handoff {
+  top: 0;
+  z-index: 30;
+}
+
+:is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) [data-pq-reader-body] {
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+:is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-frame-wrapper {
+  height: min(72dvh, 1000px);
+  min-height: 55dvh;
+}
+
+html.dark :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) {
+  background: #142517;
+  color: #e6f2dc;
+  scrollbar-color: #4ca644 #102013;
+}
+
+:is(.pq-editor-fullscreen-root:fullscreen, .pq-editor-fullscreen-root.pq-fullscreen-fallback) {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  min-height: 100dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+  padding:
+    max(clamp(0.75rem, 2.5vw, 2.25rem), env(safe-area-inset-top))
+    max(clamp(0.75rem, 2.5vw, 2.25rem), env(safe-area-inset-right))
+    max(clamp(0.75rem, 2.5vw, 2.25rem), env(safe-area-inset-bottom))
+    max(clamp(0.75rem, 2.5vw, 2.25rem), env(safe-area-inset-left));
+  background: #f3f6f0;
+  scrollbar-width: thin;
+  scrollbar-color: #3f7a2e #e3eed8;
+}
+
+:is(.pq-editor-fullscreen-root:fullscreen, .pq-editor-fullscreen-root.pq-fullscreen-fallback)::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+:is(.pq-editor-fullscreen-root:fullscreen, .pq-editor-fullscreen-root.pq-fullscreen-fallback)::-webkit-scrollbar-track {
+  border-radius: 9999px;
+  background: #e3eed8;
+}
+
+:is(.pq-editor-fullscreen-root:fullscreen, .pq-editor-fullscreen-root.pq-fullscreen-fallback)::-webkit-scrollbar-thumb {
+  border: 1px solid #e3eed8;
+  border-radius: 9999px;
+  background: #3f7a2e;
+}
+
+html.dark :is(.pq-editor-fullscreen-root:fullscreen, .pq-editor-fullscreen-root.pq-fullscreen-fallback) {
+  background: #0d1a0f;
+  scrollbar-color: #4ca644 #102013;
+}
+
+@supports not (height: 100dvh) {
+  :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback),
+  :is(.pq-editor-fullscreen-root:fullscreen, .pq-editor-fullscreen-root.pq-fullscreen-fallback) {
+    height: 100vh;
+    max-height: 100vh;
+    min-height: 100vh;
+  }
+}
+
+/* Account menus use responsive `sm:` surfaces, so style the component directly
+   rather than relying on class selectors that only match unprefixed utilities. */
+html.dark .pq-user-menu-surface {
+  border-color: rgba(169, 199, 139, 0.24) !important;
+  background-color: #132516 !important;
+  color: #eaf4e2 !important;
+}
+
+html.dark .pq-user-menu-summary {
+  background-color: #1b3320 !important;
+}
+
+html.dark .pq-user-menu-option:not([aria-current="page"]) {
+  color: #eaf4e2 !important;
+}
+
+html.dark .pq-user-menu-option:not([aria-current="page"]) svg {
+  color: #a9c499 !important;
+}
+
+html.dark .pq-user-menu-option:not([aria-current="page"]):hover {
+  background-color: #1b3320 !important;
+}
+
+html.dark .pq-user-menu-option:not([aria-current="page"]):active {
+  background-color: #234129 !important;
+}
+
+html.dark .pq-user-menu-option:not([aria-current="page"]):focus-visible,
+html.dark .pq-user-menu-close:focus-visible,
+html.dark .pq-user-menu-signout:focus-visible {
+  outline: 2px solid #87ab69 !important;
+  outline-offset: 2px;
+}
+
+html.dark .pq-user-menu-close {
+  border-color: rgba(169, 199, 139, 0.3) !important;
+  background-color: #132516 !important;
+  color: #cfe2c0 !important;
+}
+
+html.dark .pq-user-menu-close:hover {
+  background-color: #234129 !important;
+}
+
+html.dark .pq-user-menu-signout {
+  border-color: rgba(248, 113, 113, 0.38) !important;
+  background-color: rgba(127, 29, 29, 0.34) !important;
+  color: #fca5a5 !important;
+}
+
+html.dark .pq-user-menu-signout:hover,
+html.dark .pq-user-menu-signout:active {
+  border-color: rgba(248, 113, 113, 0.56) !important;
+  background-color: rgba(127, 29, 29, 0.52) !important;
+}
+
+@media (min-width: 40rem) {
+  html.dark .pq-user-menu-signout {
+    border-color: transparent !important;
+    background-color: transparent !important;
+  }
+
+  html.dark .pq-user-menu-signout:hover {
+    border-color: rgba(248, 113, 113, 0.32) !important;
+    background-color: rgba(127, 29, 29, 0.34) !important;
+  }
+}
+
+html.dark .pq-user-menu-admin-badge {
+  background-color: #245a1f !important;
+  color: #ffffff !important;
+}
+
+.pq-module-delete-pending {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.pq-module-delete-overlay {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: rgba(243, 246, 240, 0.78);
+  -webkit-backdrop-filter: blur(1px);
+  backdrop-filter: blur(1px);
+}
+
+.pq-module-delete-strike {
+  position: absolute;
+  top: 50%;
+  right: 1rem;
+  left: 1rem;
+  height: 2px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #b91c1c, #ef4444 48%, #b91c1c);
+  box-shadow: 0 0 8px rgba(185, 28, 28, 0.42);
+  transform-origin: left center;
+}
+
+html.dark .pq-module-delete-overlay {
+  background: rgba(11, 23, 13, 0.82);
 }

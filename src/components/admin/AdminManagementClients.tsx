@@ -1,0 +1,1366 @@
+"use client";
+
+import React, { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import {
+  AlertCircle,
+  Check,
+  ClipboardList,
+  Clock,
+  KeyRound,
+  Loader2,
+  Plus,
+  RotateCcw,
+  Settings,
+  Shield,
+  Tags,
+  Trash2,
+  Users,
+} from "lucide-react";
+import {
+  createChallenge,
+  deleteChallenge,
+  setChallengeActive,
+} from "@/actions/challenges";
+import {
+  deleteLabel,
+  upsertCategory,
+  upsertSubject,
+  upsertTag,
+} from "@/actions/labels";
+import { AnimatedSelect } from "@/components/ui/AnimatedSelect";
+import {
+  purgeExpired,
+  purgeModule,
+  purgeSection,
+  restoreModule,
+  restoreSection,
+} from "@/actions/modules";
+import { updateSetting } from "@/actions/settings";
+import {
+  createUser,
+  deleteUser,
+  sendPasswordReset,
+  setActive,
+  setRole,
+} from "@/actions/users";
+import { AdminWorkspaceTabs } from "@/components/admin/AdminWorkspaceTabs";
+import {
+  ModuleDeleteProgress,
+  waitForModuleDeleteCompletion,
+} from "@/components/admin/ModuleDeleteProgress";
+import { invalidateRenderedRoutes } from "@/components/ui/NavigationFeedback";
+import {
+  purgePreviewCatalogModule,
+  restorePreviewCatalogModule,
+} from "@/lib/preview-store";
+import type { QuestionType } from "@/types/db";
+
+function StatusBanner({
+  status,
+}: {
+  status: { kind: "ok" | "error"; text: string } | null;
+}) {
+  if (!status) return null;
+  return (
+    <div
+      role="status"
+      className={`flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-xs font-semibold sm:text-sm ${
+        status.kind === "ok"
+          ? "border-[#95bb72] bg-[#EEF3E9] text-[#0F2E12]"
+          : "border-red-200 bg-red-50 text-red-800"
+      }`}
+    >
+      {status.kind === "ok" ? (
+        <Check
+          className="h-4 w-4 shrink-0 text-[#245A1F]"
+          strokeWidth={2.2}
+          aria-hidden="true"
+        />
+      ) : (
+        <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+      )}
+      <span>{status.text}</span>
+    </div>
+  );
+}
+
+/* ============================================================================
+ * 1. CATEGORIES, SUBJECTS & TAGS (/admin/labels)
+ * ========================================================================== */
+export function AdminLabelsClient({
+  isPreviewMode,
+  categories,
+  subjects,
+  tags,
+}: {
+  isPreviewMode: boolean;
+  categories: { id: string; name: string; slug: string; position: number }[];
+  subjects: {
+    id: string;
+    category_id: string;
+    name: string;
+    slug: string;
+    position: number;
+  }[];
+  tags: { id: string; name: string; slug: string }[];
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [status, setStatusMsg] = useState<{
+    kind: "ok" | "error";
+    text: string;
+  } | null>(null);
+
+  const [catName, setCatName] = useState("");
+  const [subCategoryId, setSubCategoryId] = useState(categories[0]?.id ?? "");
+  const [subName, setSubName] = useState("");
+  const [tagName, setTagName] = useState("");
+
+  return (
+    <div className="space-y-5">
+      <AdminWorkspaceTabs />
+      <StatusBanner status={status} />
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        {/* CATEGORIES */}
+        <section className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-6">
+          <div className="flex items-center gap-2">
+            <Tags className="h-4 w-4 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
+            <h2 className="text-base font-bold text-[#0F2E12]">Categories</h2>
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!catName.trim()) return;
+              if (isPreviewMode) {
+                setStatusMsg({ kind: "ok", text: "Category staged in preview." });
+                setCatName("");
+                return;
+              }
+              startTransition(async () => {
+                const res = await upsertCategory({
+                  name: catName.trim(),
+                  position: categories.length + 1,
+                });
+                if (!res.ok) setStatusMsg({ kind: "error", text: res.message });
+                else {
+                  setCatName("");
+                  setStatusMsg({ kind: "ok", text: "Category added." });
+                  router.refresh();
+                }
+              });
+            }}
+            className="mt-4 flex gap-2"
+          >
+            <input
+              type="text"
+              required
+              maxLength={60}
+              placeholder="New category name..."
+              value={catName}
+              onChange={(e) => setCatName(e.target.value)}
+              className="min-h-10 flex-1 rounded-xl border border-[#c7ddb5] bg-white px-3.5 text-sm text-[#0F2E12]"
+            />
+            <button
+              type="submit"
+              disabled={pending}
+              className="inline-flex min-h-10 items-center gap-1 rounded-xl bg-[#245A1F] px-3.5 text-xs font-semibold text-white cursor-pointer"
+            >
+              <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+              <span>Add</span>
+            </button>
+          </form>
+
+          <ul className="mt-4 divide-y divide-[#EEF3E9]">
+            {categories.map((c) => (
+              <li
+                key={c.id}
+                className="flex items-center justify-between gap-2 py-2.5 text-sm"
+              >
+                <span className="font-medium text-[#0F2E12]">{c.name}</span>
+                <button
+                  type="button"
+                  disabled={pending || isPreviewMode}
+                  aria-label={`Delete ${c.name}`}
+                  onClick={() =>
+                    startTransition(async () => {
+                      const res = await deleteLabel({
+                        kind: "category",
+                        id: c.id,
+                      });
+                      if (!res.ok)
+                        setStatusMsg({ kind: "error", text: res.message });
+                      else router.refresh();
+                    })
+                  }
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-[#606F49] hover:bg-red-50 hover:text-red-700 cursor-pointer"
+                >
+                  <Trash2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* SUBJECTS */}
+        <section className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-6">
+          <div className="flex items-center gap-2">
+            <Tags className="h-4 w-4 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
+            <h2 className="text-base font-bold text-[#0F2E12]">Subjects</h2>
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!subName.trim() || !subCategoryId) return;
+              if (isPreviewMode) {
+                setStatusMsg({ kind: "ok", text: "Subject staged in preview." });
+                setSubName("");
+                return;
+              }
+              startTransition(async () => {
+                const res = await upsertSubject({
+                  categoryId: subCategoryId,
+                  name: subName.trim(),
+                  position: subjects.length + 1,
+                });
+                if (!res.ok) setStatusMsg({ kind: "error", text: res.message });
+                else {
+                  setSubName("");
+                  setStatusMsg({ kind: "ok", text: "Subject added." });
+                  router.refresh();
+                }
+              });
+            }}
+            className="mt-4 space-y-2.5"
+          >
+            <AnimatedSelect
+              size="sm"
+              ariaLabel="Select parent category"
+              value={subCategoryId}
+              onChange={setSubCategoryId}
+              options={categories.map((c) => ({
+                value: c.id,
+                label: c.name,
+              }))}
+            />
+            <div className="flex gap-2">
+              <input
+                type="text"
+                required
+                maxLength={80}
+                placeholder="New subject name..."
+                value={subName}
+                onChange={(e) => setSubName(e.target.value)}
+                className="min-h-10 flex-1 rounded-xl border border-[#c7ddb5] bg-white px-3.5 text-sm text-[#0F2E12]"
+              />
+              <button
+                type="submit"
+                disabled={pending || !subCategoryId}
+                className="inline-flex min-h-10 items-center gap-1 rounded-xl bg-[#245A1F] px-3.5 text-xs font-semibold text-white cursor-pointer"
+              >
+                <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+                <span>Add</span>
+              </button>
+            </div>
+          </form>
+
+          <ul className="mt-4 divide-y divide-[#EEF3E9]">
+            {subjects.map((s) => {
+              const cat = categories.find((c) => c.id === s.category_id);
+              return (
+                <li
+                  key={s.id}
+                  className="flex items-center justify-between gap-2 py-2.5 text-sm"
+                >
+                  <div className="min-w-0">
+                    <p className="font-medium text-[#0F2E12]">{s.name}</p>
+                    {cat && (
+                      <p className="text-xs text-[#606F49]">{cat.name}</p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={pending || isPreviewMode}
+                    aria-label={`Delete ${s.name}`}
+                    onClick={() =>
+                      startTransition(async () => {
+                        const res = await deleteLabel({
+                          kind: "subject",
+                          id: s.id,
+                        });
+                        if (!res.ok)
+                          setStatusMsg({ kind: "error", text: res.message });
+                        else router.refresh();
+                      })
+                    }
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#606F49] hover:bg-red-50 hover:text-red-700 cursor-pointer"
+                  >
+                    <Trash2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      </div>
+
+      {/* TAGS */}
+      <section className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-6">
+        <h2 className="text-base font-bold text-[#0F2E12]">Module tags</h2>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!tagName.trim()) return;
+            if (isPreviewMode) {
+              setStatusMsg({ kind: "ok", text: "Tag staged in preview." });
+              setTagName("");
+              return;
+            }
+            startTransition(async () => {
+              const res = await upsertTag({ name: tagName.trim() });
+              if (!res.ok) setStatusMsg({ kind: "error", text: res.message });
+              else {
+                setTagName("");
+                router.refresh();
+              }
+            });
+          }}
+          className="mt-3 flex max-w-md gap-2"
+        >
+          <input
+            type="text"
+            required
+            maxLength={40}
+            placeholder="Add tag..."
+            value={tagName}
+            onChange={(e) => setTagName(e.target.value)}
+            className="min-h-10 flex-1 rounded-xl border border-[#c7ddb5] bg-white px-3.5 text-sm text-[#0F2E12]"
+          />
+          <button
+            type="submit"
+            disabled={pending}
+            className="inline-flex min-h-10 items-center gap-1 rounded-xl bg-[#245A1F] px-4 text-xs font-semibold text-white cursor-pointer"
+          >
+            <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+            <span>Add tag</span>
+          </button>
+        </form>
+
+        <div className="mt-4 flex flex-wrap gap-2">
+          {tags.map((t) => (
+            <span
+              key={t.id}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#c7ddb5] bg-[#EEF3E9] py-1 pl-3 pr-1.5 text-xs font-semibold text-[#0F2E12]"
+            >
+              <span>{t.name}</span>
+              <button
+                type="button"
+                disabled={pending || isPreviewMode}
+                aria-label={`Delete tag ${t.name}`}
+                onClick={() =>
+                  startTransition(async () => {
+                    const res = await deleteLabel({ kind: "tag", id: t.id });
+                    if (!res.ok)
+                      setStatusMsg({ kind: "error", text: res.message });
+                    else router.refresh();
+                  })
+                }
+                className="flex h-5 w-5 items-center justify-center rounded-full text-[#4b6043] hover:bg-red-100 hover:text-red-700 cursor-pointer"
+              >
+                <Trash2 className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
+              </button>
+            </span>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/* ============================================================================
+ * 2. TIMED CHALLENGES (/admin/challenges)
+ * ========================================================================== */
+export function AdminChallengesClient({
+  isPreviewMode,
+  modules,
+  challenges,
+}: {
+  isPreviewMode: boolean;
+  modules: { id: string; title: string; status: string }[];
+  challenges: {
+    id: string;
+    title: string;
+    description: string | null;
+    question_types: QuestionType[];
+    question_count: number;
+    time_limit_seconds: number;
+    is_active: boolean;
+    moduleIds: string[];
+  }[];
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [status, setStatusMsg] = useState<{
+    kind: "ok" | "error";
+    text: string;
+  } | null>(null);
+
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [selectedModIds, setSelectedModIds] = useState<string[]>(
+    modules[0] ? [modules[0].id] : [],
+  );
+  const [qCount, setQCount] = useState(10);
+  const [timeSec, setTimeSec] = useState(120);
+
+  return (
+    <div className="space-y-5">
+      <AdminWorkspaceTabs />
+      <StatusBanner status={status} />
+
+      {/* CREATE TIMED CHALLENGE */}
+      <section className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7">
+        <div className="flex items-center gap-2">
+          <Clock className="h-5 w-5 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
+          <h2 className="text-lg font-bold text-[#0F2E12]">
+            Create timed challenge
+          </h2>
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!title.trim() || selectedModIds.length === 0) return;
+            if (isPreviewMode) {
+              setStatusMsg({ kind: "ok", text: "Challenge staged in preview." });
+              setTitle("");
+              return;
+            }
+            startTransition(async () => {
+              const res = await createChallenge({
+                title: title.trim(),
+                description: description.trim() || null,
+                moduleIds: selectedModIds,
+                questionTypes: [
+                  "multiple_choice",
+                  "identification",
+                  "true_false",
+                ],
+                questionCount: qCount,
+                timeLimitSeconds: timeSec,
+                isActive: true,
+              });
+              if (!res.ok) setStatusMsg({ kind: "error", text: res.message });
+              else {
+                setTitle("");
+                setDescription("");
+                setStatusMsg({ kind: "ok", text: "Timed challenge created." });
+                router.refresh();
+              }
+            });
+          }}
+          className="mt-4 space-y-4"
+        >
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-semibold text-[#4b6043]">
+                Challenge title *
+              </label>
+              <input
+                type="text"
+                required
+                maxLength={120}
+                placeholder="e.g. Midterm Conditioning Sprint"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                className="mt-1.5 min-h-10 w-full rounded-xl border border-[#c7ddb5] bg-white px-3.5 text-sm text-[#0F2E12]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#4b6043]">
+                Description
+              </label>
+              <input
+                type="text"
+                maxLength={500}
+                placeholder="Optional topic summary..."
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                className="mt-1.5 min-h-10 w-full rounded-xl border border-[#c7ddb5] bg-white px-3.5 text-sm text-[#0F2E12]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#4b6043]">
+                Question count (5–100)
+              </label>
+              <input
+                type="number"
+                min={5}
+                max={100}
+                value={qCount}
+                onChange={(e) => setQCount(Number(e.target.value))}
+                className="mt-1.5 min-h-10 w-full rounded-xl border border-[#c7ddb5] bg-white px-3.5 text-sm text-[#0F2E12]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#4b6043]">
+                Time limit (seconds, 60–3600)
+              </label>
+              <input
+                type="number"
+                min={60}
+                max={3600}
+                step={30}
+                value={timeSec}
+                onChange={(e) => setTimeSec(Number(e.target.value))}
+                className="mt-1.5 min-h-10 w-full rounded-xl border border-[#c7ddb5] bg-white px-3.5 text-sm text-[#0F2E12]"
+              />
+            </div>
+          </div>
+
+          <div>
+            <span className="block text-xs font-semibold text-[#4b6043]">
+              Included modules *
+            </span>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {modules.map((m) => {
+                const checked = selectedModIds.includes(m.id);
+                return (
+                  <label
+                    key={m.id}
+                    className={`inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-medium cursor-pointer ${
+                      checked
+                        ? "border-[#245A1F] bg-[#EEF3E9] font-semibold text-[#0F2E12]"
+                        : "border-[#ddead1] bg-[#FAFDF8] text-[#4b6043]"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={(e) =>
+                        setSelectedModIds((prev) =>
+                          e.target.checked
+                            ? [...prev, m.id]
+                            : prev.filter((id) => id !== m.id),
+                        )
+                      }
+                      className="accent-[#245A1F]"
+                    />
+                    <span>{m.title}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={pending || selectedModIds.length === 0}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E] sm:text-sm cursor-pointer"
+          >
+            {pending && (
+              <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+            )}
+            <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+            <span>Create challenge</span>
+          </button>
+        </form>
+      </section>
+
+      {/* EXISTING CHALLENGES */}
+      <div className="space-y-3">
+        {challenges.map((c) => (
+          <article
+            key={c.id}
+            className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="text-base font-bold text-[#0F2E12]">{c.title}</h3>
+                <p className="mt-0.5 text-xs text-[#606F49]">
+                  {c.question_count} questions ·{" "}
+                  {Math.round(c.time_limit_seconds / 60)} min timer ·{" "}
+                  {c.moduleIds.length} module(s)
+                </p>
+              </div>
+              <span
+                className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                  c.is_active
+                    ? "bg-[#E6F0DF] text-[#245A1F]"
+                    : "bg-gray-100 text-gray-700"
+                }`}
+              >
+                {c.is_active ? "Active" : "Paused"}
+              </span>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={pending || isPreviewMode}
+                onClick={() =>
+                  startTransition(async () => {
+                    await setChallengeActive({
+                      id: c.id,
+                      active: !c.is_active,
+                    });
+                    router.refresh();
+                  })
+                }
+                className="rounded-xl border border-[#c7ddb5] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F2E12] hover:bg-[#EEF3E9] cursor-pointer"
+              >
+                {c.is_active ? "Pause" : "Activate"}
+              </button>
+
+              <button
+                type="button"
+                disabled={pending || isPreviewMode}
+                aria-label={`Delete ${c.title}`}
+                onClick={() =>
+                  startTransition(async () => {
+                    await deleteChallenge(c.id);
+                    router.refresh();
+                  })
+                }
+                className="ml-auto flex h-9 w-9 items-center justify-center rounded-xl bg-[#E8F1E3] text-[#245A1F] hover:bg-red-100 hover:text-red-700 cursor-pointer"
+              >
+                <Trash2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              </button>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================================
+ * 3. ACCOUNTS & ROLES (/admin/users)
+ * ========================================================================== */
+export function AdminUsersClient({
+  isPreviewMode,
+  currentUserId,
+  users,
+}: {
+  isPreviewMode: boolean;
+  currentUserId: string;
+  users: {
+    id: string;
+    username: string;
+    display_name: string;
+    email: string | null;
+    role: "student" | "admin";
+    is_active: boolean;
+    course: string | null;
+    year_level: number | null;
+    section: string | null;
+  }[];
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [status, setStatusMsg] = useState<{
+    kind: "ok" | "error";
+    text: string;
+  } | null>(null);
+
+  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [password, setPassword] = useState("");
+  const [role, setRoleVal] = useState<"student" | "admin">("student");
+
+  return (
+    <div className="space-y-5">
+      <AdminWorkspaceTabs />
+      <StatusBanner status={status} />
+
+      {/* CREATE ACCOUNT */}
+      <section className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7">
+        <div className="flex items-center gap-2">
+          <Users className="h-5 w-5 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
+          <h2 className="text-lg font-bold text-[#0F2E12]">Create account</h2>
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (isPreviewMode) {
+              setStatusMsg({ kind: "ok", text: "Account staged in preview." });
+              return;
+            }
+            startTransition(async () => {
+              const res = await createUser({
+                email: email.trim(),
+                username: username.trim().toLowerCase(),
+                displayName: displayName.trim(),
+                password,
+                role,
+              });
+              if (!res.ok) setStatusMsg({ kind: "error", text: res.message });
+              else {
+                setEmail("");
+                setUsername("");
+                setDisplayName("");
+                setPassword("");
+                setStatusMsg({ kind: "ok", text: "Account created." });
+                router.refresh();
+              }
+            });
+          }}
+          className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2"
+        >
+          <input
+            type="email"
+            required
+            placeholder="Email address"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="min-h-10 rounded-xl border border-[#c7ddb5] bg-white px-3.5 text-sm text-[#0F2E12]"
+          />
+          <input
+            type="text"
+            required
+            placeholder="Username (lowercase)"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            className="min-h-10 rounded-xl border border-[#c7ddb5] bg-white px-3.5 text-sm text-[#0F2E12]"
+          />
+          <input
+            type="text"
+            required
+            placeholder="Display name"
+            value={displayName}
+            onChange={(e) => setDisplayName(e.target.value)}
+            className="min-h-10 rounded-xl border border-[#c7ddb5] bg-white px-3.5 text-sm text-[#0F2E12]"
+          />
+          <input
+            type="password"
+            required
+            minLength={8}
+            placeholder="Temporary password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="min-h-10 rounded-xl border border-[#c7ddb5] bg-white px-3.5 text-sm text-[#0F2E12]"
+          />
+          <AnimatedSelect
+            size="sm"
+            ariaLabel="Select user role"
+            value={role}
+            onChange={(val) => setRoleVal(val as "student" | "admin")}
+            options={[
+              { value: "student", label: "Student" },
+              { value: "admin", label: "Administrator" },
+            ]}
+          />
+
+          <button
+            type="submit"
+            disabled={pending}
+            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[#245A1F] px-4 text-xs font-semibold text-white hover:bg-[#3F7A2E] sm:text-sm cursor-pointer"
+          >
+            <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+            <span>Create user</span>
+          </button>
+        </form>
+      </section>
+
+      {/* USERS DIRECTORY */}
+      <section className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-6">
+        <h2 className="text-base font-bold text-[#0F2E12]">
+          Registered accounts ({users.length})
+        </h2>
+        <ul className="mt-4 divide-y divide-[#EEF3E9]">
+          {users.map((u) => (
+            <li
+              key={u.id}
+              className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center"
+            >
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-bold text-[#0F2E12]">
+                    {u.display_name}
+                  </span>
+                  <span className="text-xs text-[#606F49]">@{u.username}</span>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                      u.role === "admin"
+                        ? "bg-[#0F2E12] text-white"
+                        : "bg-[#EEF3E9] text-[#245A1F]"
+                    }`}
+                  >
+                    {u.role}
+                  </span>
+                  {!u.is_active && (
+                    <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-[11px] font-semibold text-red-700">
+                      Deactivated
+                    </span>
+                  )}
+                </div>
+                <p className="mt-0.5 text-xs text-[#606F49]">
+                  {u.email ?? "No email"}
+                  {u.course ? ` · ${u.course}` : ""}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={pending || isPreviewMode}
+                  onClick={() =>
+                    startTransition(async () => {
+                      const res = await setRole({
+                        userId: u.id,
+                        role: u.role === "admin" ? "student" : "admin",
+                      });
+                      if (!res.ok)
+                        setStatusMsg({ kind: "error", text: res.message });
+                      else router.refresh();
+                    })
+                  }
+                  className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-[#c7ddb5] bg-white px-2.5 py-1 text-xs font-semibold text-[#0F2E12] hover:bg-[#EEF3E9] cursor-pointer"
+                >
+                  <Shield className="h-3.5 w-3.5 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
+                  <span>
+                    {u.role === "admin" ? "Make student" : "Make admin"}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={pending || isPreviewMode || u.id === currentUserId}
+                  onClick={() =>
+                    startTransition(async () => {
+                      const res = await setActive({
+                        userId: u.id,
+                        active: !u.is_active,
+                      });
+                      if (!res.ok)
+                        setStatusMsg({ kind: "error", text: res.message });
+                      else router.refresh();
+                    })
+                  }
+                  className="inline-flex min-h-8 items-center rounded-lg border border-[#ddead1] bg-[#F8FAF6] px-2.5 py-1 text-xs font-semibold text-[#4b6043] hover:bg-[#EEF3E9] cursor-pointer"
+                >
+                  {u.is_active ? "Deactivate" : "Reactivate"}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={pending || isPreviewMode}
+                  aria-label={`Send password reset to ${u.username}`}
+                  onClick={() =>
+                    startTransition(async () => {
+                      const res = await sendPasswordReset(u.id);
+                      setStatusMsg(
+                        res.ok
+                          ? { kind: "ok", text: "Password reset email sent." }
+                          : { kind: "error", text: res.message },
+                      );
+                    })
+                  }
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#ddead1] text-[#4b6043] hover:bg-[#EEF3E9] cursor-pointer"
+                >
+                  <KeyRound className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                </button>
+
+                {u.id !== currentUserId && (
+                  <button
+                    type="button"
+                    disabled={pending || isPreviewMode}
+                    aria-label={`Delete ${u.username}`}
+                    onClick={() =>
+                      startTransition(async () => {
+                        const res = await deleteUser(u.id);
+                        if (!res.ok)
+                          setStatusMsg({ kind: "error", text: res.message });
+                        else router.refresh();
+                      })
+                    }
+                    className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E8F1E3] text-[#245A1F] hover:bg-red-100 hover:text-red-700 cursor-pointer"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+/* ============================================================================
+ * 4. TRASH & RECOVERY (/admin/trash)
+ * ========================================================================== */
+export function AdminTrashClient({
+  isPreviewMode,
+  modules,
+  sections,
+}: {
+  isPreviewMode: boolean;
+  modules: { id: string; title: string; deleted_at: string }[];
+  sections: {
+    id: string;
+    title: string | null;
+    deleted_at: string;
+    moduleTitle: string;
+  }[];
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [prevModulesProp, setPrevModulesProp] = useState(modules);
+  const [prevSectionsProp, setPrevSectionsProp] = useState(sections);
+  const [localModules, setLocalModules] = useState(modules);
+  const [localSections, setLocalSections] = useState(sections);
+  const [status, setStatusMsg] = useState<{
+    kind: "ok" | "error";
+    text: string;
+  } | null>(null);
+  const [deletingModuleId, setDeletingModuleId] = useState<string | null>(null);
+  const [completedDeleteModuleId, setCompletedDeleteModuleId] =
+    useState<string | null>(null);
+
+  if (prevModulesProp !== modules) {
+    setPrevModulesProp(modules);
+    setLocalModules(modules);
+  }
+  if (prevSectionsProp !== sections) {
+    setPrevSectionsProp(sections);
+    setLocalSections(sections);
+  }
+
+  function handlePurgeModule(module: { id: string; title: string }) {
+    setStatusMsg(null);
+    setDeletingModuleId(module.id);
+    setCompletedDeleteModuleId(null);
+
+    startTransition(async () => {
+      try {
+        if (isPreviewMode) {
+          setCompletedDeleteModuleId(module.id);
+          await waitForModuleDeleteCompletion();
+          purgePreviewCatalogModule(module.id);
+          setLocalModules((prev) => prev.filter((item) => item.id !== module.id));
+          invalidateRenderedRoutes();
+          setStatusMsg({ kind: "ok", text: "Module permanently deleted." });
+          return;
+        }
+
+        const res = await purgeModule(module.id);
+        if (!res.ok) {
+          setStatusMsg({ kind: "error", text: res.message });
+          return;
+        }
+
+        setCompletedDeleteModuleId(module.id);
+        await waitForModuleDeleteCompletion();
+        setLocalModules((prev) => prev.filter((item) => item.id !== module.id));
+        invalidateRenderedRoutes();
+        setStatusMsg({ kind: "ok", text: "Module permanently deleted." });
+        router.refresh();
+      } catch {
+        setStatusMsg({
+          kind: "error",
+          text: "Could not permanently delete this module. Please try again.",
+        });
+      } finally {
+        setDeletingModuleId(null);
+        setCompletedDeleteModuleId(null);
+      }
+    });
+  }
+
+  return (
+    <div className="space-y-5">
+      <AdminWorkspaceTabs />
+      <StatusBanner status={status} />
+
+      <section className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Trash2 className="h-5 w-5 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
+            <h2 className="text-lg font-bold text-[#0F2E12]">
+              Trashed modules &amp; sections
+            </h2>
+          </div>
+
+          {!isPreviewMode && (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() =>
+                startTransition(async () => {
+                  const res = await purgeExpired();
+                  if (res.ok) {
+                    setStatusMsg({
+                      kind: "ok",
+                      text: `Purged ${res.data.purged} expired item(s).`,
+                    });
+                    invalidateRenderedRoutes();
+                    router.refresh();
+                  }
+                })
+              }
+              className="rounded-xl border border-[#c7ddb5] bg-[#F8FAF6] px-3.5 py-1.5 text-xs font-semibold text-[#0F2E12] hover:bg-[#EEF3E9] cursor-pointer"
+            >
+              Purge expired items
+            </button>
+          )}
+        </div>
+
+        {localModules.length === 0 && localSections.length === 0 ? (
+          <p className="py-12 text-center text-xs text-[#606F49] sm:text-sm">
+            Trash is empty. Deleted modules and sections stay recoverable here
+            before permanent removal.
+          </p>
+        ) : (
+          <div className="mt-5 space-y-6">
+            {localModules.length > 0 && (
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#245A1F]">
+                  Modules ({localModules.length})
+                </h3>
+                <ul className="mt-2 divide-y divide-[#EEF3E9]">
+                  {localModules.map((m) => {
+                    const isDeleting = deletingModuleId === m.id;
+                    const isDeleteComplete = completedDeleteModuleId === m.id;
+                    return (
+                      <li
+                        key={m.id}
+                        aria-busy={isDeleting}
+                        className={`flex flex-wrap items-center justify-between gap-3 py-3 ${isDeleting ? "pq-module-delete-pending" : ""}`}
+                      >
+                        <span className="text-sm font-semibold text-[#0F2E12]">
+                          {m.title}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={pending}
+                            onClick={() =>
+                              startTransition(async () => {
+                                if (isPreviewMode) {
+                                  restorePreviewCatalogModule(m.id);
+                                  setLocalModules((prev) =>
+                                    prev.filter((x) => x.id !== m.id),
+                                  );
+                                  invalidateRenderedRoutes();
+                                  setStatusMsg({
+                                    kind: "ok",
+                                    text: "Module restored.",
+                                  });
+                                  return;
+                                }
+                                const res = await restoreModule(m.id);
+                                if (!res.ok) {
+                                  setStatusMsg({
+                                    kind: "error",
+                                    text: res.message,
+                                  });
+                                  return;
+                                }
+                                setLocalModules((prev) =>
+                                  prev.filter((x) => x.id !== m.id),
+                                );
+                                invalidateRenderedRoutes();
+                                setStatusMsg({
+                                  kind: "ok",
+                                  text: "Module restored.",
+                                });
+                                router.refresh();
+                              })
+                            }
+                            className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-[#245A1F] px-3 py-1 text-xs font-semibold text-white cursor-pointer"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                            <span>Restore</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={pending || isDeleting}
+                            onClick={() => handlePurgeModule(m)}
+                            className="inline-flex min-h-8 items-center rounded-lg bg-red-50 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 cursor-pointer"
+                          >
+                            Delete forever
+                          </button>
+                        </div>
+                        {isDeleting && (
+                          <ModuleDeleteProgress
+                            label="Deleting module forever…"
+                            complete={isDeleteComplete}
+                          />
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+
+            {localSections.length > 0 && (
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#245A1F]">
+                  Sections ({localSections.length})
+                </h3>
+                <ul className="mt-2 divide-y divide-[#EEF3E9]">
+                  {localSections.map((s) => (
+                    <li
+                      key={s.id}
+                      className="flex flex-wrap items-center justify-between gap-3 py-3"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-[#0F2E12]">
+                          {s.title ?? "Untitled section"}
+                        </p>
+                        <p className="text-xs text-[#606F49]">
+                          From {s.moduleTitle}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={pending}
+                          onClick={() =>
+                            startTransition(async () => {
+                              const res = await restoreSection(s.id);
+                              if (!res.ok) {
+                                setStatusMsg({
+                                  kind: "error",
+                                  text: res.message,
+                                });
+                                return;
+                              }
+                              setLocalSections((prev) =>
+                                prev.filter((x) => x.id !== s.id),
+                              );
+                              invalidateRenderedRoutes();
+                              router.refresh();
+                            })
+                          }
+                          className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-[#245A1F] px-3 py-1 text-xs font-semibold text-white cursor-pointer"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                          <span>Restore</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={pending}
+                          onClick={() =>
+                            startTransition(async () => {
+                              const res = await purgeSection(s.id);
+                              if (!res.ok) {
+                                setStatusMsg({
+                                  kind: "error",
+                                  text: res.message,
+                                });
+                                return;
+                              }
+                              setLocalSections((prev) =>
+                                prev.filter((x) => x.id !== s.id),
+                              );
+                              invalidateRenderedRoutes();
+                              router.refresh();
+                            })
+                          }
+                          className="inline-flex min-h-8 items-center rounded-lg bg-red-50 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 cursor-pointer"
+                        >
+                          Delete forever
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+/* ============================================================================
+ * 5. SETTINGS & AUDIT LOG (/admin/settings & /admin/audit)
+ * ========================================================================== */
+export function AdminSettingsClient({
+  isPreviewMode,
+  settings,
+}: {
+  isPreviewMode: boolean;
+  settings: {
+    allowed_email_domains: string[];
+    leaderboard_show_real_names: boolean;
+    trash_retention_days: number;
+  };
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [status, setStatusMsg] = useState<{
+    kind: "ok" | "error";
+    text: string;
+  } | null>(null);
+
+  const [domainsText, setDomainsText] = useState(
+    settings.allowed_email_domains.join(", "),
+  );
+  const [showRealNames, setShowRealNames] = useState(
+    settings.leaderboard_show_real_names,
+  );
+  const [retentionDays, setRetentionDays] = useState(
+    settings.trash_retention_days,
+  );
+
+  return (
+    <div className="space-y-5">
+      <AdminWorkspaceTabs />
+      <StatusBanner status={status} />
+
+      <section className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7 space-y-5">
+        <div className="flex items-center gap-2">
+          <Settings className="h-5 w-5 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
+          <h2 className="text-lg font-bold text-[#0F2E12]">
+            Platform settings
+          </h2>
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-[#4b6043] sm:text-sm">
+            Allowed student signup email domains (comma-separated, leave blank
+            to allow all)
+          </label>
+          <input
+            type="text"
+            placeholder="e.g. edu.ph, university.edu"
+            value={domainsText}
+            onChange={(e) => setDomainsText(e.target.value)}
+            className="mt-1.5 min-h-10 w-full rounded-xl border border-[#c7ddb5] bg-white px-3.5 text-sm text-[#0F2E12]"
+          />
+        </div>
+
+        <label className="flex items-center gap-2.5 text-sm font-medium text-[#0F2E12] cursor-pointer">
+          <input
+            type="checkbox"
+            checked={showRealNames}
+            onChange={(e) => setShowRealNames(e.target.checked)}
+            className="h-4 w-4 rounded accent-[#245A1F]"
+          />
+          <span>Show display names instead of usernames on Leaderboard</span>
+        </label>
+
+        <div className="max-w-xs">
+          <label className="block text-xs font-semibold text-[#4b6043] sm:text-sm">
+            Trash retention window (days)
+          </label>
+          <input
+            type="number"
+            min={1}
+            max={365}
+            value={retentionDays}
+            onChange={(e) => setRetentionDays(Number(e.target.value))}
+            className="mt-1.5 min-h-10 w-full rounded-xl border border-[#c7ddb5] bg-white px-3.5 text-sm text-[#0F2E12]"
+          />
+        </div>
+
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => {
+            if (isPreviewMode) {
+              setStatusMsg({ kind: "ok", text: "Settings saved in preview." });
+              return;
+            }
+            startTransition(async () => {
+              const domains = domainsText
+                .split(",")
+                .map((d) => d.trim().toLowerCase())
+                .filter(Boolean);
+              const r1 = await updateSetting({
+                key: "allowed_email_domains",
+                value: domains,
+              });
+              const r2 = await updateSetting({
+                key: "leaderboard_show_real_names",
+                value: showRealNames,
+              });
+              const r3 = await updateSetting({
+                key: "trash_retention_days",
+                value: retentionDays,
+              });
+              const failed = [r1, r2, r3].find((r) => !r.ok);
+              if (failed && !failed.ok) {
+                setStatusMsg({ kind: "error", text: failed.message });
+              } else {
+                setStatusMsg({ kind: "ok", text: "Platform settings updated." });
+                router.refresh();
+              }
+            });
+          }}
+          className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E] sm:text-sm cursor-pointer"
+        >
+          Save settings
+        </button>
+      </section>
+    </div>
+  );
+}
+
+export function AdminAuditClient({
+  logs,
+}: {
+  logs: {
+    id: string;
+    actor_id: string | null;
+    action: string;
+    target: string | null;
+    created_at: string;
+  }[];
+}) {
+  return (
+    <div className="space-y-5">
+      <AdminWorkspaceTabs />
+
+      <section className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7">
+        <div className="flex items-center gap-2">
+          <ClipboardList className="h-5 w-5 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
+          <h2 className="text-lg font-bold text-[#0F2E12]">
+            Security &amp; content audit log
+          </h2>
+        </div>
+
+        {logs.length === 0 ? (
+          <p className="py-10 text-center text-xs text-[#606F49] sm:text-sm">
+            No audit events recorded yet.
+          </p>
+        ) : (
+          <ul className="mt-4 divide-y divide-[#EEF3E9]">
+            {logs.map((log) => (
+              <li
+                key={log.id}
+                className="flex flex-wrap items-center justify-between gap-2 py-3 text-xs sm:text-sm"
+              >
+                <div className="min-w-0">
+                  <span className="font-bold text-[#0F2E12]">
+                    {log.action.replaceAll("_", " ")}
+                  </span>
+                  {log.target && (
+                    <span className="ml-2 text-[#606F49]">({log.target})</span>
+                  )}
+                </div>
+                <span className="text-xs text-[#606F49]">
+                  {log.created_at.slice(0, 19).replace("T", " ")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

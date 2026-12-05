@@ -1,6 +1,9 @@
 import React from "react";
 import Link from "next/link";
+import { BookOpen, ChevronRight, Layers, ShieldCheck, Timer } from "lucide-react";
 import { HeroCrestMedallion } from "@/components/module/DashboardIllustrations";
+import { AnimatedContentSwap, BlurText } from "@/components/ui/MotionPrimitives";
+import { PsychQuestLogoMark } from "@/components/ui/PsychQuestLogo";
 
 export function AuthShell({
   activeTab,
@@ -24,40 +27,54 @@ export function AuthShell({
 
   return (
     <div className="w-full max-w-full overflow-x-clip sm:pb-12">
-      {/* Mobile-First Compact Deep Moss Header with Pattern 6 — Parallax backdrop */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#0F2E12] via-[#18441B] to-[#4b6043] px-4 pb-9 pt-4 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
+      {/* Mobile-First Compact Deep Moss Header with Pattern 6 - Parallax backdrop */}
+      <section className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
           data-sr-parallax="0.26"
           className="pointer-events-none absolute -inset-y-8 inset-x-0"
           style={{
             backgroundImage:
-              "radial-gradient(circle at 82% 30%, rgba(169,199,139,0.22) 0%, transparent 45%), linear-gradient(128deg, rgba(15,46,18,0.68) 0%, rgba(36,90,31,0.26) 54%, rgba(151,169,124,0.2) 100%)",
+              "radial-gradient(circle at 82% 30%, rgba(169,199,139,0.16) 0%, transparent 45%), linear-gradient(135deg, #0F2E12 0%, #163B19 58%, #245A1F 100%)",
           }}
         />
-        <svg
-          aria-hidden="true"
-          data-sr-parallax="0.32"
-          viewBox="0 0 600 240"
-          className="pointer-events-none absolute right-0 top-0 hidden h-full w-auto opacity-15 sm:block"
-          fill="none"
-        >
-          <path d="M240 0L430 240H600V0H240Z" fill="#A9C78B" />
-          <path d="M370 0L180 240H350L530 0H370Z" fill="#6E9A47" />
-        </svg>
 
         <div className="relative mx-auto flex max-w-5xl items-center justify-between gap-4">
           <div className="min-w-0 max-w-xl">
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-[#A9C78B] sm:text-xs">
+            <div className="pq-auth-brand-lockup mb-4 flex items-center gap-3">
+              <PsychQuestLogoMark
+                size="md"
+                className="pq-auth-brand-mark"
+              />
+              <div className="min-w-0">
+                <BlurText
+                  as="h2"
+                  text="PSY E4"
+                  triggerKey={activeTab ?? "auth"}
+                  staggerMs={55}
+                  className="pq-auth-brand-name text-lg font-extrabold uppercase leading-none tracking-[0.2em] text-[#F1F8EB] sm:text-xl"
+                />
+                <p className="mt-1.5 text-[10px] font-semibold uppercase tracking-[0.13em] text-[#CFE1B9] sm:text-[11px]">
+                  Psychology Academic Hub
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-1 text-[11px] font-medium text-[#CFE1B9] sm:text-xs">
               <span>College of Arts &amp; Sciences</span>
-              <span aria-hidden="true">›</span>
+              <ChevronRight className="h-3.5 w-3.5 opacity-75" strokeWidth={2} aria-hidden="true" />
               <span className="text-[#DCEBCA]">Student Access</span>
             </div>
 
-            <h1 className="mt-1.5 font-serif text-2xl font-bold leading-tight tracking-tight text-white sm:mt-2.5 sm:text-4xl">
-              {heading}
-            </h1>
-            <p className="mt-1 text-xs leading-relaxed text-[#DCEBCA]/90 sm:text-base">
+            <div className="mt-2 flex items-center gap-3">
+              <BlurText
+                as="h1"
+                text={heading}
+                triggerKey={activeTab ?? heading}
+                className="text-2xl font-bold text-white sm:text-3xl"
+              />
+            </div>
+
+            <p className="mt-1.5 text-xs leading-relaxed text-[#CFE1B9]/90 sm:text-sm">
               {subheading}
             </p>
           </div>
@@ -70,27 +87,26 @@ export function AuthShell({
 
       {/* Mobile-First Full-Bleed Bottom Sheet -> sm Centered Card -> lg Two-Column Split */}
       <div className="relative z-10 -mt-5 w-full max-w-full sm:mx-auto sm:-mt-10 sm:max-w-lg sm:px-6 lg:max-w-5xl lg:px-8">
-        <div
-          data-sr="up"
-          className="min-w-0 w-full max-w-full overflow-hidden rounded-t-[26px] border-t border-[#ddead1] bg-[#FCFDFB] shadow-sheet sm:rounded-3xl sm:border sm:shadow-card lg:grid lg:grid-cols-12"
-        >
+        <div className="min-w-0 w-full max-w-full overflow-hidden rounded-t-[26px] border-t border-[#ddead1] bg-white shadow-sheet sm:rounded-3xl sm:border sm:shadow-card lg:grid lg:grid-cols-12">
           {/* Left Institutional Highlights Panel (Desktop lg+) */}
           <aside className="hidden min-w-0 flex-col justify-between bg-[#0F2E12] p-8 text-white lg:col-span-5 lg:flex">
             <div className="space-y-6">
               <div>
-                <span className="inline-block rounded-full border border-[#4b6043] bg-[#173D1A] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#A9C78B]">
-                  PsychQuest Academic Hub
-                </span>
-                <h2 className="mt-4 font-serif text-2xl font-bold leading-snug text-white">
+                <div className="flex items-center gap-3">
+                  <PsychQuestLogoMark size="md" mode="reveal" />
+                  <span className="inline-flex items-center rounded-full border border-white/10 bg-[#163B19] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#A9C78B]">
+                    PSY E4 Academic Hub
+                  </span>
+                </div>
+                <h2 className="mt-4 text-2xl font-bold text-white">
                   Read, Practice, and Master Core Psychology.
                 </h2>
-                <div className="mt-3 h-1 w-12 rounded-full bg-[#6E9A47]" />
               </div>
 
               <ul className="space-y-4 text-sm text-[#CFE1B9]">
                 <li className="flex items-start gap-3">
-                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#245A1F] text-xs font-bold text-[#A9C78B]">
-                    01
+                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#163B19] text-[#A9C78B]">
+                    <BookOpen className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
                   </span>
                   <div>
                     <p className="font-semibold text-white">Curated Course Modules</p>
@@ -101,8 +117,8 @@ export function AuthShell({
                   </div>
                 </li>
                 <li className="flex items-start gap-3">
-                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#245A1F] text-xs font-bold text-[#A9C78B]">
-                    02
+                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#163B19] text-[#A9C78B]">
+                    <Layers className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
                   </span>
                   <div>
                     <p className="font-semibold text-white">Leitner Spaced Repetition</p>
@@ -113,8 +129,8 @@ export function AuthShell({
                   </div>
                 </li>
                 <li className="flex items-start gap-3">
-                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#245A1F] text-xs font-bold text-[#A9C78B]">
-                    03
+                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#163B19] text-[#A9C78B]">
+                    <Timer className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
                   </span>
                   <div>
                     <p className="font-semibold text-white">Weekly Timed Sprints</p>
@@ -126,9 +142,10 @@ export function AuthShell({
               </ul>
             </div>
 
-            <div className="rounded-2xl border border-[#245A1F] bg-[#153918]/80 p-4 text-xs text-[#B5C99A]">
-              <p className="font-semibold text-[#DCEBCA]">
-                University Account Security
+            <div className="rounded-2xl border border-white/10 bg-[#153818] p-4 text-xs text-[#B5C99A]">
+              <p className="inline-flex items-center gap-1.5 font-semibold text-[#DCEBCA]">
+                <ShieldCheck className="h-4 w-4 text-[#A9C78B]" strokeWidth={2} aria-hidden="true" />
+                <span>University Account Security</span>
               </p>
               <p className="mt-1 leading-relaxed">
                 Sign in with either your unique username or registered email address.
@@ -142,15 +159,24 @@ export function AuthShell({
               <div
                 role="tablist"
                 aria-label="Authentication mode"
-                className="mb-5 grid grid-cols-2 rounded-2xl border border-[#c7ddb5] bg-[#EEF3E9] p-1"
+                className="relative mb-6 grid grid-cols-2 gap-1 rounded-xl border border-[#ddead1] bg-[#EEF3E9] p-1"
               >
+                {/* Gliding light-green active tab indicator */}
+                <span
+                  aria-hidden="true"
+                  className={`pq-nav-active-pill pointer-events-none absolute bottom-1 top-1 w-[calc(50%-0.25rem)] rounded-lg bg-[#DCEBCA] shadow-2xs transition-transform duration-260 ease-[var(--pq-ease-out)] ${
+                    activeTab === "signup"
+                      ? "translate-x-[calc(100%+0.25rem)] left-1"
+                      : "translate-x-0 left-1"
+                  }`}
+                />
                 <Link
                   href={loginHref}
                   role="tab"
                   aria-selected={activeTab === "login"}
-                  className={`flex min-h-11 min-w-0 items-center justify-center rounded-xl text-sm font-bold transition-all active:scale-[0.99] ${
+                  className={`relative z-10 flex min-h-10 min-w-0 items-center justify-center rounded-lg text-center text-sm font-semibold transition-colors duration-200 outline-none ${
                     activeTab === "login"
-                      ? "bg-[#0F2E12] text-white shadow-2xs"
+                      ? "pq-nav-active-text text-[#0F2E12]"
                       : "text-[#4b6043] hover:text-[#0F2E12]"
                   }`}
                 >
@@ -160,9 +186,9 @@ export function AuthShell({
                   href={signupHref}
                   role="tab"
                   aria-selected={activeTab === "signup"}
-                  className={`flex min-h-11 min-w-0 items-center justify-center rounded-xl text-sm font-bold transition-all active:scale-[0.99] ${
+                  className={`relative z-10 flex min-h-10 min-w-0 items-center justify-center rounded-lg text-center text-sm font-semibold transition-colors duration-200 outline-none ${
                     activeTab === "signup"
-                      ? "bg-[#0F2E12] text-white shadow-2xs"
+                      ? "pq-nav-active-text text-[#0F2E12]"
                       : "text-[#4b6043] hover:text-[#0F2E12]"
                   }`}
                 >
@@ -171,7 +197,12 @@ export function AuthShell({
               </div>
             )}
 
-            {children}
+            <AnimatedContentSwap
+              swapKey={activeTab ?? heading}
+              direction={activeTab === "signup" ? "forward" : "fade"}
+            >
+              {children}
+            </AnimatedContentSwap>
           </div>
         </div>
       </div>

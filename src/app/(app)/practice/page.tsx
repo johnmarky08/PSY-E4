@@ -1,18 +1,36 @@
-import { InDevelopment } from "@/components/layout/InDevelopment";
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import { PracticeCenterClient } from "@/components/practice/PracticeCenterClient";
+import { PracticeCenterAnimatedSkeleton } from "@/components/ui/AnimatedSkeleton";
+import { loadPracticeCenterData } from "@/lib/data/practice";
 
-export default function PracticePage() {
+export const metadata: Metadata = {
+  title: "Practice Center",
+};
+
+async function PracticePageContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ module?: string }>;
+}) {
+  const [params, data] = await Promise.all([
+    searchParams,
+    loadPracticeCenterData(),
+  ]);
+
   return (
-    <InDevelopment
-      sectionLabel="Practice Center"
-      pageTitle="Practice Setup"
-      routeBadge="/practice"
-      subRoutes={[
-        { label: "Practice Setup", href: "/practice", active: true },
-        { label: "Flashcards", href: "/practice/flashcards" },
-        { label: "Weak Spots", href: "/practice/weak-spots" },
-        { label: "Quiz Player", href: "/practice/sample-attempt" },
-        { label: "Quiz Results", href: "/practice/sample-attempt/results" },
-      ]}
-    />
+    <PracticeCenterClient data={data} initialModuleParam={params.module} />
+  );
+}
+
+export default function PracticePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ module?: string }>;
+}) {
+  return (
+    <Suspense fallback={<PracticeCenterAnimatedSkeleton />}>
+      <PracticePageContent searchParams={searchParams} />
+    </Suspense>
   );
 }

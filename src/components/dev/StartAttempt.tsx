@@ -4,6 +4,7 @@
 import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { retryWrong, startAttempt } from "@/actions/quiz";
+import { AnimatedSelect } from "@/components/ui/AnimatedSelect";
 
 const TYPES = [
   { value: "multiple_choice", label: "Multiple choice" },
@@ -19,6 +20,7 @@ export function StartAttemptForm({
   modules: { id: string; title: string }[];
 }) {
   const router = useRouter();
+  const [countVal, setCountVal] = useState("10");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -54,15 +56,21 @@ export function StartAttemptForm({
           </label>
         ))}
       </fieldset>
-      <label>
-        Count{" "}
-        <select name="count" defaultValue="10">
-          <option value="10">10</option>
-          <option value="20">20</option>
-          <option value="50">50</option>
-          <option value="100">All (up to 100)</option>
-        </select>
-      </label>
+      <div>
+        <span>Count </span>
+        <AnimatedSelect
+          name="count"
+          size="sm"
+          value={countVal}
+          onChange={setCountVal}
+          options={[
+            { value: "10", label: "10" },
+            { value: "20", label: "20" },
+            { value: "50", label: "50" },
+            { value: "100", label: "All (up to 100)" },
+          ]}
+        />
+      </div>
       <button type="submit" disabled={pending}>{pending ? "Starting…" : "Start"}</button>
       {error && <p role="alert">{error}</p>}
     </form>

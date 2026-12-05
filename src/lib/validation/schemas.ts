@@ -71,10 +71,22 @@ export const saveModuleSchema = z.object({
   doc: z.unknown(),
 });
 
+const originalFileSchema = z
+  .object({
+    fileName: z.string().trim().min(1).max(240).refine((name) => !name.includes("/") && !name.includes(String.fromCharCode(92)) && !name.includes(String.fromCharCode(0)), "Invalid file name."),
+    kind: z.enum(["docx", "pdf", "pptx"]),
+    size: z.number().int().min(1).max(30 * 1024 * 1024),
+  })
+  .refine((file) => file.fileName.toLowerCase().endsWith(`.${file.kind}`), {
+    message: "File extension does not match its format.",
+    path: ["fileName"],
+  });
+
 export const createModuleSchema = z.object({
   id: uuid.optional(),
   title: cleanText(160, 1),
   doc: z.unknown().optional(),
+  originalFile: originalFileSchema.optional(),
 });
 
 export const setStatusSchema = z.object({ moduleId: uuid, status: z.enum(["draft", "published"]) });

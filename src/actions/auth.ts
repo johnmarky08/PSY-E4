@@ -1,5 +1,6 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { SITE_URL } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
@@ -66,6 +67,12 @@ export async function signIn(input: unknown): Promise<ActionResult<null>> {
     }
 
     await resetRateLimit("signInIdentifier", identifier);
+    const cookieStore = await cookies();
+    cookieStore.set("pq_post_login_logo", "1", {
+      path: "/",
+      maxAge: 90,
+      sameSite: "lax",
+    });
     redirect(safeNextPath(next));
   });
 }
@@ -110,7 +117,15 @@ export async function signUp(input: unknown): Promise<ActionResult<{ needsConfir
           throw new ActionError("SIGNUP_FAILED");
       }
     }
-    if (data.session) redirect("/");
+    if (data.session) {
+      const cookieStore = await cookies();
+      cookieStore.set("pq_post_login_logo", "1", {
+        path: "/",
+        maxAge: 90,
+        sameSite: "lax",
+      });
+      redirect("/");
+    }
     return { needsConfirmation: true };
   });
 }
@@ -118,6 +133,8 @@ export async function signUp(input: unknown): Promise<ActionResult<{ needsConfir
 export async function signOut(): Promise<void> {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  const cookieStore = await cookies();
+  cookieStore.delete("pq_post_login_logo");
   redirect("/login");
 }
 

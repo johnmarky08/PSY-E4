@@ -2,9 +2,15 @@
 
 import React, { useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react";
 import { signIn } from "@/actions/auth";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import {
+  clearPostLoginLogoPending,
+  markPostLoginLogoPending,
+} from "@/components/ui/PsychQuestLogo";
 import { toast } from "@/components/ui/Toaster";
 import { signInSchema } from "@/lib/validation/schemas";
 
@@ -28,6 +34,7 @@ export function LoginForm({
   urlError?: string | null;
   isSupabaseConfigured: boolean;
 }) {
+  const router = useRouter();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -63,9 +70,19 @@ export function LoginForm({
       return;
     }
 
+    if (!isSupabaseConfigured) {
+      markPostLoginLogoPending();
+      startTransition(() => {
+        router.push(nextPath ?? "/");
+      });
+      return;
+    }
+
     startTransition(async () => {
+      markPostLoginLogoPending();
       const res = await signIn(parsed.data);
       if (!res.ok) {
+        clearPostLoginLogoPending();
         if (res.fieldErrors) setFieldErrors(res.fieldErrors);
         setFormError(res.message);
         toast.error(res.message);
@@ -76,12 +93,17 @@ export function LoginForm({
   return (
     <div className="space-y-4">
       {!isSupabaseConfigured && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#b3cf99] bg-[#ddead1]/65 px-3.5 py-2.5 text-xs text-[#245A1F]">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#c7ddb5] bg-[#EEF3E9] px-3.5 py-2.5 text-xs text-[#245A1F]">
           <span className="font-medium text-[#4b6043]">
             Preview mode (<code className="font-mono">.env.local</code> not set)
           </span>
-          <Link href="/" className="font-bold text-[#245A1F] underline">
-            Open Dashboard →
+          <Link
+            href="/"
+            onClick={() => markPostLoginLogoPending()}
+            className="inline-flex items-center gap-1 font-semibold text-[#245A1F] hover:underline"
+          >
+            <span>Open Dashboard</span>
+            <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
           </Link>
         </div>
       )}
@@ -89,18 +111,18 @@ export function LoginForm({
       {formError && (
         <div
           role="alert"
-          className="rounded-2xl border border-red-200 bg-red-50 px-3.5 py-3 text-xs font-medium text-red-800 sm:text-sm"
+          className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-xs font-medium text-red-800 sm:text-sm"
         >
-          {formError}
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" strokeWidth={2} aria-hidden="true" />
+          <span>{formError}</span>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-3.5 sm:space-y-4">
-        {/* Username or Email */}
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <div className="space-y-1.5">
           <label
             htmlFor="login-identifier"
-            className="block text-xs font-bold uppercase tracking-wider text-[#4b6043] sm:text-sm sm:normal-case sm:tracking-normal sm:font-semibold sm:text-[#0F2E12]"
+            className="block text-sm font-medium text-[#0F2E12]"
           >
             Username or Email
           </label>
@@ -116,7 +138,7 @@ export function LoginForm({
                 setFieldErrors((prev) => ({ ...prev, identifier: "" }));
               }
             }}
-            placeholder="asantos or student@university.edu"
+            placeholder="Enter your username or email"
             autoComplete="username"
             autoCapitalize="none"
             autoCorrect="off"
@@ -138,22 +160,13 @@ export function LoginForm({
           )}
         </div>
 
-        {/* Password + Forgot Password touch link */}
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <label
-              htmlFor="login-password"
-              className="block text-xs font-bold uppercase tracking-wider text-[#4b6043] sm:text-sm sm:normal-case sm:tracking-normal sm:font-semibold sm:text-[#0F2E12]"
-            >
-              Password
-            </label>
-            <Link
-              href="/forgot-password"
-              className="py-0.5 text-xs font-bold text-[#245A1F] hover:text-[#3F7A2E] hover:underline"
-            >
-              Forgot password?
-            </Link>
-          </div>
+          <label
+            htmlFor="login-password"
+            className="block text-sm font-medium text-[#0F2E12]"
+          >
+            Password
+          </label>
 
           <div className="relative">
             <Input
@@ -176,29 +189,43 @@ export function LoginForm({
               aria-describedby={
                 fieldErrors.password ? "login-password-error" : undefined
               }
-              className="pr-16"
+              className="pr-12"
             />
             <button
               type="button"
               onClick={() => setShowPassword((v) => !v)}
               aria-label={showPassword ? "Hide password" : "Show password"}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 min-w-12 items-center justify-center rounded-xl px-2.5 text-xs font-bold text-[#4b6043] active:bg-[#ddead1] hover:bg-[#ddead1]/60 hover:text-[#0F2E12] cursor-pointer"
+              className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#606F49] transition-colors hover:bg-[#EEF3E9] hover:text-[#0F2E12] cursor-pointer"
             >
-              {showPassword ? "Hide" : "Show"}
+              {showPassword ? (
+                <EyeOff className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+              ) : (
+                <Eye className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+              )}
             </button>
           </div>
 
-          {fieldErrors.password && (
-            <p
-              id="login-password-error"
-              className="text-xs font-medium text-red-700"
+          <div className="flex items-start justify-between gap-2 pt-0.5">
+            <div className="min-w-0 flex-1">
+              {fieldErrors.password && (
+                <p
+                  id="login-password-error"
+                  className="text-xs font-medium text-red-700"
+                >
+                  {fieldErrors.password}
+                </p>
+              )}
+            </div>
+            <Link
+              href="/forgot-password"
+              className="shrink-0 py-0.5 text-xs font-semibold text-[#245A1F] hover:text-[#3F7A2E] hover:underline"
             >
-              {fieldErrors.password}
-            </p>
-          )}
+              Forgot password?
+            </Link>
+          </div>
         </div>
 
-        <div className="pt-1.5">
+        <div className="pt-1">
           <Button
             type="submit"
             size="lg"
@@ -206,18 +233,25 @@ export function LoginForm({
             aria-busy={isPending}
             className="w-full"
           >
-            {isPending ? "Signing in..." : "Sign In"}
+            {isPending ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+                <span>Signing in...</span>
+              </>
+            ) : (
+              <span>Sign In</span>
+            )}
           </Button>
         </div>
       </form>
 
-      <div className="border-t border-[#EEF3E9] pt-4 text-center text-xs text-[#4b6043] sm:text-sm">
-        New to PsychQuest?{" "}
+      <div className="border-t border-[#EEF3E9] pt-4 text-center text-xs text-[#606F49] sm:text-sm">
+        New to PSY E4?{" "}
         <Link
           href={signupHref}
-          className="font-bold text-[#245A1F] hover:text-[#3F7A2E] hover:underline"
+          className="font-semibold text-[#245A1F] hover:text-[#3F7A2E] hover:underline"
         >
-          Create a student account
+          Create new account
         </Link>
       </div>
     </div>
