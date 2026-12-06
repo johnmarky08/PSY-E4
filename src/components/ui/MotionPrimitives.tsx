@@ -154,6 +154,7 @@ export function GlidingTabs<T extends string>({
   ariaLabel,
   variant = "light",
   size = "md",
+  fill = false,
   className = "",
 }: {
   items: readonly GlidingTabItem<T>[];
@@ -162,22 +163,31 @@ export function GlidingTabs<T extends string>({
   ariaLabel: string;
   variant?: "light" | "moss" | "dark";
   size?: "sm" | "md";
+  /** Stretch to the container width on one row, splitting it evenly between tabs. */
+  fill?: boolean;
   className?: string;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const btnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const [pill, setPill] = useState<{ left: number; width: number } | null>(
-    null,
-  );
+  const [pill, setPill] = useState<{
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  } | null>(null);
 
   useLayoutEffect(() => {
     const update = () => {
       const activeBtn = btnRefs.current[value];
       const container = containerRef.current;
       if (!activeBtn || !container) return;
+      // Track the active button's row too: if the tabs wrap, the pill must
+      // cover only that button, not stretch across every row.
       setPill({
         left: activeBtn.offsetLeft,
+        top: activeBtn.offsetTop,
         width: activeBtn.offsetWidth,
+        height: activeBtn.offsetHeight,
       });
     };
 
@@ -213,16 +223,19 @@ export function GlidingTabs<T extends string>({
       ref={containerRef}
       role="tablist"
       aria-label={ariaLabel}
-      className={`relative inline-flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border p-1 ${shellClass} ${className}`}
+      className={`relative max-w-full items-center justify-center gap-1 rounded-xl border p-1 ${
+        fill ? "flex w-full flex-nowrap" : "inline-flex flex-wrap"
+      } ${shellClass} ${className}`}
     >
       {pill && (
         <span
           aria-hidden="true"
           style={{
-            transform: `translate3d(${pill.left}px, 0, 0)`,
+            transform: `translate3d(${pill.left}px, ${pill.top}px, 0)`,
             width: `${pill.width}px`,
+            height: `${pill.height}px`,
           }}
-          className={`pointer-events-none absolute bottom-1 left-0 top-1 rounded-lg transition-all duration-260 ease-[var(--pq-ease-out)] ${pillClass}`}
+          className={`pointer-events-none absolute left-0 top-0 rounded-lg transition-all duration-260 ease-[var(--pq-ease-out)] ${pillClass}`}
         />
       )}
 
@@ -245,13 +258,17 @@ export function GlidingTabs<T extends string>({
             aria-selected={active}
             onClick={() => onChange(item.id)}
             className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-lg text-center font-semibold transition-colors duration-200 outline-none focus:outline-none cursor-pointer ${
-              size === "sm"
-                ? "min-h-8 px-3 py-1 text-xs"
-                : "min-h-9 px-3.5 py-1.5 text-xs sm:text-sm"
+              fill
+                ? "min-h-8 min-w-0 flex-1 px-2 py-1 text-xs sm:px-3"
+                : size === "sm"
+                  ? "min-h-8 px-3 py-1 text-xs"
+                  : "min-h-9 px-3.5 py-1.5 text-xs sm:text-sm"
             } ${active ? activeText : idleText}`}
           >
             {item.icon}
-            <span>{item.label}</span>
+            <span className={fill ? "truncate whitespace-nowrap" : undefined}>
+              {item.label}
+            </span>
             {item.badge !== undefined && (
               <span
                 className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${

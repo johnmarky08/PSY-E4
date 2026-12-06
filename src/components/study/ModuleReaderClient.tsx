@@ -132,6 +132,16 @@ export function ModuleReaderClient({
     error: boolean;
   } | null>(null);
   const readerSurfaceRef = useRef<HTMLDivElement | null>(null);
+  // Mirrored in state so the term card can portal into the surface in fullscreen.
+  const [readerSurfaceEl, setReaderSurfaceEl] = useState<HTMLDivElement | null>(null);
+  const setReaderSurfaceNode = useCallback((node: HTMLDivElement | null) => {
+    readerSurfaceRef.current = node;
+    setReaderSurfaceEl(node);
+  }, []);
+  const glossaryRef = useRef<HTMLDivElement | null>(null);
+  const toolbarRef = useRef<HTMLDivElement | null>(null);
+  const toolbarMainRef = useRef<HTMLDivElement | null>(null);
+  const readerBodyRef = useRef<HTMLDivElement | null>(null);
   const {
     isFullscreen,
     isFallbackFullscreen,
@@ -518,13 +528,73 @@ export function ModuleReaderClient({
     return Math.max(saved, Math.min(100, live));
   }, [effectiveModule.progress?.percent, maxReachedIndex, sections.length]);
 
+  // The page scrolls normally, but in fullscreen the reader surface is the
+  // scroll container. These helpers measure and scroll whichever is active,
+  // keeping targets clear of the sticky header and the pinned toolbar.
+  const getReaderScrollMetrics = useCallback(() => {
+    const surface = readerSurfaceRef.current;
+    const toolbar = toolbarRef.current;
+    // On phones in fullscreen only the toolbar's main row is pinned (see globals.css).
+    const pinned =
+      toolbar && getComputedStyle(toolbar).display === "contents"
+        ? toolbarMainRef.current
+        : toolbar;
+    const pinnedH = pinned?.offsetHeight ?? 0;
+    if (isFullscreen && surface) {
+      const viewportTop = surface.getBoundingClientRect().top;
+      return {
+        scroller: surface as HTMLElement | Window,
+        viewportTop,
+        viewportH: surface.clientHeight,
+        scrollTop: surface.scrollTop,
+        scrollHeight: surface.scrollHeight,
+        insetTop: viewportTop + pinnedH,
+      };
+    }
+    const headerH =
+      parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue(
+          "--pq-header-h",
+        ),
+      ) || 64;
+    return {
+      scroller: window as HTMLElement | Window,
+      viewportTop: 0,
+      viewportH: window.innerHeight,
+      scrollTop: window.scrollY,
+      scrollHeight: document.documentElement.scrollHeight,
+      insetTop: headerH + pinnedH,
+    };
+  }, [isFullscreen]);
+
+  const scrollElementIntoReader = useCallback(
+    (el: Element) => {
+      const { scroller, insetTop } = getReaderScrollMetrics();
+      const delta = el.getBoundingClientRect().top - insetTop - 16;
+      scroller.scrollBy({ top: delta, behavior: "smooth" });
+    },
+    [getReaderScrollMetrics],
+  );
+
+  // Leaving fullscreen: put the page back at the section that was being read.
+  const wasFullscreenRef = useRef(false);
+  useEffect(() => {
+    const was = wasFullscreenRef.current;
+    wasFullscreenRef.current = isFullscreen;
+    if (!was || isFullscreen || viewMode !== "full") return;
+    const sec = sections[activeIndex];
+    const el = sec ? document.getElementById(`section-${sec.id}`) : null;
+    if (!el) return;
+    scrollClickLockRef.current = Date.now() + 720;
+    window.requestAnimationFrame(() => scrollElementIntoReader(el));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isFullscreen]);
+
   useEffect(() => {
     if (!initialSectionId || viewMode !== "full") return;
     const el = document.getElementById(`section-${initialSectionId}`);
     if (el) {
-      window.requestAnimationFrame(() => {
-        el.scrollIntoView({ behavior: "smooth", block: "start" });
-      });
+      window.requestAnimationFrame(() => scrollElementIntoReader(el));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialSectionId]);
@@ -534,20 +604,23 @@ export function ModuleReaderClient({
       return;
     }
 
+    // In fullscreen the reader surface is its own scroll container.
+    const surface = isFullscreen ? readerSurfaceRef.current : null;
+
     const updateActiveOnScroll = () => {
       if (Date.now() < scrollClickLockRef.current) return;
 
-      const docEl = document.documentElement;
-      const atBottom =
-        window.innerHeight + window.scrollY >= docEl.scrollHeight - 48;
-      if (atBottom && window.scrollY > 40) {
+      const { viewportH, scrollTop, scrollHeight, insetTop } =
+        getReaderScrollMetrics();
+      const atBottom = viewportH + scrollTop >= scrollHeight - 48;
+      if (atBottom && scrollTop > 40) {
         const lastIdx = sections.length - 1;
         setActiveIndex(lastIdx);
         setMaxReachedIndex((prev) => Math.max(prev, lastIdx));
         return;
       }
 
-      const anchor = Math.min(220, Math.round(window.innerHeight * 0.28));
+      const anchor = insetTop + Math.min(120, Math.round(viewportH * 0.2));
       let current = 0;
       sections.forEach((sec, idx) => {
         const el = document.getElementById(`section-${sec.id}`);
@@ -562,35 +635,30 @@ export function ModuleReaderClient({
     };
 
     updateActiveOnScroll();
-    window.addEventListener("scroll", updateActiveOnScroll, { passive: true });
+    const scrollTarget: HTMLElement | Window = surface ?? window;
+    scrollTarget.addEventListener("scroll", updateActiveOnScroll, { passive: true });
     window.addEventListener("resize", updateActiveOnScroll, { passive: true });
     return () => {
-      window.removeEventListener("scroll", updateActiveOnScroll);
+      scrollTarget.removeEventListener("scroll", updateActiveOnScroll);
       window.removeEventListener("resize", updateActiveOnScroll);
     };
-  }, [sections, viewMode]);
+  }, [getReaderScrollMetrics, isFullscreen, sections, viewMode]);
 
-  // Toggle the key-terms drawer; when opening it while scrolled past the
-  // reader controls, bring the drawer (top of the reader surface) into view.
+  // Toggle the key-terms drawer; when opening it, bring the drawer itself into
+  // view. It can sit above the viewport (desktop, scrolled down) or below it
+  // (mobile, where the section list is stacked above the reader).
   const toggleGlossary = useCallback(() => {
     const opening = !showGlossary;
     setShowGlossary(opening);
-    const surface = readerSurfaceRef.current;
-    if (!opening || !surface || document.fullscreenElement) return;
-    const headerH =
-      parseFloat(
-        getComputedStyle(document.documentElement).getPropertyValue(
-          "--pq-header-h",
-        ),
-      ) || 64;
-    const top = surface.getBoundingClientRect().top;
-    if (top < headerH) {
-      window.scrollTo({
-        top: window.scrollY + top - headerH - 16,
-        behavior: "smooth",
-      });
-    }
-  }, [showGlossary]);
+    if (!opening) return;
+    const target = glossaryRef.current ?? readerSurfaceRef.current;
+    if (!target) return;
+    const { insetTop, viewportTop, viewportH } = getReaderScrollMetrics();
+    const top = target.getBoundingClientRect().top;
+    // Leave it alone if the drawer's top is already comfortably on screen.
+    if (top >= insetTop && top <= viewportTop + viewportH * 0.6) return;
+    scrollElementIntoReader(target);
+  }, [getReaderScrollMetrics, scrollElementIntoReader, showGlossary]);
 
   const jumpToSection = useCallback(
     (index: number) => {
@@ -608,12 +676,17 @@ export function ModuleReaderClient({
         const target = sections[index];
         if (!target) return;
         const el = document.getElementById(`section-${target.id}`);
-        if (el) {
-          el.scrollIntoView({ behavior: "smooth", block: "start" });
+        if (el) scrollElementIntoReader(el);
+      } else {
+        // Cards mode swaps content in place: if the reader has scrolled past
+        // the top of the card, bring the new card's start back into view.
+        const body = readerBodyRef.current;
+        if (body && body.getBoundingClientRect().top < getReaderScrollMetrics().insetTop) {
+          scrollElementIntoReader(body);
         }
       }
     },
-    [activeIndex, sections, viewMode],
+    [activeIndex, getReaderScrollMetrics, scrollElementIntoReader, sections, viewMode],
   );
 
   // Keyboard navigation in Cards mode (ArrowLeft / ArrowRight)
@@ -667,14 +740,17 @@ export function ModuleReaderClient({
 
   useEffect(() => {
     if (!termModalMounted) return;
+    // Capture phase so Escape closes only the term card, not the fallback
+    // fullscreen reader listening further down the event path.
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
+        e.stopPropagation();
         closeTermModal();
       }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [closeTermModal, termModalMounted]);
 
   const handleTermSelect = useCallback(
@@ -1199,7 +1275,7 @@ export function ModuleReaderClient({
 
           {/* MAIN READING SURFACE CARD */}
           <div
-            ref={readerSurfaceRef}
+            ref={setReaderSurfaceNode}
             data-pq-reader-surface=""
             className={`pq-reader-surface min-w-0 rounded-3xl border p-5 shadow-card transition-colors duration-250 sm:p-8 lg:col-span-8 ${
               isFallbackFullscreen ? "pq-fullscreen-fallback" : ""
@@ -1251,13 +1327,14 @@ export function ModuleReaderClient({
 
             {/* Sticky Reading Progress + Format Switcher + Dark Mode & Micro-Interaction Controls */}
             <div
-              className={`pq-sticky-handoff border-b pb-4 pt-1 backdrop-blur-md ${
+              ref={toolbarRef}
+              className={`pq-sticky-handoff pq-reader-toolbar border-b pb-4 pt-1 backdrop-blur-md ${
                 darkReader
                   ? "border-white/10 bg-[#142517]/95"
                   : "border-[#EEF3E9] bg-white/95"
               }`}
             >
-              <div className="flex flex-wrap items-center justify-between gap-3">
+              <div ref={toolbarMainRef} className="pq-reader-toolbar-main flex flex-wrap items-center justify-between gap-3">
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                   <span
                     className={`shrink-0 whitespace-nowrap text-xs font-medium sm:text-sm ${
@@ -1296,6 +1373,29 @@ export function ModuleReaderClient({
                       <span>{microNotice}</span>
                     </span>
                   )}
+
+                  {/* The sidebar's key-terms toggle is hidden in fullscreen, so surface it here. */}
+                  {isFullscreen &&
+                    displayFormatMode === "web" &&
+                    effectiveModule.keyTerms.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={toggleGlossary}
+                        aria-expanded={showGlossary}
+                        title={showGlossary ? "Hide key terms" : "Show key terms"}
+                        aria-label={showGlossary ? "Hide key terms" : "Show key terms"}
+                        className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition-all duration-150 active:scale-[0.96] cursor-pointer ${
+                          showGlossary
+                            ? "border-[#245A1F] bg-[#245A1F] text-white"
+                            : darkReader
+                              ? "border-white/10 bg-[#1B311F] text-[#CFE1B9] hover:bg-[#233E28] hover:text-white"
+                              : "border-[#ddead1] bg-[#F8FAF6] text-[#245A1F] hover:bg-[#EEF3E9]"
+                        }`}
+                      >
+                        <BookMarked className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                        <span>{effectiveModule.keyTerms.length}</span>
+                      </button>
+                    )}
 
                   <button
                     type="button"
@@ -1343,7 +1443,7 @@ export function ModuleReaderClient({
                 </div>
               </div>
 
-              <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="pq-reader-toolbar-sub mt-3.5 flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex flex-wrap items-center gap-2">
                   {(hasOriginalFormat || originalRecordLoading) && (
                     <GlidingTabs
@@ -1387,6 +1487,7 @@ export function ModuleReaderClient({
               >
                 <div className="pq-collapse-inner">
                   <div
+                    ref={glossaryRef}
                     className={`mt-5 rounded-2xl border p-4 sm:p-5 ${
                       darkReader
                         ? "border-white/10 bg-[#1A2F1D]"
@@ -1512,7 +1613,7 @@ export function ModuleReaderClient({
                 </div>
               </div>
             ) : (
-              <div data-pq-reader-body>
+              <div ref={readerBodyRef} data-pq-reader-body>
                 {/* READING BODY: Animated swap between Full Page & Section Cards */}
                 <AnimatedContentSwap
                   swapKey={`${effectiveModule.id}::${viewMode}`}
@@ -2002,7 +2103,10 @@ export function ModuleReaderClient({
               </div>
             </div>
           </div>,
-          document.body,
+          // Only the fullscreen element (and its subtree) is painted in native
+          // fullscreen, and the fallback sits at z-index 10000 — so render the
+          // card inside the reader surface while it is fullscreen.
+          (isFullscreen && readerSurfaceEl) || document.body,
         )}
     </div>
   );

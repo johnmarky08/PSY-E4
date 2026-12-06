@@ -2025,9 +2025,49 @@ html.dark .pq-flip-card-face span {
   z-index: 30;
 }
 
+/* Phones in fullscreen: pinning the whole toolbar (progress + format tabs + hint)
+   eats the screen. Dissolve the toolbar box so only the slim progress row pins,
+   edge to edge, while the tabs scroll away with the content. */
+@media (max-width: 639px) {
+  :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-toolbar {
+    display: contents;
+  }
+
+  :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-toolbar-main {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    --pq-fs-pad-l: max(clamp(0.75rem, 2.5vw, 2.25rem), env(safe-area-inset-left));
+    --pq-fs-pad-r: max(clamp(0.75rem, 2.5vw, 2.25rem), env(safe-area-inset-right));
+    margin-inline: calc(-1 * var(--pq-fs-pad-l)) calc(-1 * var(--pq-fs-pad-r));
+    padding: max(0.5rem, env(safe-area-inset-top)) var(--pq-fs-pad-r) 0.5rem var(--pq-fs-pad-l);
+    /* Inherit the toolbar's translucent surface and blur (inheritance follows the DOM). */
+    background-color: inherit;
+    backdrop-filter: inherit;
+    -webkit-backdrop-filter: inherit;
+  }
+
+  :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-toolbar-sub {
+    margin-top: 0.25rem;
+    padding-bottom: 0.875rem;
+    border-bottom: 1px solid;
+    border-color: inherit;
+  }
+}
+
+/* The fullscreen surface is a fixed-height scrolling flex column. Its children
+   must never shrink to fit the viewport: a shrunken reader body lets its text
+   spill over the footer CTAs, and the open glossary drawer gets squashed.
+   Let them keep their natural height and scroll instead. */
+:is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) > *,
+:is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) :is(.pq-reader-toolbar-main, .pq-reader-toolbar-sub) {
+  flex-shrink: 0;
+}
+
 :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) [data-pq-reader-body] {
-  min-height: 0;
-  flex: 1 1 auto;
+  flex: 1 0 auto;
 }
 
 :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-frame-wrapper {

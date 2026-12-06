@@ -368,6 +368,7 @@ export function ChallengeCenterClient({
                       <GlidingTabs
                         ariaLabel="Challenge modules"
                         size="sm"
+                        fill
                         variant="moss"
                         items={SCOPE_TABS}
                         value={scope}
