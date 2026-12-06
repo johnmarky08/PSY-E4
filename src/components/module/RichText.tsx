@@ -245,22 +245,34 @@ function applyMarks(
         const normalized = normalizeTerm(text);
         if (terms && terms.has(normalized)) {
           node = onTermSelect ? (
-            <button
-              type="button"
+            // A real <button> is laid out as one unbreakable box, so a long
+            // term would jump to its own line. An inline span wraps with the
+            // sentence; role/tabIndex/keys keep it a button for keyboards and
+            // screen readers, and box-decoration-break repeats the highlight
+            // on each wrapped line.
+            <span
+              role="button"
+              tabIndex={0}
               data-term=""
               onClick={() => onTermSelect(normalized, text)}
-              className={`inline rounded-md px-1.5 py-0.5 text-left font-bold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6E9A47] cursor-pointer ${
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onTermSelect(normalized, text);
+                }
+              }}
+              className={`inline rounded-md px-1.5 py-0.5 font-bold transition-colors duration-150 [box-decoration-break:clone] [-webkit-box-decoration-break:clone] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6E9A47] cursor-pointer ${
                 darkSurface
                   ? "bg-[#234727] text-[#E6F5DE] hover:bg-[#2E5C33]"
                   : "bg-[#E2F0DA] text-[#0F2E12] hover:bg-[#CFE4C3]"
               }`}
             >
               {node}
-            </button>
+            </span>
           ) : (
             <mark
               data-term=""
-              className={`rounded-md px-1.5 py-0.5 font-bold ${
+              className={`rounded-md px-1.5 [box-decoration-break:clone] [-webkit-box-decoration-break:clone] py-0.5 font-bold ${
                 darkSurface
                   ? "bg-[#234727] text-[#E6F5DE]"
                   : "bg-[#E2F0DA] text-[#0F2E12]"

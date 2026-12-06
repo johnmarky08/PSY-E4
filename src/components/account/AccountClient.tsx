@@ -428,7 +428,7 @@ export function AccountClient({
           {/* Sub-route Navigation Pills */}
           <nav
             aria-label="Account sections"
-            className="pq-scroll-x mt-5 flex items-center gap-2 pb-1"
+            className="pq-scroll-x mt-5 flex items-center gap-2 pb-2.5"
           >
             {(
               [

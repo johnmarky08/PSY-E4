@@ -180,7 +180,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
             aria-label={
               hasResults ? "Jump to search result group" : "Suggested search terms"
             }
-            className="pq-scroll-x flex max-w-full min-w-0 flex-1 items-center gap-1.5 pb-1"
+            className="pq-scroll-x flex max-w-full min-w-0 flex-1 items-center gap-1.5 pb-2.5"
           >
             {hasResults &&
               data.searchGroups.map((group, idx) => (

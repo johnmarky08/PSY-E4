@@ -377,7 +377,7 @@ async function DashboardContent() {
                 {/* Pattern 4: Scroll-Spy Jump Rail (< lg) */}
                 <nav
                   aria-label="Dashboard sections"
-                  className="pq-scroll-x mt-2.5 flex w-full max-w-full min-w-0 items-center gap-1.5 pb-0.5 lg:hidden"
+                  className="pq-scroll-x mt-2.5 flex w-full max-w-full min-w-0 items-center gap-1.5 pb-2.5 lg:hidden"
                 >
                   {directoryItems.map((item) => (
                     <a
