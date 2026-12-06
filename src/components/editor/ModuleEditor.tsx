@@ -1079,8 +1079,9 @@ export function ModuleEditor({
   const [yearLevels, setYearLevels] = useState<number[]>(
     initialMeta.year_levels ?? [1],
   );
-  const [examPeriods, setExamPeriods] = useState<ExamPeriod[]>(
-    initialMeta.exam_periods ?? ["prelims"],
+  // Exam periods aren't used by the course anymore: no UI, existing values are kept as-is.
+  const [examPeriods] = useState<ExamPeriod[]>(
+    initialMeta.exam_periods ?? [],
   );
   const [authorsInput, setAuthorsInput] = useState(
     (initialMeta.authors ?? []).join(", "),
@@ -1461,7 +1462,7 @@ export function ModuleEditor({
       className={`pq-editor-fullscreen-root space-y-5 ${isFallbackFullscreen ? "pq-fullscreen-fallback" : ""}`}
     >
       {/* TOP DARK MOSS MODULE AUTHORING HEADER (Module Editor.png) */}
-      <section data-pq-page-header className="pq-page-header-snap rounded-3xl border border-[#3F7A2E]/50 bg-[#0F2E12] p-5 text-white shadow-card sm:p-7">
+      <section data-pq-page-header className="rounded-3xl border border-[#3F7A2E]/50 bg-[#0F2E12] p-5 text-white shadow-card sm:p-7">
         <h1 className="text-2xl font-bold leading-tight text-white sm:text-3xl">
           {title.trim() || "Untitled module"}
         </h1>
@@ -1522,26 +1523,26 @@ export function ModuleEditor({
         {/* Sub-navigation Tabs (Module Editor.png) */}
         <nav
           aria-label="Module editor tabs"
-          className="pq-scroll-x pq-snap-x mt-6 flex items-center gap-5 border-t border-[#245A1F]/70 pt-3"
+          className="pq-scroll-x mt-6 flex items-center gap-5 border-t border-[#245A1F]/70 pt-3"
         >
-          <span className="pq-snap-item border-b-2 border-[#87ab69] pb-1.5 text-xs font-semibold text-white sm:text-sm">
+          <span className="border-b-2 border-[#87ab69] pb-1.5 text-xs font-semibold text-white sm:text-sm">
             Module Content
           </span>
           <Link
             href={`/admin/modules/${moduleId}/questions`}
-            className="pq-snap-item border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] transition-colors hover:text-white sm:text-sm"
+            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] transition-colors hover:text-white sm:text-sm"
           >
             Questions &amp; Flashcards
           </Link>
           <Link
             href={`/admin/modules/${moduleId}/preview`}
-            className="pq-snap-item border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] transition-colors hover:text-white sm:text-sm"
+            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] transition-colors hover:text-white sm:text-sm"
           >
             Student Preview
           </Link>
           <Link
             href={`/admin/modules/${moduleId}/report`}
-            className="pq-snap-item border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] transition-colors hover:text-white sm:text-sm"
+            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] transition-colors hover:text-white sm:text-sm"
           >
             Missed Terms
           </Link>
@@ -1931,46 +1932,6 @@ export function ModuleEditor({
                       className="h-4 w-4 rounded accent-[#245A1F]"
                     />
                     <span>{item.label}</span>
-                  </label>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Exam period checkboxes */}
-          <div>
-            <span className="block text-xs font-semibold text-[#4b6043] sm:text-sm">
-              Exam Period
-            </span>
-            <div className="mt-2 flex flex-wrap gap-3">
-              {(
-                [
-                  { id: "prelims", label: "Prelims" },
-                  { id: "midterms", label: "Midterms" },
-                  { id: "finals", label: "Finals" },
-                ] as const
-              ).map((ep) => {
-                const checked = examPeriods.includes(ep.id);
-                return (
-                  <label
-                    key={ep.id}
-                    className="inline-flex items-center gap-2 text-xs font-medium text-[#0F2E12] sm:text-sm cursor-pointer"
-                  >
-                    <input
-                      type="checkbox"
-                      disabled={!lock.held}
-                      checked={checked}
-                      onChange={(e) => {
-                        setDirty(true);
-                        setExamPeriods((prev) =>
-                          e.target.checked
-                            ? [...prev, ep.id]
-                            : prev.filter((p) => p !== ep.id),
-                        );
-                      }}
-                      className="h-4 w-4 rounded accent-[#245A1F]"
-                    />
-                    <span>{ep.label}</span>
                   </label>
                 );
               })}

@@ -53,6 +53,14 @@ function formatQuestionTypesList(types: QuestionType[]) {
   return types.map((t) => labels[t] ?? t).join(", ");
 }
 
+type ChallengeScope = "all" | "one" | "custom";
+
+const SCOPE_TABS = [
+  { id: "all", label: "All modules" },
+  { id: "one", label: "One module" },
+  { id: "custom", label: "Pick modules" },
+] as const;
+
 const noopSub = () => () => {};
 function useHydrated() {
   return useSyncExternalStore(
@@ -85,7 +93,7 @@ export function ChallengeCenterClient({
     return data.challenges[0]?.id ?? "";
   });
 
-  const [activeTab, setActiveTab] = useState<"overall" | "selected" | "weekly">(
+  const [activeTab, setActiveTab] = useState<"overall" | "module" | "weekly">(
     "overall",
   );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -98,6 +106,54 @@ export function ChallengeCenterClient({
     [data.challenges, selectedId],
   );
 
+  // Modules this challenge can be scoped to, in course order.
+  const poolModules = useMemo(() => {
+    const pool = new Set(selectedChallenge?.moduleIds ?? []);
+    const inPool = data.modules.filter((m) => pool.has(m.id));
+    return inPool.length > 0 ? inPool : data.modules;
+  }, [data.modules, selectedChallenge]);
+
+  const [scope, setScope] = useState<ChallengeScope>("all");
+  const [singleModuleId, setSingleModuleId] = useState<string>(
+    () => data.modules[0]?.id ?? "",
+  );
+  const [customIds, setCustomIds] = useState<string[]>([]);
+  const [boardModuleId, setBoardModuleId] = useState<string>(
+    () => data.modules[0]?.id ?? "",
+  );
+
+  // Keep the scope pickers inside the current challenge's module pool.
+  const effectiveSingleId = poolModules.some((m) => m.id === singleModuleId)
+    ? singleModuleId
+    : (poolModules[0]?.id ?? "");
+  const effectiveCustomIds = customIds.filter((id) =>
+    poolModules.some((m) => m.id === id),
+  );
+  const effectiveBoardModuleId = data.modules.some((m) => m.id === boardModuleId)
+    ? boardModuleId
+    : (data.modules[0]?.id ?? "");
+
+  const scopeModuleIds: string[] =
+    scope === "one"
+      ? effectiveSingleId
+        ? [effectiveSingleId]
+        : []
+      : scope === "custom"
+        ? effectiveCustomIds
+        : poolModules.map((m) => m.id);
+
+  const scopeSummary =
+    scope === "one"
+      ? (poolModules.find((m) => m.id === effectiveSingleId)?.title ?? "One module")
+      : scope === "custom"
+        ? effectiveCustomIds.length === 0
+          ? "No modules picked yet"
+          : `${effectiveCustomIds.length} of ${poolModules.length} modules`
+        : `All ${poolModules.length} modules`;
+
+  const canStart =
+    Boolean(selectedChallenge) && scopeModuleIds.length > 0 && !pending;
+
   // Merge local preview challenge scores into leaderboard standings when in preview mode
   const activeBoardRows: LeaderboardRow[] = useMemo(() => {
     const base =
@@ -105,19 +161,13 @@ export function ChallengeCenterClient({
         ? data.overallBoard
         : activeTab === "weekly"
           ? data.weeklyBoard
-          : selectedChallenge
-            ? (data.challengeBoards[selectedChallenge.id] ?? data.overallBoard)
-            : data.overallBoard;
+          : (data.moduleBoards[effectiveBoardModuleId] ?? []);
 
-    if (!data.isPreviewMode || !hydrated) return base;
+    // Preview module boards stay as sample data (local attempts aren't split per module).
+    if (!data.isPreviewMode || !hydrated || activeTab === "module") return base;
 
     const finishedChallenges = getPreviewAttempts().filter(
-      (a) =>
-        a.mode === "challenge" &&
-        a.status === "finished" &&
-        (activeTab !== "selected" ||
-          !selectedChallenge ||
-          a.challenge_id === selectedChallenge.id),
+      (a) => a.mode === "challenge" && a.status === "finished",
     );
     if (finishedChallenges.length === 0) return base;
 
@@ -150,12 +200,12 @@ export function ChallengeCenterClient({
     return merged.map((r, i) => ({ ...r, rank: i + 1 }));
   }, [
     activeTab,
-    data.challengeBoards,
+    data.moduleBoards,
     data.isPreviewMode,
     data.overallBoard,
     data.weeklyBoard,
+    effectiveBoardModuleId,
     hydrated,
-    selectedChallenge,
   ]);
 
   const myRow = useMemo(
@@ -166,13 +216,15 @@ export function ChallengeCenterClient({
   const topThree = activeBoardRows.slice(0, 3);
 
   function handleStartChallenge() {
-    if (!selectedChallenge) return;
+    if (!selectedChallenge || scopeModuleIds.length === 0) return;
     setErrorMsg(null);
+    // "All modules" lets the server use the challenge's full pool.
+    const chosenIds = scope === "all" ? undefined : scopeModuleIds;
 
     startTransition(async () => {
       if (data.isPreviewMode) {
-        const modIds = selectedChallenge.moduleIds.length
-          ? selectedChallenge.moduleIds
+        const modIds = scopeModuleIds.length
+          ? scopeModuleIds
           : Array.from(new Set(data.previewTerms.map((t) => t.module_id)));
 
         const created = createPreviewAttempt({
@@ -196,6 +248,7 @@ export function ChallengeCenterClient({
       const res = await startAttempt({
         mode: "challenge",
         challengeId: selectedChallenge.id,
+        ...(chosenIds ? { moduleIds: chosenIds } : {}),
       });
       if (!res.ok) {
         setErrorMsg(res.message);
@@ -208,7 +261,7 @@ export function ChallengeCenterClient({
   return (
     <div className="w-full max-w-full overflow-x-clip">
       {/* CHALLENGE CENTER HERO */}
-      <section data-pq-page-header className="pq-page-header-snap relative overflow-hidden bg-[#0F2E12] px-4 pb-12 pt-6 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
+      <section data-pq-page-header className="relative overflow-hidden bg-[#0F2E12] px-4 pb-12 pt-6 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
           data-sr-parallax="0.26"
@@ -252,7 +305,7 @@ export function ChallengeCenterClient({
               : "grid grid-cols-1 items-start gap-5 lg:grid-cols-12 lg:gap-6"
           }
         >
-          {/* TIMED CHALLENGE LAUNCHER CARD (No snap on first content so Hero & Header stay freely scrollable) */}
+          {/* TIMED CHALLENGE LAUNCHER CARD */}
           {!leaderboardOnly && (
             <section
               data-sr="left"
@@ -283,33 +336,131 @@ export function ChallengeCenterClient({
                 </p>
               ) : (
                 <>
+                  {/* Only when admins publish more than one challenge format */}
+                  {data.challenges.length > 1 && (
+                    <div className="mt-5">
+                      <label
+                        htmlFor="challenge-select"
+                        className="block text-xs font-semibold text-[#4b6043] sm:text-sm"
+                      >
+                        Challenge
+                      </label>
+                      <div className="mt-2">
+                        <AnimatedSelect
+                          id="challenge-select"
+                          ariaLabel="Challenge"
+                          value={selectedChallenge?.id ?? ""}
+                          onChange={setSelectedId}
+                          options={data.challenges.map((c) => ({
+                            value: c.id,
+                            label: c.title,
+                          }))}
+                        />
+                      </div>
+                    </div>
+                  )}
+
                   <div className="mt-5">
-                    <label
-                      htmlFor="challenge-topic-select"
-                      className="block text-xs font-semibold text-[#4b6043] sm:text-sm"
-                    >
-                      Challenge Topic
-                    </label>
+                    <span className="block text-xs font-semibold text-[#4b6043] sm:text-sm">
+                      Modules
+                    </span>
                     <div className="mt-2">
-                      <AnimatedSelect
-                        id="challenge-topic-select"
-                        ariaLabel="Challenge topic"
-                        value={selectedChallenge?.id ?? ""}
-                        onChange={setSelectedId}
-                        options={data.challenges.map((c) => ({
-                          value: c.id,
-                          label: c.topicLabel,
-                        }))}
+                      <GlidingTabs
+                        ariaLabel="Challenge modules"
+                        size="sm"
+                        variant="moss"
+                        items={SCOPE_TABS}
+                        value={scope}
+                        onChange={setScope}
                       />
                     </div>
+
+                    {scope === "one" && (
+                      <div className="mt-3">
+                        <AnimatedSelect
+                          id="challenge-module-select"
+                          ariaLabel="Module"
+                          value={effectiveSingleId}
+                          onChange={(id) => {
+                            setSingleModuleId(id);
+                            setBoardModuleId(id);
+                          }}
+                          options={poolModules.map((m) => ({
+                            value: m.id,
+                            label: m.title,
+                          }))}
+                        />
+                      </div>
+                    )}
+
+                    {scope === "custom" && (
+                      <div className="mt-3">
+                        <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-[#606F49]">
+                          <span>
+                            {effectiveCustomIds.length} selected
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCustomIds(
+                                effectiveCustomIds.length === poolModules.length
+                                  ? []
+                                  : poolModules.map((m) => m.id),
+                              )
+                            }
+                            className="text-[#245A1F] hover:underline cursor-pointer"
+                          >
+                            {effectiveCustomIds.length === poolModules.length
+                              ? "Clear all"
+                              : "Select all"}
+                          </button>
+                        </div>
+                        <ul
+                          aria-label="Pick modules"
+                          className="mt-2 max-h-56 space-y-1 overflow-y-auto rounded-2xl border border-[#ddead1] bg-[#F8FAF6] p-1.5"
+                        >
+                          {poolModules.map((m) => {
+                            const checked = effectiveCustomIds.includes(m.id);
+                            return (
+                              <li key={m.id}>
+                                <label
+                                  className={`flex min-h-10 cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs transition-colors sm:text-sm ${
+                                    checked
+                                      ? "bg-white font-semibold text-[#0F2E12] shadow-2xs"
+                                      : "text-[#4b6043] hover:bg-white/70"
+                                  }`}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={checked}
+                                    onChange={(e) =>
+                                      setCustomIds(
+                                        e.target.checked
+                                          ? [...effectiveCustomIds, m.id]
+                                          : effectiveCustomIds.filter((id) => id !== m.id),
+                                      )
+                                    }
+                                    className="h-4 w-4 shrink-0 rounded accent-[#245A1F]"
+                                  />
+                                  <span className="min-w-0">{m.title}</span>
+                                </label>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    )}
                   </div>
 
                   {selectedChallenge && (
                     <AnimatedContentSwap
-                      swapKey={selectedChallenge.id}
+                      swapKey={`${selectedChallenge.id}:${scope}`}
                       direction="fade"
                       className="mt-4 rounded-2xl border border-[#b3cf99] bg-[#E8F1E3]/80 p-4"
                     >
+                      <p className="mb-2.5 text-xs font-semibold text-[#245A1F]">
+                        {scopeSummary}
+                      </p>
                       <div className="flex flex-wrap items-center gap-4 text-sm text-[#0F2E12]">
                         <span className="inline-flex items-center gap-1.5">
                           <Clock
@@ -363,7 +514,7 @@ export function ChallengeCenterClient({
                   <div className="mt-5">
                     <button
                       type="button"
-                      disabled={pending || !selectedChallenge}
+                      disabled={!canStart}
                       onClick={handleStartChallenge}
                       className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-3 text-sm font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] disabled:opacity-45 cursor-pointer"
                     >
@@ -384,20 +535,21 @@ export function ChallengeCenterClient({
                   </div>
 
                   <p className="mt-4 text-xs leading-relaxed text-[#606F49]">
-                    Unanswered questions count as wrong. Your best score appears
-                    on the main board; only your first attempt each week counts
-                    on the weekly board.
+                    Unanswered questions count as wrong. Your best run appears on
+                    the Overall board, and only your first run each week counts
+                    on This Week. Module boards count only the points you earn
+                    on that module&rsquo;s questions.
                   </p>
                 </>
               )}
             </section>
           )}
 
-          {/* LEADERBOARD CARD (Snaps ONLY when 2nd card on /challenge, NEVER when first content on /challenge/leaderboard) */}
+          {/* LEADERBOARD CARD */}
           <section
             data-sr="right"
             aria-labelledby="leaderboard-card-heading"
-            className={`${leaderboardOnly ? "" : "pq-section-snap "}min-w-0 rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7 ${
+            className={`min-w-0 rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7 ${
               leaderboardOnly ? "" : "lg:col-span-7"
             }`}
           >
@@ -436,7 +588,7 @@ export function ChallengeCenterClient({
                   items={
                     [
                       { id: "overall", label: "Overall" },
-                      { id: "selected", label: "Selected Module" },
+                      { id: "module", label: "Per Module" },
                       { id: "weekly", label: "This Week" },
                     ] as const
                   }
@@ -446,23 +598,25 @@ export function ChallengeCenterClient({
               </div>
             </div>
 
-            {leaderboardOnly &&
-              data.challenges.length > 0 &&
-              activeTab === "selected" && (
-                <div className="mt-4 max-w-xs">
-                  <AnimatedSelect
-                    size="sm"
-                    variant="subtle"
-                    ariaLabel="Choose challenge topic"
-                    value={selectedChallenge?.id ?? ""}
-                    onChange={setSelectedId}
-                    options={data.challenges.map((c) => ({
-                      value: c.id,
-                      label: c.topicLabel,
-                    }))}
-                  />
-                </div>
-              )}
+            {activeTab === "module" && data.modules.length > 0 && (
+              <div className="mt-4 max-w-sm">
+                <AnimatedSelect
+                  size="sm"
+                  variant="subtle"
+                  ariaLabel="Choose module leaderboard"
+                  value={effectiveBoardModuleId}
+                  onChange={setBoardModuleId}
+                  options={data.modules.map((m) => ({
+                    value: m.id,
+                    label: m.title,
+                  }))}
+                />
+                <p className="mt-2 text-[11px] leading-relaxed text-[#606F49]">
+                  Only points from this module&rsquo;s questions count, from any
+                  run that included it.
+                </p>
+              </div>
+            )}
 
             {data.isPreviewMode && (
               <p className="mt-3.5 text-xs leading-relaxed text-[#606F49]">
@@ -472,7 +626,7 @@ export function ChallengeCenterClient({
             )}
 
             <AnimatedContentSwap
-              swapKey={`${activeTab}:${selectedChallenge?.id ?? "all"}`}
+              swapKey={`${activeTab}:${activeTab === "module" ? effectiveBoardModuleId : "all"}`}
               direction="fade"
             >
               {activeBoardRows.length === 0 ? (
@@ -598,7 +752,7 @@ export function ChallengeCenterClient({
                                   <img
                                     src={entry.avatar_url}
                                     alt=""
-                                    className="h-full w-full rounded-full object-cover"
+                                    className="h-full w-full rounded-full bg-white object-cover"
                                   />
                                 ) : (
                                   initial
@@ -668,7 +822,7 @@ export function ChallengeCenterClient({
                               <img
                                 src={row.avatar_url}
                                 alt=""
-                                className="h-8 w-8 shrink-0 rounded-full object-cover"
+                                className="h-8 w-8 shrink-0 rounded-full bg-white object-cover"
                               />
                             ) : (
                               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#A6B98B] text-xs font-bold text-[#0F2E12]">

@@ -5,19 +5,27 @@ import { ActionError } from "@/lib/server/action";
 import { getClientIp, hashValue } from "./request";
 import { audit } from "./audit";
 
-/** Limits per bucket: max hits per window (seconds). */
+/**
+ * Limits per bucket: max hits per window (seconds).
+ *
+ * The *Ip buckets are sized for a whole class behind ONE shared address (campus
+ * Wi-Fi / school NAT puts 100+ students on the same public IP), so they only stop
+ * a flood from a single machine. Brute force against one account is stopped by
+ * the per-account buckets (signInIdentifier, passwordResetIdentifier), which stay
+ * strict.
+ */
 export const LIMITS = {
-  signInIp: { limit: 20, window: 300 },
+  signInIp: { limit: 300, window: 300 },
   signInIdentifier: { limit: 8, window: 900 },
-  signUpIp: { limit: 5, window: 3600 },
-  passwordResetIp: { limit: 5, window: 3600 },
+  signUpIp: { limit: 200, window: 3600 },
+  passwordResetIp: { limit: 60, window: 3600 },
   passwordResetIdentifier: { limit: 3, window: 3600 },
-  checkUsernameIp: { limit: 60, window: 60 },
+  checkUsernameIp: { limit: 900, window: 60 },
   reauthUser: { limit: 5, window: 900 },
   startAttemptUser: { limit: 30, window: 600 },
   submitAnswerUser: { limit: 240, window: 60 },
   adminUserOps: { limit: 60, window: 600 },
-  lockBeaconIp: { limit: 60, window: 60 },
+  lockBeaconIp: { limit: 300, window: 60 },
 } as const;
 
 export type LimitName = keyof typeof LIMITS;

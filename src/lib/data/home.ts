@@ -39,6 +39,7 @@ export async function getHomeData(ctx: AuthContext) {
       .filter(Boolean) as { id: string; slug: string; title: string; percent: number; last_section_id: string | null }[],
     dueFlashcards,
     weeklyRank: me ? { rank: me.rank, score: me.score } : null,
+    weekly,
     challenges,
   };
 }

@@ -398,7 +398,7 @@ export function AdminModulesClient({
                   key={mod.id}
                   data-sr-item
                   aria-busy={isDeleting}
-                  className={`${idx > 0 ? "pq-search-snap-target " : ""}rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card transition-shadow hover:shadow-lg sm:p-6 ${isDeleting ? "pq-module-delete-pending" : ""}`}
+                  className={`${idx > 0 ? "pq-search-anchor " : ""}rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card transition-shadow hover:shadow-lg sm:p-6 ${isDeleting ? "pq-module-delete-pending" : ""}`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 flex-1 items-start gap-3.5">

@@ -69,12 +69,6 @@ html {
   scrollbar-color: #3F7A2E #e3eed8;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-snap-type: y proximity;
-  }
-}
-
 body {
   font-family: var(--font-sans);
   background-color: #F4F7F1;
@@ -147,7 +141,7 @@ textarea,
   }
 }
 
-/* Designed slim horizontal pill scrollbar for inner mobile chip & snap rails */
+/* Designed slim horizontal pill scrollbar for inner mobile chip rails */
 .pq-scroll-x {
   overflow-x: auto;
   overflow-y: hidden;
@@ -287,7 +281,7 @@ textarea,
 /* ==========================================================================
    8-Pattern Scroll Choreography Primitives
    1. Sticky positioning  - Headers pin, then hand off (.pq-sticky-handoff)
-   2. Scroll snap         - Panels lock into place (.pq-snap-x / .pq-scrolly-step)
+   2. Scroll anchors      - Jump targets clear the sticky header (no scroll snap)
    3. Scroll triggered    - Fades in on enter (.sr-reveal / [data-sr])
    4. Scroll driven       - Progress follows scroll ([data-sr-progress-bar])
    5. Zoom on scroll      - Image grows as it passes ([data-sr-zoom])
@@ -314,84 +308,34 @@ textarea,
     transform 240ms var(--pq-ease-out);
 }
 
-/* 2. Scroll snap: Horizontal rails, Search result lock-in & Vertical Scrollytelling step lock-in */
-.pq-snap-x {
-  scroll-snap-type: x mandatory;
-  scroll-padding-inline: 0.25rem;
-}
-
-.pq-snap-item {
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
-}
-
-.pq-search-snap-target {
-  scroll-snap-align: start;
+/* 2. Scroll anchors: no scroll snapping anywhere, so scrolling always stays free and smooth.
+   These offsets only make jump links and scrollIntoView land below the sticky header & search. */
+.pq-search-anchor {
   scroll-margin-top: calc(var(--pq-header-h, 56px) + 18.75rem);
 }
 
 @media (min-width: 640px) {
-  .pq-search-snap-target {
+  .pq-search-anchor {
     scroll-margin-top: calc(var(--pq-header-h, 64px) + 16rem);
   }
 }
 
 @media (min-width: 1024px) {
-  .pq-search-snap-target {
+  .pq-search-anchor {
     scroll-margin-top: calc(var(--pq-header-h, 64px) + 13.75rem);
   }
 }
 
-/* Never snap at the first row of modules so users can always scroll freely up to Header & Hero */
-.pq-module-snap-grid > :first-child {
-  scroll-snap-align: none;
-}
-
-@media (min-width: 768px) {
-  .pq-module-snap-grid > :nth-child(-n + 2) {
-    scroll-snap-align: none;
-  }
-}
-
-@media (min-width: 1280px) {
-  .pq-module-snap-grid > :nth-child(-n + 3) {
-    scroll-snap-align: none;
-  }
-}
-
-.pq-page-header-snap {
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
-  scroll-margin-top: calc(var(--pq-header-h, 56px) + 1rem);
-}
-
-.pq-section-snap {
-  scroll-snap-align: start;
-  scroll-margin-top: calc(var(--pq-header-h, 56px) + 1.5rem);
-}
-
-/* Flashcards & Practice Scrollytelling Steps: Snap enabled on BOTH mobile and desktop,
-   except the very first step so scrolling up into Hero/Section 01 is never trapped */
+/* Flashcards & Practice scrollytelling steps: offset used when jumping to a step */
 .pq-scrolly-step {
-  scroll-snap-align: start;
   scroll-margin-top: calc(
     var(--pq-header-h, 56px) + var(--pq-scrolly-offset-top, 236px)
   );
 }
 
-.pq-scrolly-step:first-child {
-  scroll-snap-align: none;
-}
-
 @media (min-width: 640px) {
   .pq-scrolly-step {
-    scroll-snap-align: start;
-    scroll-snap-stop: always;
     scroll-margin-top: calc(var(--pq-header-h, 64px) + 4.25rem);
-  }
-
-  .pq-scrolly-step:first-child {
-    scroll-snap-align: none;
   }
 }
 

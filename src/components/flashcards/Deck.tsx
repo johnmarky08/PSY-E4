@@ -216,7 +216,7 @@ export function Deck({
         </div>
 
         {/* DECK HEADER CARD */}
-        <div data-pq-page-header className="pq-page-header-snap rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-6">
+        <div data-pq-page-header className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-6">
           <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
             <div className="min-w-0">
               <h1 className="text-base font-bold leading-snug text-[#0F2E12] sm:text-lg">
@@ -306,7 +306,7 @@ export function Deck({
             </div>
           </div>
         ) : (
-          <div className="pq-section-snap space-y-4">
+          <div className="space-y-4">
             <AnimatedContentSwap swapKey={card.key} direction="forward">
               <div className="pq-flip-stage">
                 <button

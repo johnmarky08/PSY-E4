@@ -199,7 +199,7 @@ ok((await db.query(`select * from quiz_attempt_items where attempt_id=$1`, [prac
 
 // challenge without end date: answers never visible to the student
 await as("service_role");
-const chId = "e4000000-0000-4000-8006-000000000001";
+const chId = "e4000000-0000-4000-8006-000000000004"; // seeded "Timed Challenge"
 const challenge = (await one(`select public.create_attempt($1::jsonb, $2::jsonb) as id`, [JSON.stringify({ user_id: student, mode: "challenge", challenge_id: chId, module_ids: [], question_types: ["identification"], question_count: 2, time_limit_seconds: 120 }), items])).id;
 const citem = (await one(`select id from quiz_attempt_items where attempt_id=$1 and position=1`, [challenge])).id;
 await db.query(`select public.record_answer($1,$2,$3,'conditioning',true)`, [challenge, citem, student]);
@@ -225,6 +225,24 @@ const c3item = (await one(`select id from quiz_attempt_items where attempt_id=$1
 ok((await one(`select public.record_answer($1,$2,$3,'conditioning',true) as r`, [c3, c3item, student])).r === "TIME_UP", "late challenge answer rejected (TIME_UP)");
 await db.query(`select public.finalize_stale_attempts($1)`, [student]);
 ok((await one(`select status, duration_ms from quiz_attempts where id=$1`, [c3])).duration_ms === 60000, "overdue challenge finalized with capped duration");
+
+// per-module board: a custom-mix run only scores on the modules whose questions were answered right
+await as("service_role");
+const [modA, modB, modC] = ["01", "02", "03"].map((n) => `e4000000-0000-4000-8000-0000000000${n}`);
+const termA = (await one(`select id from key_terms where module_id=$1 limit 1`, [modA])).id;
+const termB = (await one(`select id from key_terms where module_id=$1 limit 1`, [modB])).id;
+const mixItem = (position, key_term_id) => ({ position, type: "identification", key_term_id, manual_question_id: null, section_id: null, prompt: "?", prompt_image_path: null, choices: null, correct_answer: "x", accepted_answers: [], explanation: null });
+const mix = (await one(`select public.create_attempt($1::jsonb, $2::jsonb) as id`, [JSON.stringify({ user_id: student, mode: "challenge", challenge_id: chId, module_ids: [modA, modB], question_types: ["identification"], question_count: 2, time_limit_seconds: 120 }), JSON.stringify([mixItem(1, termA), mixItem(2, termB)])])).id;
+const mixItems = (await db.query(`select id, position from quiz_attempt_items where attempt_id=$1 order by position`, [mix])).rows;
+await db.query(`select public.record_answer($1,$2,$3,'x',true)`, [mix, mixItems[0].id, student]);
+await db.query(`select public.record_answer($1,$2,$3,'y',false)`, [mix, mixItems[1].id, student]);
+await db.query(`select * from public.finalize_attempt($1)`, [mix]);
+await as("authenticated", student);
+const boardA = (await db.query(`select * from public.get_module_leaderboard($1, 50)`, [modA])).rows;
+ok(boardA.length === 1 && boardA[0].is_me && boardA[0].score > 100 && boardA[0].score <= 150, `module board counts that module's correct answers (${boardA[0]?.score})`);
+ok((await db.query(`select * from public.get_module_leaderboard($1, 50)`, [modB])).rows.length === 0, "module board ignores runs with no correct answers on that module");
+ok((await db.query(`select * from public.get_module_leaderboard($1, 50)`, [modC])).rows.length === 0, "module board ignores runs that didn't include the module");
+await as("service_role");
 
 // rate limiter
 let allowed = 0;

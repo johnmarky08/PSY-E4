@@ -1,5 +1,5 @@
 {
-  "name": "psychquest",
+  "name": "psy-e4",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -41,6 +41,7 @@
     "lucide-react": "1.87.0",
     "mammoth": "1.13.0",
     "next": "16.5.0",
+    "nodemailer": "10.6.3",
     "pdfjs-dist": "^4.10.38",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -51,6 +52,7 @@
     "@electric-sql/pglite": "0.6.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "22.20.7",
+    "@types/nodemailer": "8.0.2",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "eslint": "10.16.0",

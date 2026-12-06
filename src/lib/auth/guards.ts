@@ -3,14 +3,16 @@ import "server-only";
 import { cache } from "react";
 import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
-import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { ActionError } from "@/lib/server/action";
 import type { Profile } from "@/types/db";
 
+/** The signed-in user, taken from the verified JWT (only what the app reads). */
+export type AuthUser = { id: string; email: string | null };
+
 export type AuthContext = {
   supabase: Awaited<ReturnType<typeof createClient>>;
-  user: User;
+  user: AuthUser;
   profile: Profile;
 };
 
@@ -18,10 +20,17 @@ const PROFILE_COLUMNS =
   "id, username, display_name, avatar_url, course, year_level, section, role, is_active, onboarded, username_changed_at, created_at";
 
 /**
- * Loads the verified user (getUser() asks the Auth server, so revoked or
- * forged sessions fail) and their profile. Memoized per request.
- * The role is read from the database on every request, never from the JWT,
- * so promotions/demotions take effect immediately.
+ * Loads the verified user and their profile. Memoized per request.
+ *
+ * getClaims() verifies the JWT signature locally with the project's published
+ * signing keys (no Auth server round trip on every render; on legacy HS256
+ * projects it falls back to asking the Auth server). Forged or expired tokens
+ * fail. A session signed out elsewhere stays usable until its JWT expires
+ * (auth.jwt_expiry, 1 hour), which is the standard Supabase SSR trade-off.
+ *
+ * The role and is_active flag are read from the database on every request,
+ * never from the JWT, so promotions, demotions and deactivations take effect
+ * immediately.
  */
 export const getAuthContext = cache(async (): Promise<AuthContext | null> => {
   // Auth is per-request: Supabase reads the clock (Date.now) to check token expiry,
@@ -29,15 +38,17 @@ export const getAuthContext = cache(async (): Promise<AuthContext | null> => {
   // partial prefetching would otherwise try to prerender it).
   await connection();
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.getUser();
-  if (error || !data.user) return null;
+  const { data, error } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  if (error || !claims?.sub) return null;
   const { data: profile } = await supabase
     .from("profiles")
     .select(PROFILE_COLUMNS)
-    .eq("id", data.user.id)
+    .eq("id", claims.sub)
     .maybeSingle<Profile>();
   if (!profile) return null;
-  return { supabase, user: data.user, profile };
+  const email = typeof claims.email === "string" && claims.email ? claims.email : null;
+  return { supabase, user: { id: claims.sub, email }, profile };
 });
 
 // ---------------------------------------------------------------------------
@@ -63,7 +74,11 @@ export async function requireAdmin(): Promise<AuthContext> {
 
 export async function requireUserPage(nextPath?: string): Promise<AuthContext> {
   const ctx = await getAuthContext();
-  if (!ctx) redirect(nextPath ? `/login?next=${encodeURIComponent(nextPath)}` : "/login");
+  // No usable session. The proxy has already sent requests with no session to /login,
+  // so reaching this point means a stale one: the JWT is valid but its user or profile
+  // is gone. Plain /login would bounce straight back here (the proxy sends signed-in
+  // users home), so clear the session first.
+  if (!ctx) redirect(nextPath ? `/auth/signout?next=${encodeURIComponent(nextPath)}` : "/auth/signout");
   if (!ctx.profile.is_active) redirect("/auth/signout?reason=inactive");
   return ctx;
 }

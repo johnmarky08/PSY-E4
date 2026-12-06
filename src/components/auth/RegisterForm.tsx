@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/Input";
 import {
   clearPostLoginLogoPending,
   markPostLoginLogoPending,
-} from "@/components/ui/PsychQuestLogo";
+} from "@/components/ui/PsyE4Logo";
 import { toast } from "@/components/ui/Toaster";
 import { username as usernameSchema } from "@/lib/validation/common";
 import { signUpSchema } from "@/lib/validation/schemas";
@@ -30,6 +30,9 @@ const CLIENT_RESERVED_USERNAMES = new Set([
   "support",
   "help",
   "psychquest",
+  "psye4",
+  "psy_e4",
+  "psy.e4",
   "moderator",
   "mod",
   "system",
@@ -193,7 +196,7 @@ export function RegisterForm({
         </div>
 
         <div className="space-y-1.5">
-          <h2 className="text-xl font-bold text-[#0F2E12] sm:text-2xl">
+          <h2 className="text-lg font-bold text-[#0F2E12] sm:text-2xl">
             Confirm Your Email
           </h2>
           <p className="mx-auto max-w-md text-xs leading-relaxed text-[#606F49] sm:text-sm">
@@ -258,7 +261,7 @@ export function RegisterForm({
           <div className="space-y-1.5">
             <label
               htmlFor="signup-display-name"
-              className="block text-sm font-medium text-[#0F2E12]"
+              className="block text-[13px] font-medium text-[#0F2E12] sm:text-sm"
             >
               Display Name
             </label>
@@ -292,7 +295,7 @@ export function RegisterForm({
             <div className="flex items-center justify-between gap-1.5">
               <label
                 htmlFor="signup-username"
-                className="block text-sm font-medium text-[#0F2E12]"
+                className="block text-[13px] font-medium text-[#0F2E12] sm:text-sm"
               >
                 Username
               </label>
@@ -355,7 +358,7 @@ export function RegisterForm({
           <div className="flex flex-wrap items-center justify-between gap-1">
             <label
               htmlFor="signup-email"
-              className="block text-sm font-medium text-[#0F2E12]"
+              className="block text-[13px] font-medium text-[#0F2E12] sm:text-sm"
             >
               Email Address
             </label>
@@ -401,7 +404,7 @@ export function RegisterForm({
         <div className="space-y-2">
           <label
             htmlFor="signup-password"
-            className="block text-sm font-medium text-[#0F2E12]"
+            className="block text-[13px] font-medium text-[#0F2E12] sm:text-sm"
           >
             Password
           </label>
@@ -475,7 +478,7 @@ export function RegisterForm({
         <div className="space-y-1.5">
           <label
             htmlFor="signup-confirm-password"
-            className="block text-sm font-medium text-[#0F2E12]"
+            className="block text-[13px] font-medium text-[#0F2E12] sm:text-sm"
           >
             Confirm Password
           </label>

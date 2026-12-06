@@ -187,7 +187,13 @@ export const startAttemptSchema = z.discriminatedUnion("mode", [
     types: z.array(questionType).min(1, "Pick at least one question type.").max(3),
     count: z.number().int().min(1).max(100),
   }),
-  z.object({ mode: z.literal("challenge"), challengeId: uuid }),
+  z.object({
+    mode: z.literal("challenge"),
+    challengeId: uuid,
+    // Scope chosen by the student (one module or a custom mix). Omitted = all of
+    // the challenge's modules. Must be a subset of the challenge's modules.
+    moduleIds: z.array(uuid).min(1).max(50).optional(),
+  }),
 ]);
 
 export const submitAnswerSchema = z.object({

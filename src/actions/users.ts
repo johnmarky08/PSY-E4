@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { SITE_URL } from "@/lib/env";
+import { sendPasswordResetEmail } from "@/lib/email/auth-emails";
 import { ActionError, check, fromDbError, runAction } from "@/lib/server/action";
 import { RESERVED_USERNAMES, countOtherActiveAdmins, isUsernameTaken } from "@/lib/server/auth-helpers";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
@@ -86,10 +86,13 @@ export async function sendPasswordReset(userId: unknown): Promise<ActionResult<n
     const admin = createAdminClient();
     const { data } = await admin.auth.admin.getUserById(id);
     if (!data.user?.email) throw new ActionError("NOT_FOUND");
-    const { error } = await admin.auth.resetPasswordForEmail(data.user.email, {
-      redirectTo: `${SITE_URL}/auth/callback?next=/reset-password`,
-    });
-    if (error) throw new ActionError("INTERNAL");
+    try {
+      if (!(await sendPasswordResetEmail(data.user.email, { sentByAdmin: true }))) throw new ActionError("NOT_FOUND");
+    } catch (error) {
+      if (error instanceof ActionError) throw error;
+      console.error("[sendPasswordReset] email not sent:", error instanceof Error ? error.message : error);
+      throw new ActionError("INTERNAL", "The reset email could not be sent. Check the Gmail settings.");
+    }
     await audit({ actorId: ctx.user.id, action: "password_reset_sent", target: id });
     return null;
   });

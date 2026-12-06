@@ -570,6 +570,28 @@ export function ModuleReaderClient({
     };
   }, [sections, viewMode]);
 
+  // Toggle the key-terms drawer; when opening it while scrolled past the
+  // reader controls, bring the drawer (top of the reader surface) into view.
+  const toggleGlossary = useCallback(() => {
+    const opening = !showGlossary;
+    setShowGlossary(opening);
+    const surface = readerSurfaceRef.current;
+    if (!opening || !surface || document.fullscreenElement) return;
+    const headerH =
+      parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue(
+          "--pq-header-h",
+        ),
+      ) || 64;
+    const top = surface.getBoundingClientRect().top;
+    if (top < headerH) {
+      window.scrollTo({
+        top: window.scrollY + top - headerH - 16,
+        behavior: "smooth",
+      });
+    }
+  }, [showGlossary]);
+
   const jumpToSection = useCallback(
     (index: number) => {
       scrollClickLockRef.current = Date.now() + 720;
@@ -855,7 +877,7 @@ export function ModuleReaderClient({
       )}
 
       {/* DARK MOSS MODULE HERO HEADER */}
-      <section data-pq-page-header className="pq-page-header-snap relative overflow-hidden bg-[#0F2E12] px-4 pb-8 pt-4 text-white sm:px-6 sm:pb-12 sm:pt-6 lg:px-8">
+      <section data-pq-page-header className="relative overflow-hidden bg-[#0F2E12] px-4 pb-8 pt-4 text-white sm:px-6 sm:pb-12 sm:pt-6 lg:px-8">
         <div
           aria-hidden="true"
           data-sr-parallax="0.24"
@@ -960,14 +982,6 @@ export function ModuleReaderClient({
                   {formatOrdinalYear(yr)}
                 </span>
               ))}
-              {effectiveModule.exam_periods.map((ep) => (
-                <span
-                  key={ep}
-                  className="inline-flex items-center rounded-full bg-[#E6F0DF] px-3.5 py-1 text-xs font-semibold text-[#0F2E12]"
-                >
-                  {capitalize(ep)}
-                </span>
-              ))}
               {effectiveModule.tags.map((tag) => (
                 <Link
                   key={tag.id}
@@ -1017,6 +1031,55 @@ export function ModuleReaderClient({
                 {sections.length === 1 ? "section" : "sections"}
               </span>
             </div>
+
+            {/* Quick Key-Terms Count & Animated Toggle */}
+            {effectiveModule.keyTerms.length > 0 && (
+              <div
+                className={`mt-3 border-b pb-3.5 ${
+                  darkReader ? "border-white/10" : "border-[#EEF3E9]"
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={toggleGlossary}
+                  aria-expanded={showGlossary}
+                  className={`flex min-h-10 w-full items-center justify-between rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all cursor-pointer ${
+                    showGlossary
+                      ? "border-[#245A1F] bg-[#245A1F] text-white shadow-2xs"
+                      : darkReader
+                        ? "border-white/10 bg-[#1B311F] text-[#DCEBCA] hover:bg-[#223D27]"
+                        : "border-[#ddead1] bg-[#F8FAF6] text-[#245A1F] hover:bg-[#EEF3E9]"
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <BookMarked
+                      className="h-4 w-4"
+                      strokeWidth={1.9}
+                      aria-hidden="true"
+                    />
+                    <span>Key Terms in Module</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold ${
+                        showGlossary
+                          ? "bg-white/20 text-white"
+                          : "bg-[#245A1F] text-white"
+                      }`}
+                    >
+                      {effectiveModule.keyTerms.length}
+                    </span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 transition-transform duration-250 ease-[var(--pq-ease-out)] ${
+                        showGlossary ? "rotate-180" : ""
+                      }`}
+                      strokeWidth={2}
+                      aria-hidden="true"
+                    />
+                  </span>
+                </button>
+              </div>
+            )}
 
             {sections.length === 0 ? (
               <p
@@ -1132,55 +1195,6 @@ export function ModuleReaderClient({
                 })}
               </ol>
             )}
-
-            {/* Quick Key-Terms Count & Animated Toggle */}
-            {effectiveModule.keyTerms.length > 0 && (
-              <div
-                className={`mt-4 border-t pt-3.5 ${
-                  darkReader ? "border-white/10" : "border-[#EEF3E9]"
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => setShowGlossary((v) => !v)}
-                  aria-expanded={showGlossary}
-                  className={`flex min-h-10 w-full items-center justify-between rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all cursor-pointer ${
-                    showGlossary
-                      ? "border-[#245A1F] bg-[#245A1F] text-white shadow-2xs"
-                      : darkReader
-                        ? "border-white/10 bg-[#1B311F] text-[#DCEBCA] hover:bg-[#223D27]"
-                        : "border-[#ddead1] bg-[#F8FAF6] text-[#245A1F] hover:bg-[#EEF3E9]"
-                  }`}
-                >
-                  <span className="inline-flex items-center gap-2">
-                    <BookMarked
-                      className="h-4 w-4"
-                      strokeWidth={1.9}
-                      aria-hidden="true"
-                    />
-                    <span>Key Terms in Module</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold ${
-                        showGlossary
-                          ? "bg-white/20 text-white"
-                          : "bg-[#245A1F] text-white"
-                      }`}
-                    >
-                      {effectiveModule.keyTerms.length}
-                    </span>
-                    <ChevronDown
-                      className={`h-3.5 w-3.5 transition-transform duration-250 ease-[var(--pq-ease-out)] ${
-                        showGlossary ? "rotate-180" : ""
-                      }`}
-                      strokeWidth={2}
-                      aria-hidden="true"
-                    />
-                  </span>
-                </button>
-              </div>
-            )}
           </aside>
 
           {/* MAIN READING SURFACE CARD */}
@@ -1211,7 +1225,7 @@ export function ModuleReaderClient({
               {displayFormatMode === "web" && sections.length > 0 && (
                 <nav
                   aria-label="Module sections in fullscreen"
-                  className="pq-scroll-x pq-snap-x mt-3 flex items-center gap-2 border-b border-[#EEF3E9] pb-2 dark:border-white/10"
+                  className="pq-scroll-x mt-3 flex items-center gap-2 border-b border-[#EEF3E9] pb-2 dark:border-white/10"
                 >
                   {sections.map((section, idx) => (
                     <button
@@ -1219,7 +1233,7 @@ export function ModuleReaderClient({
                       type="button"
                       onClick={() => jumpToSection(idx)}
                       aria-current={idx === activeIndex ? "location" : undefined}
-                      className={`pq-snap-item inline-flex min-h-9 shrink-0 items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                      className={`inline-flex min-h-9 shrink-0 items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                         idx === activeIndex
                           ? "border-[#245A1F] bg-[#245A1F] text-white"
                           : "border-[#ddead1] bg-white text-[#4b6043] hover:bg-[#EEF3E9] dark:border-white/10 dark:bg-[#1B311F] dark:text-[#CFE1B9] dark:hover:bg-[#223D27]"

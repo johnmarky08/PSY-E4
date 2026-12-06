@@ -1,9 +1,28 @@
 import React from "react";
 import Link from "next/link";
-import { BookOpen, ChevronRight, Layers, ShieldCheck, Timer } from "lucide-react";
+import {
+  BookOpen,
+  KeyRound,
+  Layers,
+  ShieldCheck,
+  Sparkles,
+  Timer,
+} from "lucide-react";
 import { HeroCrestMedallion } from "@/components/module/DashboardIllustrations";
 import { AnimatedContentSwap, BlurText } from "@/components/ui/MotionPrimitives";
-import { PsychQuestLogoMark } from "@/components/ui/PsychQuestLogo";
+import { PsyE4LogoMark } from "@/components/ui/PsyE4Logo";
+
+const EYEBROWS = {
+  login: { label: "Welcome back", icon: ShieldCheck },
+  signup: { label: "New student", icon: Sparkles },
+  recovery: { label: "Account recovery", icon: KeyRound },
+} as const;
+
+const MOBILE_FEATURES = [
+  { icon: BookOpen, label: "Course modules" },
+  { icon: Layers, label: "Flashcards" },
+  { icon: Timer, label: "Timed sprints" },
+];
 
 export function AuthShell({
   activeTab,
@@ -24,6 +43,8 @@ export function AuthShell({
   const signupHref = nextPath
     ? `/signup?next=${encodeURIComponent(nextPath)}`
     : "/signup";
+  const eyebrow = EYEBROWS[activeTab ?? "login"];
+  const EyebrowIcon = eyebrow.icon;
 
   return (
     <div className="w-full max-w-full overflow-x-clip sm:pb-12">
@@ -39,44 +60,49 @@ export function AuthShell({
           }}
         />
 
+        {/* Mobile-only decorative rings (the crest medallion takes over from sm+) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-14 -top-12 h-44 w-44 rounded-full border border-white/10 sm:hidden"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-4 -top-2 h-24 w-24 rounded-full border border-[#A9C78B]/20 sm:hidden"
+        />
+
         <div className="relative mx-auto flex max-w-5xl items-center justify-between gap-4">
           <div className="min-w-0 max-w-xl">
-            <div className="pq-auth-brand-lockup mb-4 flex items-center gap-3">
-              <PsychQuestLogoMark
-                size="md"
-                className="pq-auth-brand-mark"
-              />
-              <div className="min-w-0">
-                <BlurText
-                  as="h2"
-                  text="PSY E4"
-                  triggerKey={activeTab ?? "auth"}
-                  staggerMs={55}
-                  className="pq-auth-brand-name text-lg font-extrabold uppercase leading-none tracking-[0.2em] text-[#F1F8EB] sm:text-xl"
-                />
-                <p className="mt-1.5 text-[10px] font-semibold uppercase tracking-[0.13em] text-[#CFE1B9] sm:text-[11px]">
-                  Psychology Academic Hub
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-1 text-[11px] font-medium text-[#CFE1B9] sm:text-xs">
-              <span>College of Arts &amp; Sciences</span>
-              <ChevronRight className="h-3.5 w-3.5 opacity-75" strokeWidth={2} aria-hidden="true" />
-              <span className="text-[#DCEBCA]">Student Access</span>
-            </div>
-
-            <div className="mt-2 flex items-center gap-3">
+            <span className="mb-2.5 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#CFE1B9] sm:text-[11px]">
+              <EyebrowIcon className="h-3.5 w-3.5 text-[#A9C78B]" strokeWidth={2} aria-hidden="true" />
+              <span>{eyebrow.label}</span>
+            </span>
+            <div className="flex items-center gap-3">
               <BlurText
                 as="h1"
                 text={heading}
                 triggerKey={activeTab ?? heading}
-                className="text-2xl font-bold text-white sm:text-3xl"
+                className="text-xl font-bold text-white sm:text-3xl"
               />
             </div>
 
             <p className="mt-1.5 text-xs leading-relaxed text-[#CFE1B9]/90 sm:text-sm">
               {subheading}
             </p>
+
+            {/* Compact feature chips: mirror the lg+ highlights panel on smaller screens */}
+            {activeTab !== "recovery" && (
+              <ul className="mt-4 flex flex-wrap gap-1.5 lg:hidden">
+                {MOBILE_FEATURES.map(({ icon: Icon, label }) => (
+                  <li
+                    key={label}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#163B19]/80 px-2.5 py-1 text-[11px] font-medium text-[#DCEBCA]"
+                  >
+                    <Icon className="h-3.5 w-3.5 text-[#A9C78B]" strokeWidth={1.9} aria-hidden="true" />
+                    <span>{label}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           <div className="hidden shrink-0 sm:block">
@@ -93,7 +119,7 @@ export function AuthShell({
             <div className="space-y-6">
               <div>
                 <div className="flex items-center gap-3">
-                  <PsychQuestLogoMark size="md" mode="reveal" />
+                  <PsyE4LogoMark size="md" mode="reveal" />
                   <span className="inline-flex items-center rounded-full border border-white/10 bg-[#163B19] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#A9C78B]">
                     PSY E4 Academic Hub
                   </span>
@@ -142,7 +168,7 @@ export function AuthShell({
               </ul>
             </div>
 
-            <div className="rounded-2xl border border-white/10 bg-[#153818] p-4 text-xs text-[#B5C99A]">
+            <div className="mt-8 rounded-2xl border border-white/10 bg-[#153818] p-4 text-xs text-[#B5C99A]">
               <p className="inline-flex items-center gap-1.5 font-semibold text-[#DCEBCA]">
                 <ShieldCheck className="h-4 w-4 text-[#A9C78B]" strokeWidth={2} aria-hidden="true" />
                 <span>University Account Security</span>
@@ -174,7 +200,7 @@ export function AuthShell({
                   href={loginHref}
                   role="tab"
                   aria-selected={activeTab === "login"}
-                  className={`relative z-10 flex min-h-10 min-w-0 items-center justify-center rounded-lg text-center text-sm font-semibold transition-colors duration-200 outline-none ${
+                  className={`relative z-10 flex min-h-10 min-w-0 items-center justify-center rounded-lg text-center text-[13px] font-semibold sm:text-sm transition-colors duration-200 outline-none ${
                     activeTab === "login"
                       ? "pq-nav-active-text text-[#0F2E12]"
                       : "text-[#4b6043] hover:text-[#0F2E12]"
@@ -186,7 +212,7 @@ export function AuthShell({
                   href={signupHref}
                   role="tab"
                   aria-selected={activeTab === "signup"}
-                  className={`relative z-10 flex min-h-10 min-w-0 items-center justify-center rounded-lg text-center text-sm font-semibold transition-colors duration-200 outline-none ${
+                  className={`relative z-10 flex min-h-10 min-w-0 items-center justify-center rounded-lg text-center text-[13px] font-semibold sm:text-sm transition-colors duration-200 outline-none ${
                     activeTab === "signup"
                       ? "pq-nav-active-text text-[#0F2E12]"
                       : "text-[#4b6043] hover:text-[#0F2E12]"

@@ -1087,7 +1087,6 @@ function filterPreviewCatalog(f: LibraryFilters): StudyLibraryItem[] {
     if (f.subject && m.subject.id !== f.subject) return false;
     if (f.difficulty && m.difficulty !== f.difficulty) return false;
     if (f.year && !m.year_levels.includes(f.year)) return false;
-    if (f.exam && !m.exam_periods.includes(f.exam)) return false;
     if (f.tags?.length && !f.tags.every((slug) => m.tags.some((t) => t.slug === slug))) {
       return false;
     }
@@ -1310,6 +1309,53 @@ export async function loadReaderModuleData(
   };
 }
 
+const SUGGESTED_TERM_COUNT = 6;
+
+/**
+ * Picks a stable-for-the-day sample of distinct terms so the chips don't
+ * reshuffle on every search keystroke but still rotate over time.
+ */
+function pickSuggestedTerms(terms: string[]): string[] {
+  const unique = new Map<string, string>();
+  for (const t of terms) {
+    const trimmed = t.trim();
+    if (trimmed && !unique.has(trimmed.toLowerCase())) {
+      unique.set(trimmed.toLowerCase(), trimmed);
+    }
+  }
+  const list = Array.from(unique.values()).sort((a, b) => a.localeCompare(b));
+  let seed = Math.floor(Date.now() / 86_400_000) || 1;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list.slice(0, SUGGESTED_TERM_COUNT);
+}
+
+/** Suggested search chips drawn from enabled key terms of published modules. */
+async function loadSuggestedTerms(
+  ctx: Awaited<ReturnType<typeof requireUserPage>>,
+): Promise<string[]> {
+  const { data, error } = await ctx.supabase
+    .from("key_terms")
+    .select("term, module:modules!inner(status, deleted_at)")
+    .eq("is_enabled", true)
+    .eq("module.status", "published")
+    .is("module.deleted_at", null)
+    .limit(500);
+  if (error) {
+    console.error("[loadSuggestedTerms]", error.message);
+    return [];
+  }
+  return pickSuggestedTerms(
+    ((data ?? []) as { term: string }[]).map((row) => row.term),
+  );
+}
+
 /**
  * Loads global Study Search results (`/search?q=...`) combining full-text
  * section snippet matches (`searchContent`) and matching published modules.
@@ -1318,14 +1364,6 @@ export async function loadSearchPageData(
   rawQuery?: string,
 ): Promise<SearchPagePayload> {
   const query = (rawQuery ?? "").trim().slice(0, 200);
-  const suggestedTerms = [
-    "Classical conditioning",
-    "Superego",
-    "Positive reinforcement",
-    "Working memory",
-    "Secure attachment",
-    "Job analysis",
-  ];
 
   if (!IS_PRODUCTION && !IS_SUPABASE_CONFIGURED) {
     return {
@@ -1333,7 +1371,11 @@ export async function loadSearchPageData(
       query,
       matchingModules: query ? filterPreviewCatalog({ q: query }) : [],
       searchGroups: query ? previewSearchContent(query) : [],
-      suggestedTerms,
+      suggestedTerms: pickSuggestedTerms(
+        PREVIEW_CATALOG.flatMap((m) =>
+          m.sections.flatMap((s) => s.terms.map((t) => t.term)),
+        ),
+      ),
     };
   }
 
@@ -1344,11 +1386,12 @@ export async function loadSearchPageData(
       query: "",
       matchingModules: [],
       searchGroups: [],
-      suggestedTerms,
+      suggestedTerms: await loadSuggestedTerms(ctx),
     };
   }
 
-  const [matchingModules, searchGroups, sectionRowsRes] = await Promise.all([
+  const [suggestedTerms, matchingModules, searchGroups, sectionRowsRes] = await Promise.all([
+    loadSuggestedTerms(ctx),
     listLibraryModules(ctx, { q: query }),
     searchContent(ctx, query),
     ctx.supabase.from("sections").select("module_id").is("deleted_at", null),

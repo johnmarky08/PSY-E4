@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import type { AuthContext } from "@/lib/auth/guards";
 import { orderDeck, type DeckCard } from "@/lib/flashcards/leitner";
 
@@ -81,8 +82,10 @@ export async function getDeck(
 
 /**
  * Number of visible cards due now. Progress rows can outlive module trash/draft changes.
+ * Memoized per request (the nav badge and the dashboard both ask for it; the auth
+ * context is one object per request, so it is a stable cache key).
  */
-export async function countDueFlashcards(ctx: AuthContext): Promise<number> {
+export const countDueFlashcards = cache(async function countDueFlashcards(ctx: AuthContext): Promise<number> {
   const dueAt = new Date().toISOString();
   const [terms, manualCards] = await Promise.all([
     ctx.supabase
@@ -108,4 +111,4 @@ export async function countDueFlashcards(ctx: AuthContext): Promise<number> {
       .is("manual_flashcard.module.deleted_at", null),
   ]);
   return (terms.count ?? 0) + (manualCards.count ?? 0);
-}
+});

@@ -4,7 +4,7 @@
   // https://supabase.com/docs/guides/local-development/cli/config
   // A string used to distinguish different Supabase projects on the same host. Defaults to the
   // working directory name when running `supabase init`.
-  "project_id": "psychquest",
+  "project_id": "psy-e4",
 
   "api": {
     "enabled": true,
@@ -234,9 +234,13 @@
       // Number of anonymous sign-ins that can be made per hour per IP address. Requires enable_anonymous_sign_ins = true.
       "anonymous_users": 30,
       // Number of sessions that can be refreshed in a 5 minute interval per IP address.
-      "token_refresh": 150,
+      // Sign-in and session refresh run on the app SERVER, so Supabase sees the server's few
+      // IPs for every student: these must cover the whole user base, not one person.
+      // The hosted project does not read this file: set the same values in the dashboard
+      // (Authentication > Rate Limits). The app enforces its own per-account limits.
+      "token_refresh": 1800,
       // Number of sign up and sign-in requests that can be made in a 5 minute interval per IP address (excludes anonymous users).
-      "sign_in_sign_ups": 30,
+      "sign_in_sign_ups": 600,
       // Number of OTP / Magic link verifications that can be made in a 5 minute interval per IP address.
       "token_verifications": 30,
       // Number of Web3 logins that can be made in a 5 minute interval per IP address.

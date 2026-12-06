@@ -137,6 +137,26 @@ export async function getLeaderboard(
   return (data ?? []) as LeaderboardRow[];
 }
 
+/**
+ * Per-module board: only points earned on that module's questions count, from
+ * any challenge run that included it (all modules, single module, or a mix).
+ * Callers finalize stale attempts first (see getLeaderboard).
+ */
+export async function getModuleLeaderboard(
+  ctx: AuthContext,
+  moduleId: string,
+): Promise<LeaderboardRow[]> {
+  const { data, error } = await ctx.supabase.rpc("get_module_leaderboard", {
+    p_module_id: moduleId,
+    p_limit: 50,
+  });
+  if (error) {
+    console.error("[getModuleLeaderboard]", error.message);
+    return [];
+  }
+  return (data ?? []) as LeaderboardRow[];
+}
+
 export type ChallengeListItem = ChallengeRow & {
   best: { score: number; duration_ms: number | null } | null;
   playedThisWeek: boolean;

@@ -5,7 +5,7 @@ import { AppNav } from "@/components/layout/AppNav";
 import { Footer } from "@/components/layout/Footer";
 import { PageShell } from "@/components/layout/PageShell";
 import { AccountAnimatedSkeleton } from "@/components/ui/AnimatedSkeleton";
-import { PostLoginLogoGate } from "@/components/ui/PsychQuestLogo";
+import { PostLoginLogoGate } from "@/components/ui/PsyE4Logo";
 import { loadAccountPageData } from "@/lib/data/practice";
 
 export const metadata: Metadata = {

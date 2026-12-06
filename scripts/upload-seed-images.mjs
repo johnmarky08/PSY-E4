@@ -5,7 +5,7 @@
 //
 // Needs NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (read from .env.local
 // or .env, the same files the app uses). Safe to re-run: existing files are replaced.
-// Run it once per Supabase project; files survive `fresh.sql` and the module replace.
+// Run it once per Supabase project; files survive `reset.sql` and `wipe-content.sql`.
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";

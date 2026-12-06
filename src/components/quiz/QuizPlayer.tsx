@@ -545,7 +545,7 @@ export function QuizPlayer({
           {currentFeedback && (
             <div
               role="status"
-              className={`pq-section-snap mt-5 rounded-2xl border p-4 ${
+              className={`mt-5 rounded-2xl border p-4 ${
                 currentFeedback.isCorrect
                   ? "border-[#95bb72] bg-[#EEF3E9] text-[#0F2E12]"
                   : "border-amber-200 bg-amber-50/90 text-amber-950"

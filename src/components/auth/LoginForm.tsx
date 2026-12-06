@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/Input";
 import {
   clearPostLoginLogoPending,
   markPostLoginLogoPending,
-} from "@/components/ui/PsychQuestLogo";
+} from "@/components/ui/PsyE4Logo";
 import { toast } from "@/components/ui/Toaster";
 import { signInSchema } from "@/lib/validation/schemas";
 
@@ -21,6 +21,9 @@ function callbackErrorMessage(code?: string | null): string | null {
   }
   if (code === "inactive") {
     return "Your account has been deactivated. Contact an administrator.";
+  }
+  if (code === "session") {
+    return "Your session has expired. Please sign in again.";
   }
   return "Please sign in to continue.";
 }
@@ -122,7 +125,7 @@ export function LoginForm({
         <div className="space-y-1.5">
           <label
             htmlFor="login-identifier"
-            className="block text-sm font-medium text-[#0F2E12]"
+            className="block text-[13px] font-medium text-[#0F2E12] sm:text-sm"
           >
             Username or Email
           </label>
@@ -163,7 +166,7 @@ export function LoginForm({
         <div className="space-y-1.5">
           <label
             htmlFor="login-password"
-            className="block text-sm font-medium text-[#0F2E12]"
+            className="block text-[13px] font-medium text-[#0F2E12] sm:text-sm"
           >
             Password
           </label>

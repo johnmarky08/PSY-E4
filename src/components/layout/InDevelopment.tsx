@@ -43,13 +43,13 @@ export function InDevelopment({
         {subRoutes.length > 0 && (
           <nav
             aria-label={`${sectionLabel} sub-navigation`}
-            className="pq-scroll-x pq-snap-x mt-4 flex w-full max-w-full min-w-0 items-center gap-2 pb-2"
+            className="pq-scroll-x mt-4 flex w-full max-w-full min-w-0 items-center gap-2 pb-2"
           >
             {subRoutes.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`pq-snap-item inline-flex min-h-9 shrink-0 items-center rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex min-h-9 shrink-0 items-center rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                   item.active
                     ? "bg-[#0F2E12] text-white"
                     : "border border-[#ddead1] bg-[#F4F7F1] text-[#245A1F] active:bg-[#ddead1] hover:bg-[#ddead1]"
@@ -143,13 +143,13 @@ export function InDevelopment({
           {subRoutes.length > 0 && (
             <nav
               aria-label={`${sectionLabel} routes`}
-              className="pq-scroll-x pq-snap-x mb-6 flex w-full max-w-full min-w-0 items-center gap-2 border-b border-[#EEF3E9] pb-3"
+              className="pq-scroll-x mb-6 flex w-full max-w-full min-w-0 items-center gap-2 border-b border-[#EEF3E9] pb-3"
             >
               {subRoutes.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`pq-snap-item inline-flex min-h-9 shrink-0 items-center rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`inline-flex min-h-9 shrink-0 items-center rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                     item.active
                       ? "bg-[#0F2E12] text-white"
                       : "border border-[#ddead1] bg-[#F4F7F1] text-[#245A1F] active:bg-[#ddead1] hover:bg-[#ddead1]"

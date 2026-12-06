@@ -48,13 +48,13 @@ export function ForgotPasswordForm() {
           <CheckCircle2 className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
         </div>
         <div className="space-y-1.5">
-          <h2 className="text-xl font-bold text-[#0F2E12] sm:text-2xl">
+          <h2 className="text-lg font-bold text-[#0F2E12] sm:text-2xl">
             Check Your Inbox
           </h2>
           <p className="mx-auto max-w-md text-xs leading-relaxed text-[#606F49] sm:text-sm">
             If an account exists for{" "}
             <strong className="font-semibold text-[#0F2E12]">{email}</strong>, we
-            sent a password recovery link valid for 15 minutes.
+            sent a password recovery link. It expires in 1 hour.
           </p>
         </div>
         <div className="pt-2">
@@ -86,7 +86,7 @@ export function ForgotPasswordForm() {
         <div className="space-y-1.5">
           <label
             htmlFor="forgot-email"
-            className="block text-sm font-medium text-[#0F2E12]"
+            className="block text-[13px] font-medium text-[#0F2E12] sm:text-sm"
           >
             Registered Email Address
           </label>

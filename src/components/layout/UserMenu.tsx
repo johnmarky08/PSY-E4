@@ -34,6 +34,7 @@ import type { Profile } from "@/types/db";
 import { SignOutButton } from "./SignOutButton";
 
 function resolveAvatarSrc(raw?: string | null): string | null {
+  // No picture: the menu shows the user's initial instead.
   if (!raw || !raw.trim()) return null;
   const trimmed = raw.trim();
   if (

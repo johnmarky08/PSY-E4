@@ -8,10 +8,6 @@ function formatDifficulty(level: string | null) {
   return level.charAt(0).toUpperCase() + level.slice(1);
 }
 
-function formatExamPeriod(period: string) {
-  return period.charAt(0).toUpperCase() + period.slice(1);
-}
-
 export function StudyModuleCard({ module }: { module: StudyLibraryItem }) {
   const percent = module.progress?.percent ?? 0;
   const isResuming = percent > 0 && percent < 100;
@@ -30,7 +26,7 @@ export function StudyModuleCard({ module }: { module: StudyLibraryItem }) {
   return (
     <article
       data-sr-item=""
-      className="pq-search-snap-target group flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-[#ddead1] bg-white shadow-news transition-all duration-220 hover:-translate-y-0.5 hover:border-[#87ab69]"
+      className="group flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-[#ddead1] bg-white shadow-news transition-all duration-220 hover:-translate-y-0.5 hover:border-[#87ab69]"
     >
       <div>
         {/* Top Botanical Visual Banner with Pattern 5: Zoom on Scroll inside overflow-hidden */}
@@ -96,8 +92,8 @@ export function StudyModuleCard({ module }: { module: StudyLibraryItem }) {
             </p>
           )}
 
-          {/* Soft Botanical Tag & Exam Period Chips */}
-          {(module.tags.length > 0 || module.exam_periods.length > 0) && (
+          {/* Soft Botanical Tag Chips */}
+          {module.tags.length > 0 && (
             <div className="mt-3.5 flex flex-wrap gap-1.5">
               {module.tags.map((tag) => (
                 <span
@@ -105,14 +101,6 @@ export function StudyModuleCard({ module }: { module: StudyLibraryItem }) {
                   className="rounded-full bg-[#EEF3E9] px-2.5 py-1 text-[11px] font-semibold text-[#245A1F]"
                 >
                   {tag.name}
-                </span>
-              ))}
-              {module.exam_periods.map((ep) => (
-                <span
-                  key={ep}
-                  className="rounded-full bg-[#EEF3E9] px-2.5 py-1 text-[11px] font-semibold text-[#245A1F]"
-                >
-                  {formatExamPeriod(ep)}
                 </span>
               ))}
             </div>

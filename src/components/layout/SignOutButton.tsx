@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, LogOut } from "lucide-react";
 import { signOut } from "@/actions/auth";
 import { invalidateRenderedRoutes } from "@/components/ui/NavigationFeedback";
-import { markSignedOutForRelogin } from "@/components/ui/PsychQuestLogo";
+import { markSignedOutForRelogin } from "@/components/ui/PsyE4Logo";
 
 export function SignOutButton({
   isPreviewMode = false,

@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
-import { POST_LOGIN_LOGO_GATE_FINISHED_EVENT } from "@/components/ui/PsychQuestLogo";
+import { POST_LOGIN_LOGO_GATE_FINISHED_EVENT } from "@/components/ui/PsyE4Logo";
 
 export default function AdminTemplate({
   children,

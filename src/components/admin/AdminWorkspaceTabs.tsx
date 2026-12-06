@@ -68,7 +68,7 @@ export function AdminWorkspaceTabs({
       {/* Workspace Tab Strip */}
       <nav
         aria-label="Workspace tabs"
-        className="pq-scroll-x pq-snap-x mt-5 flex items-center gap-2 border-t border-[#E5EDE0] pt-3.5"
+        className="pq-scroll-x mt-5 flex items-center gap-2 border-t border-[#E5EDE0] pt-3.5"
       >
         {TABS.map((tab) => {
           const isModulesRoot =
@@ -87,7 +87,7 @@ export function AdminWorkspaceTabs({
               key={tab.href}
               href={tab.href}
               aria-current={active ? "page" : undefined}
-              className={`pq-snap-item inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3.5 py-1.5 text-center text-xs font-semibold transition-colors sm:text-sm ${
+              className={`inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3.5 py-1.5 text-center text-xs font-semibold transition-colors sm:text-sm ${
                 active
                   ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] text-[#0F2E12]"
                   : "text-[#606F49] hover:bg-[#EEF3E9] hover:text-[#0F2E12]"

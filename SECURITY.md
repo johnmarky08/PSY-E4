@@ -1,10 +1,10 @@
 # PSY E4 security notes (OWASP Top 10:2025)
 
-No system is "invulnerable". This document lists what defends against each OWASP Top 10 category, and the residual risks we accepted. `npm run test:db` checks most database controls (75 checks), and CI runs it on every push.
+No system is "invulnerable". This document lists what defends against each OWASP Top 10 category, and the residual risks we accepted. `npm run test:db` checks most database controls (78 checks), and CI runs it on every push.
 
 ## A01 Broken Access Control
 
-- **RLS is enabled on every table**; the anon key can read nothing (`revoke all … from anon`). Policies use `is_admin()` / `is_active_user()` from the database, never JWT claims, so role changes apply on the next request.
+- **RLS is enabled on every table**; the anon key can read nothing (`revoke all … from anon`). Policies use `is_admin()` / `is_active_user()` from the database, never JWT claims, so role changes apply on the next request. Policies call them as `(select public.is_admin())` so they run once per query, not once per row (migration 0016); the access rules are the same.
 - Column-level grants: students can update only `username, display_name, course, year_level, section` of their own profile. They cannot change `role`, `is_active`, `onboarded` or `avatar_url`.
 - Quiz rows (`quiz_attempts`, `quiz_attempt_items`) have **no** insert/update grants for API roles. Only service-role SQL functions write them, after the server re-reads ownership.
 - **Answers are never sent before grading.** Items are invisible through the API while an attempt is in progress. Challenge answers stay hidden until the challenge ends (`attempt_items_visible()`).
@@ -16,7 +16,7 @@ No system is "invulnerable". This document lists what defends against each OWASP
 ## A02 Security Misconfiguration
 
 - Security headers on every response: strict CSP (`frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, restricted `connect-src`/`img-src`/`form-action`), HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP. `X-Powered-By` is removed.
-- Secrets: only `NEXT_PUBLIC_*` values reach the browser. The service-role key is in a `server-only` module.
+- Secrets: only `NEXT_PUBLIC_*` values reach the browser. The service-role key and the Gmail App Password (`GMAIL_APP_PASSWORD`) are read only in `server-only` modules.
 - Every `security definer` function sets `search_path`. Extensions live in the `extensions` schema. Internal tables live in a `private` schema that the API does not expose.
 - Server Action body limit: 32 MB, sized for document imports (originals are capped at 30 MB). Every action still validates and size-checks its input (`sanitizeDoc` node limits, 1 MB per section, 200,000 characters per module).
 
@@ -47,10 +47,13 @@ No system is "invulnerable". This document lists what defends against each OWASP
 
 ## A07 Authentication Failures
 
-- **Rate limiting** in Postgres (migration 0010): sign-in per IP and per identifier, sign-up, password reset, username checks, re-authentication, attempt starts, answers, and admin user operations.
+- **Rate limiting** in Postgres (migration 0010): sign-in per IP and per identifier, sign-up, password reset, username checks, re-authentication, attempt starts, answers, and admin user operations. The per-IP limits are sized for a whole class behind one campus IP (e.g. 300 sign-ins per 5 min); password guessing is stopped by the per-account limit (8 tries per account per 15 min).
+- Pages verify the session JWT signature with `getClaims()` (forged or expired tokens fail) and re-read `role` / `is_active` from the database on every request.
+- The default admin account is created by `setup.sql` from `DEFAULT_ADMIN_*` in `.env` (never committed). `setup.sql` therefore contains that password and is git-ignored; change the password after the first sign-in.
 - Same generic error for every failed login, and unknown usernames still hit Auth (to resist timing-based enumeration). Sign-up and reset never reveal whether an email exists.
 - Password policy: at least 8 characters, with a letter and a digit (app and Supabase settings).
 - Password change needs the current password. Reset only works from a recovery link used in the last 15 minutes. Account deletion needs the password.
+- Reset emails are sent by the app (Nodemailer over Gmail SMTP); Supabase only issues the single-use, 1-hour token (`auth.admin.generateLink`). The link carries only a token hash, which `/auth/confirm` verifies server-side with `verifyOtp`; the redirect after it is limited to same-site paths. User-supplied values in the email (display name, link) are HTML-escaped.
 - Reserved usernames (admin, support…) are blocked in the app **and** in the database.
 - Email + password is the only sign-in method. The sign-up trigger rejects every other provider (`PROVIDER_NOT_ALLOWED`), so OAuth switched on by mistake can't create accounts. `form-action` in the CSP is `'self'` only.
 
@@ -77,4 +80,6 @@ No system is "invulnerable". This document lists what defends against each OWASP
 - Students can read enabled key terms of published modules (sentences and definitions), the same text they can read in the module itself.
 - Public buckets: anyone with an image's exact (random UUID) URL can open it, including images in drafts.
 - Per-IP rate limits trust Netlify's `x-nf-client-connection-ip`. On other hosts the code falls back to `X-Real-IP` / `X-Forwarded-For`, which clients can forge; per-identifier limits still apply, but set up a trusted IP header before hosting elsewhere.
-- Supabase Auth sees the Netlify IP for server-side logins. The app's own limiter covers this, but raise the Supabase per-IP limit as described in `docs/SETUP.md`.
+- Supabase Auth sees the Netlify IP for server-side logins. The app's own limiter covers this, but raise the Supabase per-IP limits as described in `SETUP.md`.
+- A session signed out on another device keeps working until its access token expires (at most 1 hour, `jwt_expiry`), because pages verify the JWT locally instead of asking the Auth server each time. Deactivation still applies immediately (the database check), and deactivated users are banned in Auth.
+- Per-IP limits are generous so a class on one shared IP is not locked out; one machine can therefore try more accounts per window, each still capped by the per-account limit.

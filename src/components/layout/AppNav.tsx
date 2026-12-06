@@ -16,7 +16,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { useOptimisticPathname } from "@/components/ui/NavigationFeedback";
-import { PsychQuestLogoMark } from "@/components/ui/PsychQuestLogo";
+import { PsyE4LogoMark } from "@/components/ui/PsyE4Logo";
 import { STUDENT_NAV_TABS } from "@/lib/nav-data";
 import type { Profile } from "@/types/db";
 import { useTheme } from "./ThemeProvider";
@@ -149,6 +149,9 @@ function AppNavInner({
 
   const isSearchActive = effectivePathname === "/search";
   const isFlashcardsActive = effectivePathname === "/practice/flashcards";
+  const isAuthTabPage =
+    !profile &&
+    (effectivePathname === "/login" || effectivePathname === "/signup");
 
   return (
     <>
@@ -163,7 +166,7 @@ function AppNavInner({
             href={profile ? "/" : "/login"}
             className="group flex min-h-11 min-w-0 shrink items-center gap-2 rounded-xl outline-none focus:outline-none focus-visible:outline-none sm:gap-2.5"
           >
-            <PsychQuestLogoMark size="sm" priority />
+            <PsyE4LogoMark size="sm" priority />
             <span className="min-w-0 leading-tight">
               <span className="block truncate text-[14px] font-bold tracking-[0.04em] text-white sm:text-lg sm:tracking-[0.06em]">
                 PSY E4
@@ -302,6 +305,9 @@ function AppNavInner({
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               <MainNavThemeToggle />
 
+              {/* /login and /signup already have Sign In / Register tabs in the auth card */}
+              {!isAuthTabPage && (
+              <>
               <Link
                 href="/login"
                 aria-current={effectivePathname === "/login" ? "page" : undefined}
@@ -338,6 +344,8 @@ function AppNavInner({
                   />
                 )}
               </Link>
+              </>
+              )}
             </div>
           )}
         </div>
@@ -349,6 +357,7 @@ function AppNavInner({
               <span className="min-w-0 font-medium text-[#A9C78B]">
                 Preview mode: Student View
               </span>
+              {!isAuthTabPage && (
               <div className="flex shrink-0 items-center gap-1.5">
                 <Link
                   href="/login"
@@ -363,6 +372,7 @@ function AppNavInner({
                   Register
                 </Link>
               </div>
+              )}
             </div>
           </div>
         )}

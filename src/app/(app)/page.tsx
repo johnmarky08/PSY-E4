@@ -118,7 +118,7 @@ async function DashboardContent() {
   return (
     <div className="w-full max-w-full overflow-x-clip sm:pb-14">
       {/* HERO BANNER - Pattern 6: Parallax + Pattern 5: Zoom on Scroll (Dark surface with low-contrast border) */}
-      <section data-pq-page-header className="pq-page-header-snap relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-20 sm:pt-9 lg:px-8 lg:pb-22">
+      <section data-pq-page-header className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-20 sm:pt-9 lg:px-8 lg:pb-22">
         <div
           aria-hidden="true"
           data-sr-parallax="0.28"
@@ -335,7 +335,7 @@ async function DashboardContent() {
               />
             </aside>
 
-            {/* RIGHT COLUMN: Sticky + Scroll-Snap Search + Jump Rail + Sections 01-05 */}
+            {/* RIGHT COLUMN: Sticky Search + Jump Rail + Sections 01-05 */}
             <div className="min-w-0 w-full max-w-full space-y-8 lg:col-span-8">
               {/* Quick Search & Section Jump Rail (kept non-sticky on Dashboard so section handoff headers & mobile scrollytelling never collide) */}
               <div
@@ -374,17 +374,17 @@ async function DashboardContent() {
                   </button>
                 </form>
 
-                {/* Pattern 2: Scroll Snap + Pattern 4: Scroll-Spy Jump Rail (< lg) */}
+                {/* Pattern 4: Scroll-Spy Jump Rail (< lg) */}
                 <nav
                   aria-label="Dashboard sections"
-                  className="pq-scroll-x pq-snap-x mt-2.5 flex w-full max-w-full min-w-0 items-center gap-1.5 pb-0.5 lg:hidden"
+                  className="pq-scroll-x mt-2.5 flex w-full max-w-full min-w-0 items-center gap-1.5 pb-0.5 lg:hidden"
                 >
                   {directoryItems.map((item) => (
                     <a
                       key={item.num}
                       href={item.href}
                       data-sr-spy-link={item.id}
-                      className="pq-snap-item inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-xl border border-[#ddead1] bg-white px-3 py-1 text-xs font-semibold text-[#245A1F] transition-colors active:bg-[#ddead1] data-[active=true]:border-[#245A1F] data-[active=true]:bg-[#245A1F] data-[active=true]:text-white"
+                      className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-xl border border-[#ddead1] bg-white px-3 py-1 text-xs font-semibold text-[#245A1F] transition-colors active:bg-[#ddead1] data-[active=true]:border-[#245A1F] data-[active=true]:bg-[#245A1F] data-[active=true]:text-white"
                     >
                       <span className="font-bold opacity-85">{item.num}</span>
                       <span>{item.shortTitle}</span>
@@ -514,7 +514,7 @@ async function DashboardContent() {
                 <MasteryScrollytelling dueFlashcards={data.dueFlashcards} />
               </section>
 
-              {/* SECTION 03: Timed Challenges - Pattern 1 (Sticky Handoff) + Pattern 2 (Scroll Snap lock-in panels on mobile) */}
+              {/* SECTION 03: Timed Challenges - Pattern 1 (Sticky Handoff) */}
               <section
                 id="section-challenges"
                 data-sr-spy-section=""
@@ -551,7 +551,7 @@ async function DashboardContent() {
                     data-sr-group=""
                     data-sr="up"
                     data-sr-stagger="70"
-                    className="pq-scroll-x pq-snap-x flex w-full max-w-full min-w-0 gap-3 pb-2.5 md:grid md:grid-cols-2 md:gap-4 md:overflow-visible md:pb-0"
+                    className="pq-scroll-x flex w-full max-w-full min-w-0 gap-3 pb-2.5 md:grid md:grid-cols-2 md:gap-4 md:overflow-visible md:pb-0"
                   >
                     {data.challenges.map((challenge) => {
                       const minutes = Math.max(
@@ -562,7 +562,7 @@ async function DashboardContent() {
                         <article
                           key={challenge.id}
                           data-sr-item=""
-                          className="pq-snap-item flex w-[85%] shrink-0 flex-col justify-between rounded-2xl border border-[#ddead1] bg-white p-4 shadow-news sm:w-[76%] sm:p-5 md:w-auto md:min-w-0 md:shrink"
+                          className="flex w-[85%] shrink-0 flex-col justify-between rounded-2xl border border-[#ddead1] bg-white p-4 shadow-news sm:w-[76%] sm:p-5 md:w-auto md:min-w-0 md:shrink"
                         >
                           <div>
                             <div className="flex items-center justify-between gap-2">

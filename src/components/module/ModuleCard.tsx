@@ -114,9 +114,7 @@ export function ModuleCard({ module }: { module: LibraryModule }) {
         </div>
         <div className="mt-3 flex items-center justify-between">
           <span className="text-[11px] font-medium text-[#606F49]">
-            {module.exam_periods.length > 0
-              ? module.exam_periods.join(" / ").toUpperCase()
-              : "CORE MODULE"}
+            CORE MODULE
           </span>
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#245A1F]">
             <span>{percent > 0 && percent < 100 ? "Resume" : "Open"}</span>

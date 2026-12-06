@@ -20,8 +20,10 @@ const ThemeContext = createContext<ThemeContextValue>({
   toggleDark: () => {},
 });
 
-const STORAGE_KEY = "psychquest-theme-dark";
-const THEME_EVENT = "psychquest-theme-change";
+const STORAGE_KEY = "psy-e4-theme-dark";
+// Pre-rename key: read once as a fallback so existing users keep their theme.
+const LEGACY_STORAGE_KEY = "psychquest-theme-dark";
+const THEME_EVENT = "psy-e4-theme-change";
 
 function subscribeTheme(callback: () => void) {
   window.addEventListener("storage", callback);
@@ -34,7 +36,9 @@ function subscribeTheme(callback: () => void) {
 
 function getThemeSnapshot(): boolean {
   try {
-    const saved = window.localStorage.getItem(STORAGE_KEY);
+    const saved =
+      window.localStorage.getItem(STORAGE_KEY) ??
+      window.localStorage.getItem(LEGACY_STORAGE_KEY);
     return saved !== null ? JSON.parse(saved) === true : false;
   } catch {
     return false;

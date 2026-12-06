@@ -4,9 +4,10 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { requireAdminPage, requireUserPage } from "@/lib/auth/guards";
+import { countDueFlashcards } from "@/lib/data/flashcards";
 import { getHomeData } from "@/lib/data/home";
 import { getLabels, listLibraryModules, type LibraryModule } from "@/lib/data/modules";
-import { getLeaderboard, listMyAttempts, type ChallengeListItem, type LeaderboardRow } from "@/lib/data/quiz";
+import { listMyAttempts, type ChallengeListItem, type LeaderboardRow } from "@/lib/data/quiz";
 import { IS_PRODUCTION, IS_SUPABASE_CONFIGURED } from "@/lib/env";
 import { getAllowedDomains } from "@/lib/server/auth-helpers";
 import type { Profile } from "@/types/db";
@@ -245,11 +246,13 @@ export async function requireViewer(nextPath?: string): Promise<ViewerSummary> {
     };
   }
   const ctx = await requireUserPage(nextPath);
-  const home = await getHomeData(ctx);
+  // The app chrome only needs the due-card badge: never load the whole home dashboard here
+  // (this runs on every page of the app).
+  const dueFlashcardsCount = await countDueFlashcards(ctx);
   return {
     profile: ctx.profile,
     isPreviewMode: false,
-    dueFlashcardsCount: home.dueFlashcards,
+    dueFlashcardsCount,
   };
 }
 
@@ -296,7 +299,7 @@ export async function loadAllowedSignupDomains(): Promise<string[]> {
 
 /**
  * Loads Student Dashboard data via the real Server Component helpers in `src/lib/data/*`
- * (`getHomeData`, `listLibraryModules`, `getLabels`, `getLeaderboard`, `listMyAttempts`).
+ * (`getHomeData`, `listLibraryModules`, `getLabels`, `listMyAttempts`).
  */
 export async function loadDashboardData(): Promise<DashboardPayload> {
   if (!IS_PRODUCTION && !IS_SUPABASE_CONFIGURED) {
@@ -308,13 +311,14 @@ export async function loadDashboardData(): Promise<DashboardPayload> {
   }
 
   const ctx = await requireUserPage();
-  const [home, libraryModules, labels, weeklyLeaderboard, recentAttempts] = await Promise.all([
+  // getHomeData already loads the weekly leaderboard; reuse it instead of a second RPC.
+  const [home, libraryModules, labels, recentAttempts] = await Promise.all([
     getHomeData(ctx),
     listLibraryModules(ctx, { sort: "newest" }),
     getLabels(ctx),
-    getLeaderboard(ctx, { period: "weekly" }),
     listMyAttempts(ctx, 10),
   ]);
+  const weeklyLeaderboard = home.weekly;
 
   return {
     profile: ctx.profile,

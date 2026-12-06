@@ -3,7 +3,7 @@
  *
  * Implements all 8 project-wide scroll patterns + post-load entrance reveals:
  * 1. Sticky positioning  — Headers & search pin beneath AppNav (`--pq-header-h`), then hand off
- * 2. Scroll snap         — Horizontal rails & vertical result/step panels lock into place
+ * 2. Scroll anchors      — Jump targets clear the sticky header (no scroll snap)
  * 3. Scroll triggered    — Animates in right after page load (above-fold cascade) AND on scroll
  * 4. Scroll driven       — Progress follows scroll (`--pq-page-progress`, `[data-sr-spy-section]`)
  * 5. Zoom on scroll      — Visual banners & illustrations grow smoothly as they pass (`[data-sr-zoom]`)

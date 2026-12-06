@@ -14,7 +14,14 @@ import {
 } from "@/lib/server/auth-helpers";
 import { enforceIpRateLimit, enforceRateLimit, resetRateLimit } from "@/lib/security/rate-limit";
 import { audit } from "@/lib/security/audit";
+import { sendPasswordResetEmail } from "@/lib/email/auth-emails";
 import { safeNextPath } from "@/lib/security/redirect";
+import {
+  RECOVERY_COOKIE,
+  RECOVERY_COOKIE_OPTIONS,
+  createMemoryClient,
+  decodeRecoveryTokens,
+} from "@/lib/auth/recovery";
 import { username as usernameSchema } from "@/lib/validation/common";
 import {
   emailOnlySchema,
@@ -159,40 +166,62 @@ export async function requestPasswordReset(input: unknown): Promise<ActionResult
     } catch {
       return null; // silently drop, same response as success
     }
-    const supabase = await createClient();
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${SITE_URL}/auth/callback?next=/reset-password`,
-    });
-    if (error) console.error("[requestPasswordReset]", error.message);
+    try {
+      await sendPasswordResetEmail(email);
+    } catch (error) {
+      // Log only; the response stays the same so it never reveals whether the email exists.
+      console.error("[requestPasswordReset] email not sent:", error instanceof Error ? error.message : error);
+    }
     return null;
   });
 }
 
 /**
- * Set a new password from the reset link. Only allowed for a session that
- * was created by a recovery link in the last 15 minutes, so a stolen
- * ordinary session cannot change the password without the current one.
+ * Set a new password from the reset link. The link's session is kept in the
+ * recovery cookie (only sent to /reset-password), not as the normal session:
+ * see src/lib/auth/recovery.ts. It must come from a recovery link opened in the
+ * last 15 minutes, so a stolen ordinary session cannot change the password
+ * without the current one. The user is signed in only once the password is saved.
  */
 export async function updatePassword(input: unknown): Promise<ActionResult<null>> {
   return runAction("updatePassword", async () => {
     const { password } = updatePasswordSchema.parse(input);
-    const supabase = await createClient();
-    const { data: claimsData } = await supabase.auth.getClaims();
+    const cookieStore = await cookies();
+    const expired = () => new ActionError("REAUTH_REQUIRED", "This reset link has expired. Request a new one.");
+
+    const tokens = decodeRecoveryTokens(cookieStore.get(RECOVERY_COOKIE)?.value);
+    if (!tokens) throw expired();
+
+    // Work on an in-memory session first, so a failed update signs nobody in.
+    const recovery = createMemoryClient();
+    const { data: sessionData, error: sessionError } = await recovery.auth.setSession(tokens);
+    if (sessionError || !sessionData.session) throw expired();
+
+    const { data: claimsData } = await recovery.auth.getClaims();
     const claims = claimsData?.claims;
-    if (!claims?.sub) throw new ActionError("UNAUTHENTICATED");
+    if (!claims?.sub) throw expired();
 
     const amr = (claims.amr as { method: string; timestamp: number }[] | undefined) ?? [];
     const recentRecovery = amr.some(
       (a) => (a.method === "recovery" || a.method === "otp") && Date.now() / 1000 - a.timestamp < 15 * 60,
     );
-    if (!recentRecovery) throw new ActionError("REAUTH_REQUIRED", "This reset link has expired. Request a new one.");
+    if (!recentRecovery) throw expired();
 
-    const { error } = await supabase.auth.updateUser({ password });
+    const { error } = await recovery.auth.updateUser({ password });
     if (error) {
       throw new ActionError("VALIDATION", error.code === "same_password"
         ? "Choose a password different from your current one."
         : "Password could not be updated.");
     }
+
+    // The password is saved: now sign the user in on this browser.
+    const { data: current } = await recovery.auth.getSession();
+    const session = current.session ?? sessionData.session;
+    const supabase = await createClient();
+    await supabase.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token });
+    cookieStore.delete({ name: RECOVERY_COOKIE, path: RECOVERY_COOKIE_OPTIONS.path });
+    cookieStore.set("pq_post_login_logo", "1", { path: "/", maxAge: 90, sameSite: "lax" });
+
     await audit({ actorId: claims.sub, action: "password_reset_completed" });
     redirect("/");
   });

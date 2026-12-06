@@ -34,7 +34,7 @@ import {
   isPreviewModuleHiddenFromStudents,
   MODULES_MUTATED_EVENT,
 } from "@/lib/preview-store";
-import type { DifficultyLevel, ExamPeriod } from "@/types/db";
+import type { DifficultyLevel } from "@/types/db";
 import { SnippetText } from "./SnippetText";
 import { StudyModuleCard } from "./StudyModuleCard";
 
@@ -44,7 +44,6 @@ export type StudyFilterState = {
   subject: string;
   tag: string;
   difficulty: string;
-  exam: string;
   sort: "newest" | "az";
 };
 
@@ -52,13 +51,6 @@ const LEVEL_OPTIONS: { value: DifficultyLevel; label: string }[] = [
   { value: "beginner", label: "Beginner" },
   { value: "intermediate", label: "Intermediate" },
   { value: "advanced", label: "Advanced" },
-];
-
-const EXAM_OPTIONS: { value: ExamPeriod | ""; label: string }[] = [
-  { value: "", label: "All Exams" },
-  { value: "prelims", label: "Prelims" },
-  { value: "midterms", label: "Midterms" },
-  { value: "finals", label: "Finals" },
 ];
 
 const SORT_TABS = [
@@ -118,7 +110,6 @@ export function StudyLibraryClient({
       if (next.subject) params.set("subject", next.subject);
       if (next.tag) params.set("tag", next.tag);
       if (next.difficulty) params.set("difficulty", next.difficulty);
-      if (next.exam) params.set("exam", next.exam);
       if (next.sort === "az") params.set("sort", "az");
 
       const qs = params.toString();
@@ -183,12 +174,6 @@ export function StudyLibraryClient({
         ) {
           return false;
         }
-        if (
-          initialFilters.exam &&
-          !u.exam_periods.includes(initialFilters.exam as ExamPeriod)
-        ) {
-          return false;
-        }
         if (q) {
           const hay = `${u.title} ${u.subtitle ?? ""} ${u.subjectName}`.toLowerCase();
           if (!hay.includes(q)) return false;
@@ -245,7 +230,6 @@ export function StudyLibraryClient({
       initialFilters.subject ||
       initialFilters.tag ||
       initialFilters.difficulty ||
-      initialFilters.exam ||
       initialFilters.sort !== "newest",
   );
 
@@ -255,7 +239,6 @@ export function StudyLibraryClient({
     initialFilters.subject,
     initialFilters.tag,
     initialFilters.difficulty,
-    initialFilters.exam,
     initialFilters.sort,
     combinedModules.length,
   ].join("|");
@@ -268,7 +251,6 @@ export function StudyLibraryClient({
       subject: "",
       tag: "",
       difficulty: "",
-      exam: "",
       sort: "newest",
     });
     notifyWorking("Clearing filters…");
@@ -279,7 +261,7 @@ export function StudyLibraryClient({
 
   return (
     <div className="space-y-8 sm:space-y-10">
-      {/* STICKY STUDY SEARCH + CATEGORIES, SUBJECTS, TAGS, LEVELS & EXAM BAR */}
+      {/* STICKY STUDY SEARCH + CATEGORIES, SUBJECTS, TAGS & LEVELS BAR */}
       <div
         data-sr="up"
         className={`pq-sticky-search rounded-2xl border p-3 backdrop-blur-md transition-all duration-220 sm:rounded-3xl sm:p-4 ${
@@ -392,49 +374,8 @@ export function StudyLibraryClient({
           />
         </div>
 
-        {/* Row 3: Scroll-Snap Exam Period Pills + Reset + Gliding Sort Switcher */}
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-          <div
-            role="group"
-            aria-label="Exam period filter"
-            className="pq-scroll-x pq-snap-x flex max-w-full min-w-0 items-center gap-1.5 pb-0.5 sm:pb-0"
-          >
-            {EXAM_OPTIONS.map((ep) => {
-              const active = activeFilters.exam === ep.value;
-              const loadingThis =
-                isPending &&
-                optimisticPatch?.exam !== undefined &&
-                optimisticPatch.exam === ep.value;
-              return (
-                <button
-                  key={ep.label}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() =>
-                    applyFilters(
-                      { exam: ep.value },
-                      `Filtering ${ep.label.toLowerCase()}…`,
-                    )
-                  }
-                  className={`pq-snap-item inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-all duration-200 active:scale-[0.98] cursor-pointer ${
-                    active
-                      ? "bg-[#245A1F] text-white shadow-2xs"
-                      : "border border-[#ddead1] bg-white text-[#4b6043] hover:border-[#95bb72] hover:bg-[#EEF3E9] hover:text-[#0F2E12]"
-                  }`}
-                >
-                  {loadingThis && (
-                    <Loader2
-                      className="h-3 w-3 animate-spin"
-                      strokeWidth={2.3}
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span>{ep.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
+        {/* Row 3: Reset + Gliding Sort Switcher */}
+        <div className="mt-2.5 flex flex-wrap items-center justify-end gap-2">
           <div className="flex items-center gap-2">
             {hasActiveFilters && (
               <button
@@ -476,7 +417,7 @@ export function StudyLibraryClient({
         </div>
       </div>
 
-      {/* DEEP SECTION & KEY-TERM MATCHES (No snap on first content so Hero & Header stay freely scrollable) */}
+      {/* DEEP SECTION & KEY-TERM MATCHES */}
       {initialFilters.q.trim() && data.searchGroups.length > 0 && (
         <section
           data-sr="up"
@@ -616,7 +557,7 @@ export function StudyLibraryClient({
               data-sr-group=""
               data-sr="up"
               data-sr-stagger="50"
-              className="pq-module-snap-grid grid grid-cols-1 gap-5 pt-1 sm:gap-6 md:grid-cols-2 xl:grid-cols-3"
+              className="grid grid-cols-1 gap-5 pt-1 sm:gap-6 md:grid-cols-2 xl:grid-cols-3"
             >
               {combinedModules.map((mod) => (
                 <StudyModuleCard key={mod.id} module={mod} />

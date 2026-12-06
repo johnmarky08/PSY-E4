@@ -157,10 +157,10 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
 
   return (
     <>
-      {/* Mobile-first Scroll-Snap pill bar (< lg) */}
+      {/* Mobile-first scrollable pill bar (< lg) */}
       <nav
         aria-label="Admin sections"
-        className="pq-scroll-x pq-snap-x mb-4 flex w-full max-w-full min-w-0 items-center gap-2 rounded-2xl border border-[#ddead1] bg-white px-3 pb-2.5 pt-2 shadow-news lg:hidden"
+        className="pq-scroll-x mb-4 flex w-full max-w-full min-w-0 items-center gap-2 rounded-2xl border border-[#ddead1] bg-white px-3 pb-2.5 pt-2 shadow-news lg:hidden"
       >
         {ADMIN_SIDEBAR_LINKS.map((item, idx) => {
           const active = idx === activeIdx;
@@ -176,7 +176,7 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={`pq-snap-item inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-center text-xs font-semibold transition-colors outline-none focus:outline-none ${
+              className={`inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-center text-xs font-semibold transition-colors outline-none focus:outline-none ${
                 active
                   ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] text-[#0F2E12] shadow-2xs"
                   : "border border-[#ddead1] bg-[#F4F7F1] text-[#245A1F] active:bg-[#ddead1]"

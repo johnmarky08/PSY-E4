@@ -343,7 +343,7 @@ export function PracticeCenterClient({
   if (focusWeakSpotsOnly) {
     return (
       <div className="w-full max-w-full overflow-x-clip">
-        <section data-pq-page-header className="pq-page-header-snap relative overflow-hidden bg-[#0F2E12] px-4 pb-11 pt-5 text-white sm:px-6 sm:pb-16 sm:pt-8 lg:px-8">
+        <section data-pq-page-header className="relative overflow-hidden bg-[#0F2E12] px-4 pb-11 pt-5 text-white sm:px-6 sm:pb-16 sm:pt-8 lg:px-8">
           <div
             aria-hidden="true"
             data-sr-parallax="0.24"
@@ -460,7 +460,7 @@ export function PracticeCenterClient({
   return (
     <div className="w-full max-w-full overflow-x-clip">
       {/* PRACTICE CENTER HERO (Inspired by Practice Centerpng.png + Pattern 6 Parallax) */}
-      <section data-pq-page-header className="pq-page-header-snap relative overflow-hidden bg-[#0F2E12] px-4 pb-12 pt-6 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
+      <section data-pq-page-header className="relative overflow-hidden bg-[#0F2E12] px-4 pb-12 pt-6 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
           data-sr-parallax="0.26"
@@ -510,7 +510,7 @@ export function PracticeCenterClient({
         )}
 
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12 lg:gap-6">
-          {/* CARD 1: BUILD A PRACTICE QUIZ (No snap on first content so scrolling up always reaches Hero & Header) */}
+          {/* CARD 1: BUILD A PRACTICE QUIZ */}
           <section
             data-sr="left"
             aria-labelledby="build-quiz-heading"
@@ -765,11 +765,11 @@ export function PracticeCenterClient({
 
           {/* RIGHT COLUMN: FLASHCARDS + YOUR WEAK SPOTS */}
           <div className="min-w-0 space-y-5 lg:col-span-5">
-            {/* CARD 2: FLASHCARDS (Practice Centerpng.png middle card + Mobile & Desktop Snap) */}
+            {/* CARD 2: FLASHCARDS (Practice Centerpng.png middle card) */}
             <section
               data-sr="up"
               aria-labelledby="flashcards-card-heading"
-              className="pq-section-snap rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7"
+              className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7"
             >
               <div className="flex items-center gap-2.5">
                 <LayoutGrid
@@ -842,7 +842,7 @@ export function PracticeCenterClient({
             <section
               data-sr="scale"
               aria-labelledby="weak-spots-heading"
-              className="pq-section-snap overflow-hidden rounded-3xl border border-[#ddead1] bg-white shadow-card"
+              className="overflow-hidden rounded-3xl border border-[#ddead1] bg-white shadow-card"
             >
               <div
                 data-sr-zoom=""

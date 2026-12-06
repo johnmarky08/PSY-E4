@@ -4,9 +4,7 @@
 -- Safe to re-run: rows that already exist are left alone (admin edits are kept).
 -- Pictures live in Storage: upload them once with `node scripts/upload-seed-images.mjs`.
 --
--- FIRST ADMIN: sign up normally in the app, then run this in the SQL editor, replacing the username:
---
---   update public.profiles set role = 'admin' where username = 'your_username';
+-- The default admin account is created by supabase/.bundle/setup.sql from DEFAULT_ADMIN_* in .env.
 
 insert into public.categories (id, name, slug, position) values
   ('e4000000-0000-4000-8100-000000000001', 'Industrial/Organizational Psychology', 'industrial-organizational-psychology', 1)
@@ -2003,21 +2001,36 @@ insert into public.manual_flashcards (id, module_id, front, back, position) valu
   ('e4000010-0000-4000-8004-000000000011', 'e4000000-0000-4000-8000-000000000010', 'Externship ethics', 'Integrity, respect, independence, learning focus.', 10)
 on conflict do nothing;
 
--- ===================================================== review challenges (one per exam period)
+-- ===================================================== publish order (Newest: Week 10 first, Week 1 last)
+update public.modules m
+set published_at = m.created_at + make_interval(mins => v.week)
+from (values
+  ('e4000000-0000-4000-8000-000000000001'::uuid, 1),
+  ('e4000000-0000-4000-8000-000000000002'::uuid, 2),
+  ('e4000000-0000-4000-8000-000000000003'::uuid, 3),
+  ('e4000000-0000-4000-8000-000000000004'::uuid, 4),
+  ('e4000000-0000-4000-8000-000000000005'::uuid, 5),
+  ('e4000000-0000-4000-8000-000000000006'::uuid, 6),
+  ('e4000000-0000-4000-8000-000000000007'::uuid, 7),
+  ('e4000000-0000-4000-8000-000000000008'::uuid, 8),
+  ('e4000000-0000-4000-8000-000000000009'::uuid, 9),
+  ('e4000000-0000-4000-8000-000000000010'::uuid, 10)
+) as v(id, week)
+where m.id = v.id and m.status = 'published' and m.published_at = m.created_at;
+
+-- ===================================================== timed challenge (all modules)
 insert into public.challenges (id, title, description, question_types, question_count, time_limit_seconds) values
-  ('e4000000-0000-4000-8006-000000000001', 'Prelims Review: Recruitment Foundations', 'Weeks 1-3: DOLE recruitment rules, the history of selection, and the Philippine legal and ethical framework.', '{multiple_choice,identification,true_false}', 20, 900),
-  ('e4000000-0000-4000-8006-000000000002', 'Midterms Review: Theory, Planning and Sourcing', 'Weeks 4-6: selection theories, workforce planning and job analysis, and recruitment strategy and sourcing.', '{multiple_choice,identification,true_false}', 20, 900),
-  ('e4000000-0000-4000-8006-000000000003', 'Finals Review: Assessment to Development', 'Weeks 7-10: interviewing, psychometrics, integrated selection decisions, and modern recruitment technology and ethics.', '{multiple_choice,identification,true_false}', 20, 900)
+  ('e4000000-0000-4000-8006-000000000004', 'Timed Challenge', 'Race the clock on all modules, a single module, or your own mix.', '{multiple_choice,identification,true_false}', 20, 900)
 on conflict do nothing;
 insert into public.challenge_modules (challenge_id, module_id) values
-  ('e4000000-0000-4000-8006-000000000001', 'e4000000-0000-4000-8000-000000000001'),
-  ('e4000000-0000-4000-8006-000000000001', 'e4000000-0000-4000-8000-000000000002'),
-  ('e4000000-0000-4000-8006-000000000001', 'e4000000-0000-4000-8000-000000000003'),
-  ('e4000000-0000-4000-8006-000000000002', 'e4000000-0000-4000-8000-000000000004'),
-  ('e4000000-0000-4000-8006-000000000002', 'e4000000-0000-4000-8000-000000000005'),
-  ('e4000000-0000-4000-8006-000000000002', 'e4000000-0000-4000-8000-000000000006'),
-  ('e4000000-0000-4000-8006-000000000003', 'e4000000-0000-4000-8000-000000000007'),
-  ('e4000000-0000-4000-8006-000000000003', 'e4000000-0000-4000-8000-000000000008'),
-  ('e4000000-0000-4000-8006-000000000003', 'e4000000-0000-4000-8000-000000000009'),
-  ('e4000000-0000-4000-8006-000000000003', 'e4000000-0000-4000-8000-000000000010')
+  ('e4000000-0000-4000-8006-000000000004', 'e4000000-0000-4000-8000-000000000001'),
+  ('e4000000-0000-4000-8006-000000000004', 'e4000000-0000-4000-8000-000000000002'),
+  ('e4000000-0000-4000-8006-000000000004', 'e4000000-0000-4000-8000-000000000003'),
+  ('e4000000-0000-4000-8006-000000000004', 'e4000000-0000-4000-8000-000000000004'),
+  ('e4000000-0000-4000-8006-000000000004', 'e4000000-0000-4000-8000-000000000005'),
+  ('e4000000-0000-4000-8006-000000000004', 'e4000000-0000-4000-8000-000000000006'),
+  ('e4000000-0000-4000-8006-000000000004', 'e4000000-0000-4000-8000-000000000007'),
+  ('e4000000-0000-4000-8006-000000000004', 'e4000000-0000-4000-8000-000000000008'),
+  ('e4000000-0000-4000-8006-000000000004', 'e4000000-0000-4000-8000-000000000009'),
+  ('e4000000-0000-4000-8006-000000000004', 'e4000000-0000-4000-8000-000000000010')
 on conflict do nothing;

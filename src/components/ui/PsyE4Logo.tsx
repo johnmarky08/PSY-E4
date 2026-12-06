@@ -13,7 +13,7 @@ import {
   type LogoBuildStage,
   OFFICIAL_LOGO_PATHS,
   OFFICIAL_LOGO_VIEWBOX,
-} from "./psychquest-logo-paths";
+} from "./psy-e4-logo-paths";
 
 type LogoSize = "xs" | "sm" | "md" | "lg" | "xl" | "2xl";
 
@@ -92,7 +92,7 @@ export function markSignedOutForRelogin() {
  * Renders `public/PscyeQuest Logo.svg` (`viewBox="0 0 40 40"`, `<rect rx="10" fill="white" />`
  * + all 49 official vector `<path>` elements) so the white background is visible everywhere.
  */
-export function PsychQuestLogoMark({
+export function PsyE4LogoMark({
   size = "sm",
   className = "",
 }: {
@@ -200,7 +200,7 @@ const TRACE_OUTLINES: readonly {
  * and as the structure completes, the crisp white `rx="10"` rounded-square background
  * materializes behind the emblem so it finishes as the full official PSY E4 logo.
  */
-export function PsychQuestStructuralBuild({
+export function PsyE4StructuralBuild({
   className = "h-32 w-32 sm:h-36 sm:w-36",
 }: {
   className?: string;
@@ -498,7 +498,7 @@ function PostLoginLogoGateInner() {
     >
       {/* Fresh key={runId} guarantees every CSS/SVG stroke & wipe animation restarts from 0% on relogin */}
       <div key={runId} className="flex flex-col items-center">
-        <PsychQuestStructuralBuild />
+        <PsyE4StructuralBuild />
 
         <div className="mt-5 space-y-1">
           <p className="text-base font-bold tracking-[0.14em] text-[#0F2E12] dark:text-[#ECF5E6] uppercase sm:text-lg">

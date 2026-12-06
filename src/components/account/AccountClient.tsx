@@ -322,7 +322,7 @@ export function AccountClient({
     });
   }
 
-  function handleDeleteAccount(e: React.FormEvent) {
+  async function handleDeleteAccount(e: React.FormEvent) {
     e.preventDefault();
     setDeleteError(null);
 
@@ -332,6 +332,16 @@ export function AccountClient({
       );
       return;
     }
+
+    const ok = await dialog.confirm({
+      title: "Delete your account?",
+      message:
+        "This permanently deletes your account, profile picture, reading progress, flashcards and quiz history. You will be signed out, and this cannot be undone.",
+      confirmLabel: "Delete my account",
+      cancelLabel: "Keep my account",
+      tone: "danger",
+    });
+    if (!ok) return;
 
     startTransition(async () => {
       const res = await deleteAccount({
@@ -394,7 +404,7 @@ export function AccountClient({
   return (
     <div className="w-full max-w-full overflow-x-clip">
       {/* ACCOUNT MANAGEMENT HERO (My Account.png + Pattern 6 Parallax) */}
-      <section data-pq-page-header className="pq-page-header-snap relative overflow-hidden bg-[#0F2E12] px-4 pb-12 pt-6 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
+      <section data-pq-page-header className="relative overflow-hidden bg-[#0F2E12] px-4 pb-12 pt-6 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
           data-sr-parallax="0.24"
@@ -418,7 +428,7 @@ export function AccountClient({
           {/* Sub-route Navigation Pills */}
           <nav
             aria-label="Account sections"
-            className="pq-scroll-x pq-snap-x mt-5 flex items-center gap-2 pb-1"
+            className="pq-scroll-x mt-5 flex items-center gap-2 pb-1"
           >
             {(
               [
@@ -438,7 +448,7 @@ export function AccountClient({
                   key={tab.id}
                   href={tab.href}
                   aria-current={active ? "page" : undefined}
-                  className={`pq-snap-item inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-200 ${
+                  className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-200 ${
                     active
                       ? "bg-[#E6F0DF] text-[#0F2E12] shadow-2xs"
                       : "border border-[#3F7A2E]/70 bg-[#163B19]/80 text-[#DCEBCA] hover:bg-[#245A1F]"
@@ -494,7 +504,7 @@ export function AccountClient({
                         <img
                           src={displayAvatar}
                           alt={effectiveProfile.display_name}
-                          className="h-14 w-14 shrink-0 rounded-full border border-[#c7ddb5] object-cover"
+                          className="h-14 w-14 shrink-0 rounded-full border border-[#c7ddb5] bg-white object-cover"
                         />
                       ) : (
                         <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#A6B98B] text-lg font-bold text-[#0F2E12]">

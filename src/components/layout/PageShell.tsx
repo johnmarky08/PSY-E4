@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useRef, type RefObject } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { initScrollReveal } from "@/lib/scroll-reveal";
-import { POST_LOGIN_LOGO_GATE_FINISHED_EVENT } from "@/components/ui/PsychQuestLogo";
+import { POST_LOGIN_LOGO_GATE_FINISHED_EVENT } from "@/components/ui/PsyE4Logo";
 
 function PageShellScrollReveal({
   mainRef,

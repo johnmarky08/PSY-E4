@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { AuthContext } from "@/lib/auth/guards";
-import type { DifficultyLevel, ExamPeriod, ModuleRow, SectionRow } from "@/types/db";
+import type { DifficultyLevel, ModuleRow, SectionRow } from "@/types/db";
 
 export type LibraryFilters = {
   category?: string; // category slug
@@ -9,7 +9,6 @@ export type LibraryFilters = {
   tags?: string[]; // tag slugs
   difficulty?: DifficultyLevel;
   year?: number;
-  exam?: ExamPeriod;
   q?: string;
   sort?: "newest" | "az";
 };
@@ -48,20 +47,22 @@ export async function listLibraryModules(ctx: AuthContext, f: LibraryFilters = {
   if (subjectIds) q = q.in("subject_id", subjectIds);
   if (f.difficulty) q = q.eq("difficulty", f.difficulty);
   if (f.year) q = q.contains("year_levels", [f.year]);
-  if (f.exam) q = q.contains("exam_periods", [f.exam]);
   if (f.q?.trim()) q = q.textSearch("search", f.q.trim().slice(0, 200), { type: "websearch", config: "english" });
   q = f.sort === "az" ? q.order("title") : q.order("published_at", { ascending: false, nullsFirst: false });
 
-  const { data, error } = await q;
+  // The caller's reading progress does not depend on the module list: fetch both at once.
+  const [{ data, error }, { data: progress }] = await Promise.all([
+    q,
+    ctx.supabase
+      .from("reading_progress")
+      .select("module_id, percent, last_section_id, completed_at")
+      .eq("user_id", ctx.user.id),
+  ]);
   if (error) {
     console.error("[listLibraryModules]", error.message);
     return [];
   }
 
-  const { data: progress } = await ctx.supabase
-    .from("reading_progress")
-    .select("module_id, percent, last_section_id, completed_at")
-    .eq("user_id", ctx.user.id);
   const byModule = new Map((progress ?? []).map((p) => [p.module_id as string, p]));
 
   type Raw = Omit<LibraryModule, "tags" | "progress" | "subject"> & {
@@ -160,7 +161,10 @@ export async function searchContent(ctx: AuthContext, q: string) {
   const query = q.trim().slice(0, 200);
   if (!query) return [];
   const { data, error } = await ctx.supabase.rpc("search_content", { q: query, p_limit: 30 });
-  if (error) return [];
+  if (error) {
+    console.error("[searchContent]", error.message);
+    return [];
+  }
   const groups = new Map<string, { slug: string; title: string; hits: SearchHit[] }>();
   for (const hit of (data ?? []) as SearchHit[]) {
     const g = groups.get(hit.module_id) ?? { slug: hit.slug, title: hit.module_title, hits: [] };

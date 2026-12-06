@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
 import { GlobalNavigationFeedback } from "@/components/ui/NavigationFeedback";
-import { PostLoginLogoGate } from "@/components/ui/PsychQuestLogo";
+import { PostLoginLogoGate } from "@/components/ui/PsyE4Logo";
 import { Toaster } from "@/components/ui/Toaster";
 import { DialogHost } from "@/components/ui/Dialog";
+import { SITE_URL } from "@/lib/env";
 import "./globals.css";
 
 export const viewport: Viewport = {
@@ -13,13 +14,31 @@ export const viewport: Viewport = {
   themeColor: "#0F2E12",
 };
 
+const SITE_TITLE = "PSY E4 · College of Arts & Sciences";
+const SITE_DESCRIPTION =
+  "Read, practice, and master. Interactive psychology modules, spaced-repetition flashcards, weak-spot practice, and weekly timed challenges.";
+
 export const metadata: Metadata = {
+  // Resolves the generated /opengraph-image and /twitter-image to absolute URLs.
+  metadataBase: new URL(SITE_URL),
+  applicationName: "PSY E4",
   title: {
-    default: "PSY E4 · College of Arts & Sciences",
+    default: SITE_TITLE,
     template: "%s · PSY E4",
   },
-  description:
-    "Mobile-first academic psychology study portal with interactive modules, Leitner spaced-repetition flashcards, weak-spot practice, and weekly timed challenges.",
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    type: "website",
+    siteName: "PSY E4",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    locale: "en_PH",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
@@ -27,14 +46,14 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/psychquest-logo.svg", type: "image/svg+xml" },
-      { url: "/psychquest-logo.png", type: "image/png" },
+      { url: "/psy-e4-logo.svg", type: "image/svg+xml" },
+      { url: "/psy-e4-logo.png", type: "image/png" },
     ],
-    apple: "/psychquest-logo.png",
+    apple: "/psy-e4-logo.png",
   },
 };
 
-const PRE_PAINT_INIT_SCRIPT = `(function(){try{var d=document.documentElement;var t=localStorage.getItem("psychquest-theme-dark");if(t==="true"){d.classList.add("dark");d.style.colorScheme="dark";}else{d.classList.remove("dark");d.style.colorScheme="light";}var p=location.pathname||"/";var isAuth=/^\\/(login|signup|forgot-password|reset-password)(\\/|$)/.test(p);if(isAuth){sessionStorage.removeItem("pq_login_session_animated");d.removeAttribute("data-pq-logo-gate");}else{var hasCookie=document.cookie.indexOf("pq_post_login_logo=1")!==-1;var hasPending=sessionStorage.getItem("pq_post_login_logo")!==null;var animated=sessionStorage.getItem("pq_login_session_animated")==="1";var rm=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;if(!rm&&(hasCookie||hasPending||!animated)){d.dataset.pqLogoGate="1";}}}catch(e){}})();`;
+const PRE_PAINT_INIT_SCRIPT = `(function(){try{var d=document.documentElement;var t=localStorage.getItem("psy-e4-theme-dark");if(t===null){t=localStorage.getItem("psychquest-theme-dark");}if(t==="true"){d.classList.add("dark");d.style.colorScheme="dark";}else{d.classList.remove("dark");d.style.colorScheme="light";}var p=location.pathname||"/";var isAuth=/^\\/(login|signup|forgot-password|reset-password)(\\/|$)/.test(p);if(isAuth){sessionStorage.removeItem("pq_login_session_animated");d.removeAttribute("data-pq-logo-gate");}else{var hasCookie=document.cookie.indexOf("pq_post_login_logo=1")!==-1;var hasPending=sessionStorage.getItem("pq_post_login_logo")!==null;var animated=sessionStorage.getItem("pq_login_session_animated")==="1";var rm=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;if(!rm&&(hasCookie||hasPending||!animated)){d.dataset.pqLogoGate="1";}}}catch(e){}})();`;
 
 export default function RootLayout({
   children,

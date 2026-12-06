@@ -1,7 +1,7 @@
 -- =============================================================================
 -- Deletes ALL learning content and activity, and KEEPS every user account.
--- Used by `npm run db:bundle` to build supabase/.bundle/replace-modules.sql
--- (this wipe followed by seed.sql = the 10 PSY E4 default modules).
+-- Run it by hand in the SQL Editor, then run supabase/.bundle/setup.sql, which loads
+-- the 10 PSY E4 default modules again (this wipe + setup = reset content to the defaults).
 --
 -- Kept:    auth.users, public.profiles (roles, usernames, avatars), public.app_settings,
 --          private.rate_limits (short-lived counters).

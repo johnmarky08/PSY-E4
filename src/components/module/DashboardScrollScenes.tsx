@@ -19,8 +19,8 @@ type StageDefinition = {
 };
 
 /**
- * Pattern 8 + Pattern 2 - Scrollytelling with Scroll Snap, Stage-Synced Panel Hover,
- * and Smooth Staggered Element/Text Reveals ("Steps play & snap, scene stays put").
+ * Pattern 8 + Pattern 2 - Scrollytelling with Stage-Synced Panel Hover,
+ * and Smooth Staggered Element/Text Reveals ("Steps play, scene stays put").
  */
 export function MasteryScrollytelling({
   dueFlashcards,
@@ -140,11 +140,8 @@ export function MasteryScrollytelling({
     }
 
     let rafId = 0;
-    let snapTimer: ReturnType<typeof setTimeout> | null = null;
-    let touching = false;
-    let programmaticSnap = false;
 
-    const computeSnapAnchor = (el: HTMLElement) => {
+    const computeStepAnchor = (el: HTMLElement) => {
       if (window.innerWidth < 640 && sceneCardRef.current) {
         const sceneBottom = sceneCardRef.current.getBoundingClientRect().bottom;
         if (sceneBottom > 0) return sceneBottom + 14;
@@ -155,7 +152,7 @@ export function MasteryScrollytelling({
     };
 
     const syncActiveStageFromScroll = () => {
-      const anchorY = computeSnapAnchor(nodes[0]);
+      const anchorY = computeStepAnchor(nodes[0]);
       const vh = window.innerHeight || 1;
       const readingFocusY =
         window.innerWidth < 640
@@ -183,86 +180,18 @@ export function MasteryScrollytelling({
       });
     };
 
-    const settleSnapIfInRange = () => {
-      if (touching || programmaticSnap) return;
-      const reduced = window.matchMedia(
-        "(prefers-reduced-motion: reduce)",
-      ).matches;
-      if (reduced) return;
-
-      const container = containerRef.current;
-      if (!container) return;
-      const cRect = container.getBoundingClientRect();
-      const vh = window.innerHeight || 1;
-      const isMobileView = window.innerWidth < 640;
-
-      // Only settle-snap while actively inside Section 02 (Flashcards & Practice)
-      // and NEVER yank scroll when scrolling back up toward Section 01 or Hero!
-      if (
-        cRect.top > (isMobileView ? vh * 0.2 : vh * 0.32) ||
-        cRect.bottom < vh * 0.58
-      ) {
-        return;
-      }
-
-      const firstAnchor = computeSnapAnchor(nodes[0]);
-      if (nodes[0].getBoundingClientRect().top > firstAnchor + 36) {
-        return;
-      }
-
-      let targetDelta: number | null = null;
-      let minAbs = Number.POSITIVE_INFINITY;
-
-      for (const node of nodes) {
-        const anchorY = computeSnapAnchor(node);
-        const delta = node.getBoundingClientRect().top - anchorY;
-        const abs = Math.abs(delta);
-        if (abs < minAbs) {
-          minAbs = abs;
-          targetDelta = delta;
-        }
-      }
-
-      const maxSnapDist = isMobileView ? 76 : 96;
-      if (targetDelta !== null && minAbs > 12 && minAbs < maxSnapDist) {
-        programmaticSnap = true;
-        window.scrollBy({ top: targetDelta, behavior: "smooth" });
-        window.setTimeout(() => {
-          programmaticSnap = false;
-        }, 420);
-      }
-    };
-
     const onScroll = () => {
       if (rafId) window.cancelAnimationFrame(rafId);
       rafId = window.requestAnimationFrame(syncActiveStageFromScroll);
-
-      if (snapTimer) clearTimeout(snapTimer);
-      snapTimer = setTimeout(settleSnapIfInRange, 170);
-    };
-
-    const onTouchStart = () => {
-      touching = true;
-      if (snapTimer) clearTimeout(snapTimer);
-    };
-    const onTouchEnd = () => {
-      touching = false;
-      if (snapTimer) clearTimeout(snapTimer);
-      snapTimer = setTimeout(settleSnapIfInRange, 190);
     };
 
     syncActiveStageFromScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("touchstart", onTouchStart, { passive: true });
-    window.addEventListener("touchend", onTouchEnd, { passive: true });
 
     return () => {
       revealObserver?.disconnect();
       if (rafId) window.cancelAnimationFrame(rafId);
-      if (snapTimer) clearTimeout(snapTimer);
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("touchstart", onTouchStart);
-      window.removeEventListener("touchend", onTouchEnd);
     };
   }, []);
 
@@ -309,7 +238,7 @@ export function MasteryScrollytelling({
         className="sticky top-[calc(var(--pq-header-h,56px)+var(--pq-handoff-h,44px))] z-15 -mx-1 min-w-0 border-b border-[#EEF3E9] bg-white/98 px-1 pb-2.5 pt-1.5 backdrop-blur-md sm:col-span-5 sm:top-[calc(var(--pq-header-h,64px)+3.5rem)] sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none"
       >
         <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#0F2E12] p-3.5 text-white shadow-card sm:p-5">
-          {/* Smooth Animated Title Header + Interactive Snap Dots (title only) */}
+          {/* Smooth Animated Title Header + Interactive Step Dots (title only) */}
           <div className="relative flex items-center justify-between gap-3">
             <div className="grid min-w-0 flex-1 grid-cols-1 overflow-hidden">
               {steps.map((s) => (
@@ -524,7 +453,7 @@ export function MasteryScrollytelling({
         </div>
       </div>
 
-      {/* SCROLL-SNAPPED STORYTELLING PANELS (uniform 1px border, stage-synced hover, title-only) */}
+      {/* STORYTELLING PANELS (uniform 1px border, stage-synced hover, title-only) */}
       <div className="min-w-0 space-y-4 pb-3 sm:col-span-7 sm:space-y-5 sm:pb-6">
         {steps.map((step, i) => {
           const isCurrent = activeStep === i;

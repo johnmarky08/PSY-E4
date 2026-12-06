@@ -1,7 +1,8 @@
 -- =============================================================================
 -- DANGER: wipes ALL PSY E4 data AND every user account (auth.users),
 -- so the migrations can then build a completely fresh database.
--- Only used by `npm run db:bundle` to produce supabase/.bundle/fresh.sql.
+-- Run it by hand in the SQL Editor, then run supabase/.bundle/setup.sql to rebuild
+-- everything (modules and the default admin account included).
 -- Storage FILES are not deleted here (Supabase blocks deleting them via SQL);
 -- empty `module-images`, `module-originals`, and `avatars` in Dashboard -> Storage if needed.
 -- =============================================================================

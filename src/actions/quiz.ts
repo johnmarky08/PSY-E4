@@ -111,7 +111,17 @@ export async function startAttempt(input: unknown): Promise<ActionResult<{ attem
     for (const a of open ?? []) await admin.rpc("finalize_attempt", { p_attempt_id: a.id });
 
     const { data: links } = await admin.from("challenge_modules").select("module_id").eq("challenge_id", challenge.id);
-    const modules = await loadPublishedModules((links ?? []).map((l) => l.module_id as string));
+    const pool = (links ?? []).map((l) => l.module_id as string);
+    // Count, timer and types always come from the challenge row; only the scope
+    // (all, one module, or a mix) is the student's choice, limited to the pool.
+    let scope = pool;
+    if (v.moduleIds) {
+      const chosen = Array.from(new Set(v.moduleIds));
+      const poolSet = new Set(pool);
+      if (!chosen.every((id) => poolSet.has(id))) throw new ActionError("VALIDATION");
+      scope = chosen;
+    }
+    const modules = await loadPublishedModules(scope);
     const types = challenge.question_types as QuestionType[];
     const items = await generateAttemptItems({ modules, types, count: challenge.question_count });
     const attemptId = await insertAttempt({

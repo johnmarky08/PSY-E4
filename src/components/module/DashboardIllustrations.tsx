@@ -4,7 +4,7 @@ import {
   Layers,
   Trophy,
 } from "lucide-react";
-import { PsychQuestLogoMark } from "@/components/ui/PsychQuestLogo";
+import { PsyE4LogoMark } from "@/components/ui/PsyE4Logo";
 
 /**
  * Flat, modern UI preview compositions powered strictly by `lucide-react` icons
@@ -21,7 +21,7 @@ export function HeroCrestMedallion() {
         data-sr-zoom-max="1.03"
         className="flex h-24 w-24 flex-col items-center justify-center gap-2 rounded-2xl border border-white/12 bg-[#153818] p-3 text-[#DCEBCA] sm:h-28 sm:w-28"
       >
-        <PsychQuestLogoMark size="md" mode="reveal" />
+        <PsyE4LogoMark size="md" mode="reveal" />
         <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[#CFE1B9]">
           PSY E4
         </span>
@@ -85,7 +85,7 @@ export function StudyHeroIllustration() {
         {/* Top preview header */}
         <div className="flex items-center justify-between gap-3 border-b border-[#EEF3E9] pb-3">
           <div className="flex items-center gap-2.5">
-            <PsychQuestLogoMark size="sm" tone="on-light" />
+            <PsyE4LogoMark size="sm" tone="on-light" />
             <div className="min-w-0">
               <p className="text-xs font-semibold text-[#0F2E12]">
                 Cognitive &amp; Behavioral Core

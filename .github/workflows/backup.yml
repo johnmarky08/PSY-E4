@@ -41,6 +41,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: psychquest-db-${{ github.run_id }}
+          name: psy-e4-db-${{ github.run_id }}
           path: backup.tar.gz.gpg
           retention-days: 30

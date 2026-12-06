@@ -8,7 +8,7 @@ import {
 } from "@/components/study/StudyLibraryClient";
 import { StudyLibraryPageSkeleton } from "@/components/ui/AnimatedSkeleton";
 import { loadStudyLibraryData } from "@/lib/data/study";
-import { DIFFICULTIES, EXAM_PERIODS, type DifficultyLevel, type ExamPeriod } from "@/types/db";
+import { DIFFICULTIES, type DifficultyLevel } from "@/types/db";
 
 export const metadata: Metadata = {
   title: "Module Library",
@@ -20,7 +20,6 @@ type RawStudySearchParams = {
   subject?: string;
   tag?: string;
   difficulty?: string;
-  exam?: string;
   sort?: string;
 };
 
@@ -33,9 +32,6 @@ async function StudyLibraryBody({
   const difficulty = DIFFICULTIES.includes(raw.difficulty as DifficultyLevel)
     ? (raw.difficulty as DifficultyLevel)
     : undefined;
-  const exam = EXAM_PERIODS.includes(raw.exam as ExamPeriod)
-    ? (raw.exam as ExamPeriod)
-    : undefined;
   const sort: "newest" | "az" = raw.sort === "az" ? "az" : "newest";
 
   const initialFilters: StudyFilterState = {
@@ -44,7 +40,6 @@ async function StudyLibraryBody({
     subject: raw.subject ?? "",
     tag: raw.tag ?? "",
     difficulty: difficulty ?? "",
-    exam: exam ?? "",
     sort,
   };
 
@@ -54,14 +49,13 @@ async function StudyLibraryBody({
     subject: initialFilters.subject || undefined,
     tags: initialFilters.tag ? [initialFilters.tag] : undefined,
     difficulty,
-    exam,
     sort,
   });
 
   return (
     <div className="w-full max-w-full overflow-x-clip sm:pb-14">
       {/* HERO BANNER - Pattern 6: Parallax ("STUDY CENTER / Your module library") */}
-      <section data-pq-page-header className="pq-page-header-snap relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-20 sm:pt-9 lg:px-8">
+      <section data-pq-page-header className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-20 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
           data-sr-parallax="0.28"

@@ -317,9 +317,7 @@ export async function buildSql() {
 -- Safe to re-run: rows that already exist are left alone (admin edits are kept).
 -- Pictures live in Storage: upload them once with \`node scripts/upload-seed-images.mjs\`.
 --
--- FIRST ADMIN: sign up normally in the app, then run this in the SQL editor, replacing the username:
---
---   update public.profiles set role = 'admin' where username = 'your_username';
+-- The default admin account is created by supabase/.bundle/setup.sql from DEFAULT_ADMIN_* in .env.
 `);
   out.push(`insert into public.categories (id, name, slug, position) values
   (${q(ids.category)}, 'Industrial/Organizational Psychology', 'industrial-organizational-psychology', 1)
@@ -366,18 +364,28 @@ on conflict do nothing;`);
     out.push("");
   }
 
-  // One review challenge per exam period.
-  const periods = [
-    ["prelims", "Prelims Review: Recruitment Foundations", "Weeks 1-3: DOLE recruitment rules, the history of selection, and the Philippine legal and ethical framework."],
-    ["midterms", "Midterms Review: Theory, Planning and Sourcing", "Weeks 4-6: selection theories, workforce planning and job analysis, and recruitment strategy and sourcing."],
-    ["finals", "Finals Review: Assessment to Development", "Weeks 7-10: interviewing, psychometrics, integrated selection decisions, and modern recruitment technology and ethics."],
-  ];
-  out.push("-- ===================================================== review challenges (one per exam period)");
+  // Every module above was published in this one transaction, so the published_at trigger gave
+  // them all the same now() and "Newest" would list them in no set order. Space them a minute
+  // apart by week so Newest runs Week 10 first and Week 1 last. Only rows whose published_at
+  // still equals created_at (the untouched seed value) change: a re-run, or a module an admin
+  // has republished since, keeps its date.
+  out.push(`-- ===================================================== publish order (Newest: Week ${mods.at(-1).week} first, Week ${mods[0].week} last)
+update public.modules m
+set published_at = m.created_at + make_interval(mins => v.week)
+from (values
+${mods.map((m) => `  (${q(ids.module(m.week))}::uuid, ${m.week})`).join(",\n")}
+) as v(id, week)
+where m.id = v.id and m.status = 'published' and m.published_at = m.created_at;
+`);
+
+  // One timed challenge over every module (same id as migration 0015).
+  // Students pick all modules, one module, or their own mix when starting it.
+  out.push("-- ===================================================== timed challenge (all modules)");
   out.push(`insert into public.challenges (id, title, description, question_types, question_count, time_limit_seconds) values
-${periods.map(([, t, d], i) => `  (${q(ids.challenge(i + 1))}, ${q(t)}, ${q(d)}, '{multiple_choice,identification,true_false}', 20, 900)`).join(",\n")}
+  (${q(ids.challenge(4))}, 'Timed Challenge', 'Race the clock on all modules, a single module, or your own mix.', '{multiple_choice,identification,true_false}', 20, 900)
 on conflict do nothing;`);
   out.push(`insert into public.challenge_modules (challenge_id, module_id) values
-${periods.flatMap(([p], i) => mods.filter((m) => m.examPeriod === p).map((m) => `  (${q(ids.challenge(i + 1))}, ${q(ids.module(m.week))})`)).join(",\n")}
+${mods.map((m) => `  (${q(ids.challenge(4))}, ${q(ids.module(m.week))})`).join(",\n")}
 on conflict do nothing;
 `);
   return { sql: out.join("\n"), built };

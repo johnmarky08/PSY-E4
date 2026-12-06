@@ -8,7 +8,7 @@ import { PageShell } from "@/components/layout/PageShell";
 import {
   AdminWorkspaceSkeleton,
 } from "@/components/ui/AnimatedSkeleton";
-import { PsychQuestLogoMark } from "@/components/ui/PsychQuestLogo";
+import { PsyE4LogoMark } from "@/components/ui/PsyE4Logo";
 import { requireAdminViewer } from "@/lib/data/dashboard";
 
 async function AdminChrome({ children }: { children: React.ReactNode }) {
@@ -42,7 +42,7 @@ async function AdminChrome({ children }: { children: React.ReactNode }) {
                 <span className="text-[#DCEBCA]">Admin Console</span>
               </div>
               <div className="mt-1.5 flex items-center gap-2.5 sm:mt-2">
-                <PsychQuestLogoMark size="sm" />
+                <PsyE4LogoMark size="sm" />
                 <p className="pq-heading text-xl font-bold text-white sm:text-2xl">
                   PSY E4 Administration
                 </p>

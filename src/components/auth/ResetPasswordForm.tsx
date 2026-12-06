@@ -63,7 +63,7 @@ export function ResetPasswordForm() {
         <div className="space-y-1.5">
           <label
             htmlFor="reset-password"
-            className="block text-sm font-medium text-[#0F2E12]"
+            className="block text-[13px] font-medium text-[#0F2E12] sm:text-sm"
           >
             New Password
           </label>
@@ -105,7 +105,7 @@ export function ResetPasswordForm() {
         <div className="space-y-1.5">
           <label
             htmlFor="reset-confirm-password"
-            className="block text-sm font-medium text-[#0F2E12]"
+            className="block text-[13px] font-medium text-[#0F2E12] sm:text-sm"
           >
             Confirm New Password
           </label>

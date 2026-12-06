@@ -177,7 +177,7 @@ export function ModuleAssessmentClient({
   return (
     <div className="space-y-5">
       {/* MODULE EDITOR TOP BAR */}
-      <section data-pq-page-header className="pq-page-header-snap rounded-3xl border border-[#3F7A2E]/50 bg-[#0F2E12] p-5 text-white shadow-card sm:p-7">
+      <section data-pq-page-header className="rounded-3xl border border-[#3F7A2E]/50 bg-[#0F2E12] p-5 text-white shadow-card sm:p-7">
         <h1 className="text-2xl font-bold leading-tight text-white sm:text-3xl">
           {data.moduleTitle}
         </h1>
@@ -188,26 +188,26 @@ export function ModuleAssessmentClient({
 
         <nav
           aria-label="Module editor tabs"
-          className="pq-scroll-x pq-snap-x mt-6 flex items-center gap-5 border-t border-[#245A1F]/70 pt-3"
+          className="pq-scroll-x mt-6 flex items-center gap-5 border-t border-[#245A1F]/70 pt-3"
         >
           <Link
             href={`/admin/modules/${data.moduleId}/edit`}
-            className="pq-snap-item border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm"
+            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm"
           >
             Module Content
           </Link>
-          <span className="pq-snap-item border-b-2 border-[#87ab69] pb-1.5 text-xs font-semibold text-white sm:text-sm">
+          <span className="border-b-2 border-[#87ab69] pb-1.5 text-xs font-semibold text-white sm:text-sm">
             Questions &amp; Flashcards
           </span>
           <Link
             href={`/admin/modules/${data.moduleId}/preview`}
-            className="pq-snap-item border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm"
+            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm"
           >
             Student Preview
           </Link>
           <Link
             href={`/admin/modules/${data.moduleId}/report`}
-            className="pq-snap-item border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm"
+            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm"
           >
             Missed Terms
           </Link>
@@ -643,7 +643,7 @@ export function ModuleReportClient({
 }) {
   return (
     <div className="space-y-5">
-      <section data-pq-page-header className="pq-page-header-snap rounded-3xl border border-[#3F7A2E]/50 bg-[#0F2E12] p-5 text-white shadow-card sm:p-7">
+      <section data-pq-page-header className="rounded-3xl border border-[#3F7A2E]/50 bg-[#0F2E12] p-5 text-white shadow-card sm:p-7">
         <h1 className="text-2xl font-bold leading-tight text-white sm:text-3xl">
           {moduleTitle}
         </h1>
@@ -653,27 +653,27 @@ export function ModuleReportClient({
 
         <nav
           aria-label="Module editor tabs"
-          className="pq-scroll-x pq-snap-x mt-6 flex items-center gap-5 border-t border-[#245A1F]/70 pt-3"
+          className="pq-scroll-x mt-6 flex items-center gap-5 border-t border-[#245A1F]/70 pt-3"
         >
           <Link
             href={`/admin/modules/${moduleId}/edit`}
-            className="pq-snap-item border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm"
+            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm"
           >
             Module Content
           </Link>
           <Link
             href={`/admin/modules/${moduleId}/questions`}
-            className="pq-snap-item border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm"
+            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm"
           >
             Questions &amp; Flashcards
           </Link>
           <Link
             href={`/admin/modules/${moduleId}/preview`}
-            className="pq-snap-item border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm"
+            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm"
           >
             Student Preview
           </Link>
-          <span className="pq-snap-item border-b-2 border-[#87ab69] pb-1.5 text-xs font-semibold text-white sm:text-sm">
+          <span className="border-b-2 border-[#87ab69] pb-1.5 text-xs font-semibold text-white sm:text-sm">
             Missed Terms
           </span>
         </nav>

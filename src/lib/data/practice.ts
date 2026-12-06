@@ -9,6 +9,7 @@ import {
   getAttemptForPlay,
   getAttemptResults,
   getLeaderboard,
+  getModuleLeaderboard,
   getWeakSummary,
   listActiveChallenges,
   listMyAttempts,
@@ -99,10 +100,14 @@ export type QuizResultsPayload = {
 
 export type ChallengeCenterPayload = {
   isPreviewMode: boolean;
-  challenges: (ChallengeListItem & { moduleIds: string[]; topicLabel: string })[];
+  /** Active challenges; moduleIds is the pool a student can scope a run to. */
+  challenges: (ChallengeListItem & { moduleIds: string[] })[];
+  /** Published modules in course order (for scope pickers and module boards). */
+  modules: { id: string; title: string }[];
   overallBoard: LeaderboardRow[];
   weeklyBoard: LeaderboardRow[];
-  challengeBoards: Record<string, LeaderboardRow[]>;
+  /** Per-module boards: only points from that module's questions count. */
+  moduleBoards: Record<string, LeaderboardRow[]>;
   previewTerms: PreviewTermWithModule[];
 };
 
@@ -517,15 +522,12 @@ export async function loadChallengeCenterData(): Promise<ChallengeCenterPayload>
       "true_false",
     ];
 
-    const previewChallenges: (ChallengeListItem & {
-      moduleIds: string[];
-      topicLabel: string;
-    })[] = [
+    const previewChallenges: (ChallengeListItem & { moduleIds: string[] })[] = [
       {
         id: "00000000-0000-4000-8000-000000002000",
-        title: "All Modules",
+        title: "Timed Challenge",
         description:
-          "Comprehensive timed sprint across all published psychology modules.",
+          "Race the clock on all modules, a single module, or your own mix.",
         question_types: allTypes,
         question_count: 8,
         time_limit_seconds: 120,
@@ -535,24 +537,9 @@ export async function loadChallengeCenterData(): Promise<ChallengeCenterPayload>
         best: null,
         playedThisWeek: false,
         moduleIds: allModuleIds,
-        topicLabel: "All Modules",
       },
-      ...snap.modules.map((m, idx) => ({
-        id: `00000000-0000-4000-8000-00000000210${idx}`,
-        title: m.title,
-        description: m.subtitle ?? `Timed challenge for ${m.title}.`,
-        question_types: allTypes,
-        question_count: 8,
-        time_limit_seconds: 120,
-        is_active: true,
-        starts_at: "2026-12-01T00:00:00.000Z",
-        ends_at: null,
-        best: null,
-        playedThisWeek: false,
-        moduleIds: [m.id],
-        topicLabel: m.title,
-      })),
     ];
+    const previewModules = snap.modules.map((m) => ({ id: m.id, title: m.title }));
 
     const sampleStandings: LeaderboardRow[] = [
       { rank: 1, user_id: "u-1", name: "kai.r", avatar_url: null, score: 902, duration_ms: 54_000, is_me: false },
@@ -570,14 +557,18 @@ export async function loadChallengeCenterData(): Promise<ChallengeCenterPayload>
     return {
       isPreviewMode: true,
       challenges: previewChallenges,
+      modules: previewModules,
       overallBoard: sampleStandings,
       weeklyBoard: sampleStandings.slice(0, 8),
-      challengeBoards: Object.fromEntries(
-        previewChallenges.map((c, idx) => [
-          c.id,
+      moduleBoards: Object.fromEntries(
+        previewModules.map((m, idx) => [
+          m.id,
           sampleStandings.slice(idx % 3, (idx % 3) + 6).map((r, rIdx) => ({
             ...r,
             rank: rIdx + 1,
+            // A module's questions are a slice of a run: smaller sample scores.
+            score: Math.round(r.score / 4),
+            duration_ms: Math.round(r.duration_ms / 4),
           })),
         ]),
       ),
@@ -586,11 +577,20 @@ export async function loadChallengeCenterData(): Promise<ChallengeCenterPayload>
   }
 
   const ctx = await requireUserPage("/challenge");
-  const [activeChallenges, overallBoard, weeklyBoard] = await Promise.all([
+  // getLeaderboard finalizes stale attempts first; module boards run after it.
+  const [activeChallenges, overallBoard, weeklyBoard, modulesRes] = await Promise.all([
     listActiveChallenges(ctx),
     getLeaderboard(ctx, { period: "all" }),
     getLeaderboard(ctx, { period: "weekly" }),
+    ctx.supabase
+      .from("modules")
+      .select("id, title")
+      .eq("status", "published")
+      .is("deleted_at", null)
+      .order("published_at", { ascending: true, nullsFirst: false })
+      .order("title"),
   ]);
+  const modules = (modulesRes.data ?? []) as { id: string; title: string }[];
 
   const challengeIds = activeChallenges.map((c) => c.id);
   const { data: links } = challengeIds.length
@@ -607,11 +607,8 @@ export async function loadChallengeCenterData(): Promise<ChallengeCenterPayload>
     moduleIdsByChallenge.set(row.challenge_id, arr);
   }
 
-  const perChallengeEntries = await Promise.all(
-    activeChallenges.slice(0, 12).map(async (c) => {
-      const board = await getLeaderboard(ctx, { challengeId: c.id, period: "all" });
-      return [c.id, board] as const;
-    }),
+  const moduleBoardEntries = await Promise.all(
+    modules.map(async (m) => [m.id, await getModuleLeaderboard(ctx, m.id)] as const),
   );
 
   return {
@@ -619,11 +616,11 @@ export async function loadChallengeCenterData(): Promise<ChallengeCenterPayload>
     challenges: activeChallenges.map((c) => ({
       ...c,
       moduleIds: moduleIdsByChallenge.get(c.id) ?? [],
-      topicLabel: c.title,
     })),
+    modules,
     overallBoard,
     weeklyBoard,
-    challengeBoards: Object.fromEntries(perChallengeEntries),
+    moduleBoards: Object.fromEntries(moduleBoardEntries),
     previewTerms: [],
   };
 }

@@ -19,7 +19,7 @@ fresh database starts with. They are for 4th-year students and are labeled
 
 Each module has its full slide content as sections, pictures from the slides, glossary terms
 with definitions, bold key terms, 20+ manual questions (multiple choice, identification,
-true/false) and flashcards. One review challenge per exam period is seeded too.
+true/false) and flashcards. One Timed Challenge covering every module is seeded too.
 
 ## Files
 
@@ -38,11 +38,15 @@ true/false) and flashcards. One review challenge per exam period is seeded too.
 2. `glossary` entries need the term to appear in the given section (`section` is 1-based).
 3. Run `npm run db:seed` (rebuilds `seed.sql`) and `npx vitest run src/lib/content/seed-modules.test.ts`
    (checks everything against the app's own content and form rules), then `npm run test:db`.
-4. Run `npm run db:bundle` and paste the right bundle into the SQL Editor (see `docs/SETUP.md`).
+4. Run `npm run db:bundle` and run `supabase/.bundle/setup.sql` in the SQL Editor (see `SETUP.md` in the repository root).
 
 Re-running `setup.sql` never overwrites a module that already exists (admins' edits are kept).
-To push changed defaults to a live database, use `supabase/.bundle/replace-modules.sql`, which
-wipes all content (users are kept) and loads the defaults again.
+To push changed defaults to a live database, run `supabase/wipe-content.sql` (wipes all content,
+keeps users) and then `setup.sql`, which loads the defaults again.
+
+**Order under "Newest":** the modules are published in one transaction, so `seed.sql` spaces their
+`published_at` one minute apart by week: Week 10 is listed first and Week 1 last. Only rows still
+carrying the untouched seed date change, so re-runs and modules an admin republished keep theirs.
 
 ## Pictures
 

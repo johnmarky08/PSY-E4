@@ -6,7 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 /** Usernames nobody may register (impersonation risk). */
 export const RESERVED_USERNAMES = new Set([
-  "admin", "administrator", "root", "support", "help", "psychquest", "moderator", "mod", "system", "staff", "teacher",
+  "admin", "administrator", "root", "support", "help", "psychquest", "psye4", "psy_e4", "psy.e4", "moderator", "mod", "system", "staff", "teacher",
 ]);
 
 /**

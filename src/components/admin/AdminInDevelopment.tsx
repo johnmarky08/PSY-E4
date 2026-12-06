@@ -13,7 +13,7 @@ async function GuardedAdminPageContent({
   routeBadge?: string;
   subRoutes?: SubRouteLink[];
 }) {
-  // Enforce admin check at page level too (layouts & pages render in parallel — docs/BACKEND.md #6)
+  // Enforce admin check at page level too (layouts & pages render in parallel)
   await requireAdminViewer();
   return (
     <InDevelopment
