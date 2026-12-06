@@ -16,7 +16,7 @@ npm run dev
 ## Layout
 
 ```
-supabase/migrations/   SQL schema, RLS, functions (0001–0016, re-runnable)
+supabase/migrations/   SQL schema, RLS, functions (0001–0018, re-runnable)
 supabase/seed.sql      the 10 PSY E4 default modules (generated from supabase/seed/; npm run db:seed)
 supabase/seed/         module sources, pictures, and how to edit them (see its README)
 supabase/wipe-content.sql  optional content wipe (keeps users); run setup.sql after it

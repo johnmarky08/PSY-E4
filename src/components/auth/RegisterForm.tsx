@@ -211,7 +211,7 @@ export function RegisterForm({
         <div className="flex flex-col gap-2.5 pt-2 sm:flex-row sm:justify-center">
           <Link
             href={loginHref}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E]"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] cursor-pointer"
           >
             <span>Proceed to Sign In</span>
             <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
@@ -238,7 +238,7 @@ export function RegisterForm({
           <Link
             href="/"
             onClick={() => markPostLoginLogoPending()}
-            className="inline-flex items-center gap-1 font-semibold text-[#245A1F] hover:underline"
+            className="inline-flex items-center gap-1 font-semibold text-[#245A1F] hover:underline cursor-pointer"
           >
             <span>Open Dashboard</span>
             <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
@@ -256,7 +256,7 @@ export function RegisterForm({
         </div>
       )}
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <form method="post" onSubmit={handleSubmit} noValidate className="space-y-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <label
@@ -532,7 +532,7 @@ export function RegisterForm({
         Already registered?{" "}
         <Link
           href={loginHref}
-          className="font-semibold text-[#245A1F] hover:text-[#3F7A2E] hover:underline"
+          className="font-semibold text-[#245A1F] hover:text-[#3F7A2E] hover:underline cursor-pointer"
         >
           Sign In Instead
         </Link>

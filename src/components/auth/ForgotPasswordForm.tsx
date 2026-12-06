@@ -60,7 +60,7 @@ export function ForgotPasswordForm() {
         <div className="pt-2">
           <Link
             href="/login"
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] sm:w-auto"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] sm:w-auto cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
             <span>Back to Sign In</span>
@@ -82,7 +82,7 @@ export function ForgotPasswordForm() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <form method="post" onSubmit={handleSubmit} noValidate className="space-y-4">
         <div className="space-y-1.5">
           <label
             htmlFor="forgot-email"
@@ -133,7 +133,7 @@ export function ForgotPasswordForm() {
       <div className="border-t border-[#EEF3E9] pt-4 text-center text-xs sm:text-sm">
         <Link
           href="/login"
-          className="inline-flex items-center gap-1.5 font-semibold text-[#245A1F] hover:text-[#3F7A2E] hover:underline"
+          className="inline-flex items-center gap-1.5 font-semibold text-[#245A1F] hover:text-[#3F7A2E] hover:underline cursor-pointer"
         >
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
           <span>Return to Sign In</span>

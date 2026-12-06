@@ -99,7 +99,7 @@ export function ActionForm({
       {fields.map((f) => (
         <FieldInput key={f.name} field={f} />
       ))}
-      <button type="submit" disabled={pending}>
+      <button type="submit" disabled={pending} className="cursor-pointer">
         {pending ? "Working…" : submitLabel}
       </button>
       {result !== null && <pre style={{ whiteSpace: "pre-wrap", fontSize: 12 }}>{JSON.stringify(result, null, 2)}</pre>}
@@ -113,7 +113,7 @@ function FieldInput({ field: f }: { field: Field }) {
   if (f.type === "checkbox") {
     return (
       <label>
-        <input type="checkbox" name={f.name} defaultChecked={Boolean(f.defaultValue)} /> {label}
+        <input type="checkbox" name={f.name} defaultChecked={Boolean(f.defaultValue)} className="cursor-pointer" /> {label}
       </label>
     );
   }
@@ -139,7 +139,7 @@ function FieldInput({ field: f }: { field: Field }) {
           name={f.name}
           multiple={f.type === "multiselect"}
           defaultValue={f.defaultValue as string | string[] | undefined}
-          style={{ width: "100%" }}
+          style={{ width: "100%" }} className="cursor-pointer"
         >
           {f.type === "select" && <option value="">—</option>}
           {(f.options ?? []).map((o) => (
@@ -192,7 +192,7 @@ export function ActionButton({
             return;
           }
           start(async () => setResult((await (action as (a: unknown) => Promise<unknown>)(arg)) ?? { ok: true }));
-        }}
+        }} className="cursor-pointer"
       >
         {pending ? "..." : label}
       </button>

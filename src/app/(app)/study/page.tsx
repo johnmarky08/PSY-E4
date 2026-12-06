@@ -59,7 +59,7 @@ async function StudyLibraryBody({
         <div
           aria-hidden="true"
           data-sr-parallax="0.28"
-          className="pointer-events-none absolute -inset-y-10 inset-x-0"
+          className="pq-page-header-glow pointer-events-none absolute -inset-y-10 inset-x-0"
           style={{
             backgroundImage:
               "radial-gradient(circle at 82% 28%, rgba(169,199,139,0.16) 0%, transparent 45%), linear-gradient(135deg, #0F2E12 0%, #153818 58%, #245A1F 100%)",
@@ -92,7 +92,7 @@ async function StudyLibraryBody({
 
           <Link
             href="/search"
-            className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border border-white/15 bg-[#163B19] px-3.5 py-2 text-xs font-semibold text-[#DCEBCA] transition-colors hover:bg-[#245A1F] hover:text-white"
+            className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border border-white/15 bg-[#163B19] px-3.5 py-2 text-xs font-semibold text-[#DCEBCA] transition-colors hover:bg-[#245A1F] hover:text-white cursor-pointer"
           >
             <Search className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
             <span>Deep Content Search</span>

@@ -341,6 +341,7 @@ export function setPendingNavigation(
 export function useOptimisticPathname(committedPathname: string): {
   effectivePathname: string;
   pendingPath: string | null;
+  pendingRouteKey: string | null;
 } {
   const snap = useSyncExternalStore(
     subscribeFeedback,
@@ -350,6 +351,7 @@ export function useOptimisticPathname(committedPathname: string): {
   return {
     effectivePathname: snap.optimisticPath ?? committedPathname,
     pendingPath: snap.pendingPath,
+    pendingRouteKey: snap.pendingRouteKey,
   };
 }
 
@@ -363,7 +365,8 @@ function RouteChangeListener() {
   useEffect(() => {
     const routeWasAlreadyRendered = isRouteAlreadyRendered(pathname, searchStr);
     // A route is not considered rendered while its route-level skeleton is visible.
-    if (!hasRouteSkeleton(routeKey)) markRouteRendered(pathname, searchStr);
+    const routeSkeletonVisible = hasRouteSkeleton(routeKey);
+    if (!routeSkeletonVisible) markRouteRendered(pathname, searchStr);
 
     if (prevKeyRef.current !== routeKey) {
       prevKeyRef.current = routeKey;
@@ -384,7 +387,9 @@ function RouteChangeListener() {
       // Link clicks set this before the route commits. Browser back/forward and
       // programmatic navigations are covered here when their destination was cached.
       const replayPageSkeleton =
-        currentState.pendingRouteKey === routeKey || routeWasAlreadyRendered;
+        currentState.pendingRouteKey === routeKey ||
+        routeWasAlreadyRendered ||
+        routeSkeletonVisible;
       currentState = {
         ...currentState,
         optimisticPath: null,

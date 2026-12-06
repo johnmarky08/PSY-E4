@@ -149,11 +149,11 @@ export function DashboardPageSkeleton() {
   return (
     <SkeletonRevealScope className="sm:pb-14">
       {/* Pattern 6 Parallax Hero Skeleton */}
-      <section className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-20 sm:pt-9 lg:px-8">
+      <section data-pq-page-header="" className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-20 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
           data-sr-parallax="0.26"
-          className="pointer-events-none absolute -inset-y-10 inset-x-0"
+          className="pq-page-header-glow pointer-events-none absolute -inset-y-10 inset-x-0"
           style={{
             backgroundImage:
               "radial-gradient(circle at 82% 30%, rgba(169,199,139,0.16) 0%, transparent 44%), linear-gradient(135deg, #0F2E12 0%, #153818 56%, #245A1F 100%)",
@@ -260,11 +260,11 @@ export function DashboardPageSkeleton() {
 export function StudyLibraryPageSkeleton() {
   return (
     <SkeletonRevealScope className="sm:pb-14">
-      <section className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-20 sm:pt-9 lg:px-8">
+      <section data-pq-page-header="" className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-20 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
           data-sr-parallax="0.26"
-          className="pointer-events-none absolute -inset-y-10 inset-x-0"
+          className="pq-page-header-glow pointer-events-none absolute -inset-y-10 inset-x-0"
           style={{
             backgroundImage:
               "radial-gradient(circle at 82% 28%, rgba(169,199,139,0.16) 0%, transparent 45%), linear-gradient(135deg, #0F2E12 0%, #153818 58%, #245A1F 100%)",
@@ -335,11 +335,11 @@ export function StudyLibraryPageSkeleton() {
 export function SearchPageAnimatedSkeleton() {
   return (
     <SkeletonRevealScope className="sm:pb-14">
-      <section className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-20 sm:pt-9 lg:px-8">
+      <section data-pq-page-header="" className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-20 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
           data-sr-parallax="0.26"
-          className="pointer-events-none absolute -inset-y-10 inset-x-0"
+          className="pq-page-header-glow pointer-events-none absolute -inset-y-10 inset-x-0"
           style={{
             backgroundImage:
               "radial-gradient(circle at 82% 28%, rgba(169,199,139,0.16) 0%, transparent 45%), linear-gradient(135deg, #0F2E12 0%, #153818 58%, #245A1F 100%)",
@@ -400,11 +400,11 @@ export function SearchPageAnimatedSkeleton() {
 export function PracticeCenterAnimatedSkeleton() {
   return (
     <SkeletonRevealScope>
-      <section className="relative overflow-hidden bg-[#0F2E12] px-4 pb-12 pt-6 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
+      <section data-pq-page-header="" className="relative overflow-hidden bg-[#0F2E12] px-4 pb-12 pt-6 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
           data-sr-parallax="0.26"
-          className="pointer-events-none absolute -inset-y-10 inset-x-0"
+          className="pq-page-header-glow pointer-events-none absolute -inset-y-10 inset-x-0"
           style={{
             backgroundImage:
               "radial-gradient(circle at 80% 24%, rgba(169,199,139,0.16) 0%, transparent 45%), linear-gradient(135deg, #0F2E12 0%, #173F1A 60%, #245A1F 100%)",
@@ -417,23 +417,46 @@ export function PracticeCenterAnimatedSkeleton() {
         </div>
       </section>
 
-      <div className="mx-auto -mt-5 grid max-w-7xl grid-cols-1 gap-5 rounded-t-[26px] bg-[#FCFDFB] px-4 pb-12 pt-5 sm:-mt-10 sm:bg-transparent sm:px-6 lg:grid-cols-12 lg:px-8">
-        <div
-          data-sr="left"
-          className="pq-skeleton-idle-card rounded-3xl border border-[#ddead1] bg-white p-6 shadow-card space-y-4 lg:col-span-7"
-        >
-          <SkeletonBlock delayMs={40} motion="stretch" className="h-6 w-48 rounded-lg" />
-          <SkeletonBlock delayMs={90} className="h-32 w-full rounded-2xl" />
-          <SkeletonTrackRunner delayMs={115} />
-          <SkeletonBlock delayMs={140} className="h-24 w-full rounded-2xl" />
-          <SkeletonBlock delayMs={190} motion="drift-x" className="h-12 w-44 rounded-xl" />
+      <div className="mx-auto -mt-5 grid max-w-7xl grid-cols-1 items-start gap-5 rounded-t-[26px] bg-[#FCFDFB] px-4 pb-12 pt-5 sm:-mt-10 sm:bg-transparent sm:px-6 lg:grid-cols-12 lg:px-8">
+        <div className="overflow-hidden rounded-2xl border border-[#ddead1] bg-white shadow-card lg:col-span-4 xl:col-span-3">
+          <div className="flex items-center gap-3 bg-[#0F2E12] px-4 py-4 sm:px-5">
+            <SkeletonBlock dark className="h-5 w-5 rounded-md" />
+            <div className="flex-1 space-y-2">
+              <SkeletonBlock dark className="h-4 w-32 rounded-md" />
+              <SkeletonBlock dark className="h-3 w-40 max-w-full rounded-md" />
+            </div>
+          </div>
+          <div className="space-y-4 p-4 sm:p-5">
+            <SkeletonBlock delayMs={40} className="h-4 w-44 rounded-md" />
+            {[0, 1, 2].map((i) => (
+              <SkeletonBlock
+                key={i}
+                delayMs={70 + i * 45}
+                motion={i % 2 === 0 ? "drift-x" : "none"}
+                className="h-11 w-full rounded-xl"
+              />
+            ))}
+            <SkeletonBlock delayMs={120} className="h-4 w-36 rounded-md" />
+            <div className="grid grid-cols-2 gap-2">
+              {[0, 1, 2].map((i) => (
+                <SkeletonBlock key={i} delayMs={150 + i * 35} className="h-10 w-full rounded-xl" />
+              ))}
+            </div>
+            <SkeletonBlock delayMs={190} className="h-4 w-40 rounded-md" />
+            <div className="grid grid-cols-3 gap-2">
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <SkeletonBlock key={i} delayMs={220 + i * 25} className="h-9 w-full rounded-lg" />
+              ))}
+            </div>
+            <SkeletonBlock delayMs={330} className="h-11 w-full rounded-xl" />
+          </div>
         </div>
 
         <div
           data-sr-group=""
           data-sr="right"
           data-sr-stagger="75"
-          className="space-y-5 lg:col-span-5"
+          className="grid grid-cols-1 gap-5 lg:col-span-8 xl:grid-cols-2 xl:col-span-9"
         >
           <div
             data-sr-item=""
@@ -456,14 +479,57 @@ export function PracticeCenterAnimatedSkeleton() {
   );
 }
 
+export function WeakSpotsAnimatedSkeleton() {
+  return (
+    <SkeletonRevealScope>
+      <section data-pq-page-header="" className="relative overflow-hidden bg-[#0F2E12] px-4 pb-11 pt-5 text-white sm:px-6 sm:pb-16 sm:pt-8 lg:px-8">
+        <div
+          aria-hidden="true"
+          className="pq-page-header-glow pointer-events-none absolute -inset-y-8 inset-x-0"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle at 82% 24%, rgba(169,199,139,0.18) 0%, transparent 45%), linear-gradient(135deg, #0F2E12 0%, #173F1A 58%, #245A1F 100%)",
+          }}
+        />
+        <div data-sr="up" className="relative mx-auto max-w-5xl space-y-2.5">
+          <SkeletonIdleStatusPill label="Loading weak spots" />
+          <SkeletonBlock dark delayMs={60} className="h-9 w-60 rounded-xl" />
+          <SkeletonBlock dark delayMs={110} className="h-4 w-80 max-w-full rounded-lg" />
+        </div>
+      </section>
+
+      <div className="relative z-10 mx-auto -mt-5 max-w-5xl rounded-t-[26px] border-t border-[#ddead1] bg-white px-4 pb-12 pt-6 shadow-sheet sm:-mt-9 sm:rounded-3xl sm:border sm:p-8 sm:shadow-card">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#EEF3E9] pb-5">
+          <div className="space-y-2">
+            <SkeletonBlock delayMs={40} className="h-6 w-40 rounded-lg" />
+            <SkeletonBlock delayMs={80} className="h-4 w-64 max-w-full rounded-lg" />
+          </div>
+          <SkeletonBlock delayMs={120} className="h-11 w-44 rounded-xl" />
+        </div>
+        <div className="mt-4 divide-y divide-[#EEF3E9]">
+          {[0, 1, 2, 3, 4].map((index) => (
+            <div key={index} className="flex flex-wrap items-center justify-between gap-3 py-4">
+              <div className="min-w-0 flex-1 space-y-2">
+                <SkeletonBlock delayMs={index * 55 + 50} className="h-4 w-48 max-w-full rounded-md" />
+                <SkeletonBlock delayMs={index * 55 + 85} className="h-3.5 w-64 max-w-full rounded-md" />
+              </div>
+              <SkeletonBlock delayMs={index * 55 + 120} className="h-9 w-32 rounded-xl" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </SkeletonRevealScope>
+  );
+}
+
 export function ChallengeAnimatedSkeleton() {
   return (
     <SkeletonRevealScope>
-      <section className="relative overflow-hidden bg-[#0F2E12] px-4 pb-12 pt-6 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
+      <section data-pq-page-header="" className="relative overflow-hidden bg-[#0F2E12] px-4 pb-12 pt-6 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
           data-sr-parallax="0.26"
-          className="pointer-events-none absolute -inset-y-10 inset-x-0"
+          className="pq-page-header-glow pointer-events-none absolute -inset-y-10 inset-x-0"
           style={{
             backgroundImage:
               "radial-gradient(circle at 82% 24%, rgba(169,199,139,0.16) 0%, transparent 45%), linear-gradient(135deg, #0F2E12 0%, #173F1A 60%, #245A1F 100%)",
@@ -516,7 +582,7 @@ export function LeaderboardAnimatedSkeleton() {
         aria-label="Loading leaderboard"
         className="w-full max-w-full overflow-x-clip pb-12"
       >
-      <div className="bg-[#0F2E12] pb-12 pt-6 text-white sm:pb-16 sm:pt-9">
+      <div data-pq-page-header="" className="bg-[#0F2E12] pb-12 pt-6 text-white sm:pb-16 sm:pt-9">
         <div className="mx-auto max-w-6xl space-y-3.5 px-4 sm:px-6 lg:px-8">
           <div className="pq-skeleton-dark h-4 w-36 rounded-full" />
           <div className="pq-skeleton-dark h-7 w-32 rounded-full" />
@@ -583,11 +649,11 @@ export function LeaderboardAnimatedSkeleton() {
 export function AccountAnimatedSkeleton() {
   return (
     <SkeletonRevealScope>
-      <section className="relative overflow-hidden bg-[#0F2E12] px-4 pb-12 pt-6 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
+      <section data-pq-page-header="" className="relative overflow-hidden bg-[#0F2E12] px-4 pb-12 pt-6 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
           data-sr-parallax="0.24"
-          className="pointer-events-none absolute -inset-y-10 inset-x-0"
+          className="pq-page-header-glow pointer-events-none absolute -inset-y-10 inset-x-0"
           style={{
             backgroundImage:
               "radial-gradient(circle at 82% 24%, rgba(169,199,139,0.18) 0%, transparent 45%), linear-gradient(135deg, #0F2E12 0%, #173F1A 60%, #245A1F 100%)",

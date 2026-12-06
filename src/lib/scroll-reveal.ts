@@ -3,12 +3,12 @@
  *
  * Implements all 8 project-wide scroll patterns + post-load entrance reveals:
  * 1. Sticky positioning  — Headers & search pin beneath AppNav (`--pq-header-h`), then hand off
- * 2. Scroll anchors      — Jump targets clear the sticky header (no scroll snap)
+ * 2. Scroll anchors      — Jump targets clear sticky UI; dashboard practice steps snap
  * 3. Scroll triggered    — Animates in right after page load (above-fold cascade) AND on scroll
  * 4. Scroll driven       — Progress follows scroll (`--pq-page-progress`, `[data-sr-spy-section]`)
  * 5. Zoom on scroll      — Visual banners & illustrations grow smoothly as they pass (`[data-sr-zoom]`)
  * 6. Parallax            — Botanical hero backdrops move slower (`[data-sr-parallax="0.28"]`)
- * 7. Horizontal scroll   — Vertical scroll -> sideways track (`[data-sr-hscroll]`)
+ * 7. Horizontal scroll   — Native touch/trackpad rails (`.pq-scroll-x`, CSS)
  * 8. Scrollytelling      — Steps play while scene stays put (`[data-sr-scrolly]` + `[data-sr-step]`)
  */
 
@@ -209,6 +209,26 @@ export function initScrollReveal(mainContent: HTMLElement | null) {
     }
   };
 
+  let fallbackRevealTargets: HTMLElement[] = [];
+  const revealVisibleFallbackTargets = () => {
+    if (reducedMotion || defaultObserver || earlyObserver) return;
+    const vh = window.innerHeight || root.clientHeight || 800;
+
+    for (let index = fallbackRevealTargets.length - 1; index >= 0; index -= 1) {
+      const el = fallbackRevealTargets[index];
+      if (!el.isConnected || el.classList.contains("sr-visible")) {
+        fallbackRevealTargets.splice(index, 1);
+        continue;
+      }
+
+      const rect = el.getBoundingClientRect();
+      if (rect.top < vh * 0.96 && rect.bottom > 0) {
+        el.classList.add("sr-visible");
+        fallbackRevealTargets.splice(index, 1);
+      }
+    }
+  };
+
   if (!reducedMotion && typeof IntersectionObserver !== "undefined") {
     const createObserver = (rootMargin: string) =>
       new IntersectionObserver(
@@ -234,9 +254,9 @@ export function initScrollReveal(mainContent: HTMLElement | null) {
   // Dynamic target lists refreshed on route/filter/stream updates
   let parallaxItems: HTMLElement[] = [];
   let zoomItems: HTMLElement[] = [];
-  let hscrollStages: HTMLElement[] = [];
   let spySections: HTMLElement[] = [];
   let spyLinks: HTMLElement[] = [];
+  let activeSpySectionId: string | null = null;
 
   // Reset any preserved/cached DOM reveal nodes on fresh route entry so already-rendered
   // pages smoothly play their staggered reveal animation without needing a loading state.
@@ -266,6 +286,8 @@ export function initScrollReveal(mainContent: HTMLElement | null) {
       const pendingNow = mainContent.querySelectorAll<HTMLElement>(
         '[data-sr-ready="true"]:not(.sr-visible)',
       );
+      fallbackRevealTargets =
+        defaultObserver || earlyObserver ? [] : Array.from(pendingNow);
 
       if (newlyPrepared.length > 0 || pendingNow.length > 0) {
         // Force initial `.sr-reveal` style calculation BEFORE scheduling `.sr-visible`
@@ -327,15 +349,13 @@ export function initScrollReveal(mainContent: HTMLElement | null) {
     zoomItems = reducedMotion
       ? []
       : hydratedOnly(mainContent.querySelectorAll<HTMLElement>("[data-sr-zoom]"));
-    hscrollStages = reducedMotion
-      ? []
-      : hydratedOnly(mainContent.querySelectorAll<HTMLElement>("[data-sr-hscroll]"));
     spySections = Array.from(
       mainContent.querySelectorAll<HTMLElement>("[data-sr-spy-section]"),
     );
-    spyLinks = hydratedOnly(
-      mainContent.querySelectorAll<HTMLElement>("[data-sr-spy-link]"),
-    );
+    spyLinks = spySections.length > 0
+      ? hydratedOnly(mainContent.querySelectorAll<HTMLElement>("[data-sr-spy-link]"))
+      : [];
+    activeSpySectionId = null;
 
     // Hydration itself causes no DOM mutation, so poll briefly until the
     // skipped (still-streaming) nodes have been hydrated by React.
@@ -374,13 +394,17 @@ export function initScrollReveal(mainContent: HTMLElement | null) {
           activeId = sec.id;
         }
       }
-      spyLinks.forEach((link) => {
-        const target = link.dataset.srSpyLink;
-        const isActive = target === activeId;
-        link.dataset.active = isActive ? "true" : "false";
-      });
+      if (activeSpySectionId !== activeId) {
+        activeSpySectionId = activeId;
+        spyLinks.forEach((link) => {
+          const target = link.dataset.srSpyLink;
+          const isActive = target === activeId;
+          link.dataset.active = isActive ? "true" : "false";
+        });
+      }
     }
 
+    if (!reducedMotion) revealVisibleFallbackTargets();
     if (reducedMotion) return;
 
     // --- Pattern 6: Parallax (Background moves slower) ---
@@ -405,34 +429,6 @@ export function initScrollReveal(mainContent: HTMLElement | null) {
       const eased = Math.sin(progress * Math.PI * 0.72);
       const scale = minScale + (maxScale - minScale) * clamp(eased, 0, 1);
       el.style.setProperty("--pq-zoom", scale.toFixed(4));
-    }
-
-    // --- Pattern 7: Horizontal Scroll (Vertical -> sideways track) ---
-    for (const stage of hscrollStages) {
-      const track = stage.querySelector<HTMLElement>("[data-sr-hscroll-track]");
-      const pin = stage.querySelector<HTMLElement>("[data-sr-hscroll-pin]");
-      const bar = stage.querySelector<HTMLElement>("[data-sr-hscroll-progress]");
-      if (!track || !pin) continue;
-
-      const stageRect = stage.getBoundingClientRect();
-      const pinHeight = pin.offsetHeight;
-      const scrollableDistance = Math.max(1, stage.offsetHeight - pinHeight);
-      const headerOffset =
-        parseFloat(getComputedStyle(root).getPropertyValue("--pq-header-h")) ||
-        56;
-
-      const progress = clamp(
-        (headerOffset + 12 - stageRect.top) / scrollableDistance,
-        0,
-        1,
-      );
-      const maxTranslate = Math.max(0, track.scrollWidth - pin.clientWidth + 32);
-      const x = -progress * maxTranslate;
-
-      track.style.setProperty("--pq-hscroll-x", `${x.toFixed(1)}px`);
-      if (bar) {
-        bar.style.transform = `scaleX(${progress.toFixed(4)})`;
-      }
     }
   };
 
@@ -472,6 +468,7 @@ export function initScrollReveal(mainContent: HTMLElement | null) {
     defaultObserver?.disconnect();
     earlyObserver?.disconnect();
     domObserver?.disconnect();
+    fallbackRevealTargets = [];
     if (mutationTimer) clearTimeout(mutationTimer);
     if (rescanTimer) clearTimeout(rescanTimer);
     if (fallbackRevealTimer) clearTimeout(fallbackRevealTimer);

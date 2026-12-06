@@ -44,7 +44,7 @@ export function StartAttemptForm({
         <legend>Modules{mode === "weak_spots" ? " (optional filter)" : ""}</legend>
         {modules.map((m) => (
           <label key={m.id} style={{ display: "block" }}>
-            <input type="checkbox" name="moduleIds" value={m.id} /> {m.title}
+            <input type="checkbox" name="moduleIds" value={m.id} className="cursor-pointer" /> {m.title}
           </label>
         ))}
       </fieldset>
@@ -52,7 +52,7 @@ export function StartAttemptForm({
         <legend>Question Types</legend>
         {TYPES.map((t) => (
           <label key={t.value} style={{ display: "block" }}>
-            <input type="checkbox" name="types" value={t.value} defaultChecked /> {t.label}
+            <input type="checkbox" name="types" value={t.value} defaultChecked className="cursor-pointer" /> {t.label}
           </label>
         ))}
       </fieldset>
@@ -71,7 +71,7 @@ export function StartAttemptForm({
           ]}
         />
       </div>
-      <button type="submit" disabled={pending}>{pending ? "Starting…" : "Start"}</button>
+      <button type="submit" disabled={pending} className="cursor-pointer">{pending ? "Starting…" : "Start"}</button>
       {error && <p role="alert">{error}</p>}
     </form>
   );
@@ -87,7 +87,7 @@ export function StartChallengeButton({ challengeId }: { challengeId: string }) {
         const res = await startAttempt({ mode: "challenge", challengeId });
         if (res.ok) router.push(`/challenge/${res.data.attemptId}`);
         else setError(res.message);
-      })}>{pending ? "Starting…" : "Start Challenge"}</button>
+      })} className="cursor-pointer">{pending ? "Starting…" : "Start Challenge"}</button>
       {error && <small role="alert"> {error}</small>}
     </span>
   );
@@ -103,7 +103,7 @@ export function RetryWrongButton({ attemptId }: { attemptId: string }) {
         const res = await retryWrong(attemptId);
         if (res.ok) router.push(`/practice/${res.data.attemptId}`);
         else setError(res.message);
-      })}>Retry wrong ones</button>
+      })} className="cursor-pointer">Retry wrong ones</button>
       {error && <small role="alert"> {error}</small>}
     </span>
   );

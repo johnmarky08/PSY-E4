@@ -347,7 +347,7 @@ export function PracticeCenterClient({
           <div
             aria-hidden="true"
             data-sr-parallax="0.24"
-            className="pointer-events-none absolute -inset-y-8 inset-x-0"
+            className="pq-page-header-glow pointer-events-none absolute -inset-y-8 inset-x-0"
             style={{
               backgroundImage:
                 "radial-gradient(circle at 82% 24%, rgba(169,199,139,0.18) 0%, transparent 45%), linear-gradient(135deg, #0F2E12 0%, #173F1A 58%, #245A1F 100%)",
@@ -417,7 +417,7 @@ export function PracticeCenterClient({
               </p>
               <Link
                 href="/practice"
-                className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#c7ddb5] bg-white px-5 py-2.5 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] sm:text-sm"
+                className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#c7ddb5] bg-white px-5 py-2.5 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] sm:text-sm cursor-pointer"
               >
                 <span>Build a Practice Quiz</span>
                 <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
@@ -441,7 +441,7 @@ export function PracticeCenterClient({
                     {w.moduleSlug && (
                       <Link
                         href={`/study/${w.moduleSlug}`}
-                        className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-3 py-1.5 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9]"
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-3 py-1.5 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] cursor-pointer"
                       >
                         <span>Review Module</span>
                         <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
@@ -464,7 +464,7 @@ export function PracticeCenterClient({
         <div
           aria-hidden="true"
           data-sr-parallax="0.26"
-          className="pointer-events-none absolute -inset-y-10 inset-x-0"
+          className="pq-page-header-glow pointer-events-none absolute -inset-y-10 inset-x-0"
           style={{
             backgroundImage:
               "radial-gradient(circle at 82% 24%, rgba(169,199,139,0.20) 0%, transparent 46%), linear-gradient(135deg, #0F2E12 0%, #173F1A 56%, #245A1F 100%)",
@@ -494,7 +494,7 @@ export function PracticeCenterClient({
       </section>
 
       {/* ELEVATED WORKSPACE SHEET: Stacked Cards on Mobile -> 12-Col Split on Desktop */}
-      <div className="relative z-10 -mt-5 w-full max-w-full rounded-t-[26px] border-t border-[#ddead1] bg-[#FCFDFB] px-4 pb-12 pt-5 shadow-sheet sm:mx-auto sm:-mt-10 sm:max-w-7xl sm:rounded-none sm:border-0 sm:bg-transparent sm:px-6 sm:pt-0 sm:shadow-none lg:px-8">
+      <div className="relative z-10 -mt-5 w-full max-w-full rounded-t-[26px] border-t border-[#ddead1] bg-[#FCFDFB] px-4 pb-12 pt-5 shadow-sheet sm:mx-auto sm:-mt-10 sm:max-w-7xl sm:rounded-[30px] sm:border-0 sm:bg-transparent sm:px-6 sm:pt-10 sm:shadow-none lg:px-8">
         {errorMsg && (
           <div
             role="alert"
@@ -509,100 +509,31 @@ export function PracticeCenterClient({
           </div>
         )}
 
+
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12 lg:gap-6">
-          {/* CARD 1: BUILD A PRACTICE QUIZ */}
-          <section
+          {/* QUIZ SETUP CONTROLS: question types, question count and Start Quiz only */}
+          <aside
             data-sr="left"
             aria-labelledby="build-quiz-heading"
-            className="min-w-0 rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7 lg:col-span-7"
+            className="min-w-0 overflow-hidden rounded-2xl border border-[#ddead1] bg-white p-4 shadow-card sm:p-5 lg:sticky lg:top-[calc(var(--pq-header-h,64px)+1rem)] lg:col-span-4 xl:col-span-3"
           >
-            <div className="flex items-center gap-2.5">
+            <div className="-mx-4 -mt-4 flex items-center gap-3 bg-[#0F2E12] px-4 py-4 text-white sm:-mx-5 sm:-mt-5 sm:px-5">
               <Layers
-                className="h-5 w-5 shrink-0 text-[#245A1F]"
+                className="h-5 w-5 shrink-0 text-[#A9C78B]"
                 strokeWidth={2}
                 aria-hidden="true"
               />
-              <h2
-                id="build-quiz-heading"
-                className="text-lg font-bold text-[#0F2E12] sm:text-xl"
-              >
-                Build a Practice Quiz
-              </h2>
-            </div>
-
-            {/* Step 1: Choose one or more modules */}
-            <div className="mt-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-[#4b6043] sm:text-sm">
-                  1. Choose one or more modules
+              <div className="min-w-0">
+                <h2
+                  id="build-quiz-heading"
+                  className="text-sm font-bold text-white sm:text-base"
+                >
+                  Quiz Controls
+                </h2>
+                <p className="mt-0.5 text-[11px] leading-snug text-[#CFE1B9]">
+                  Build a practice quiz
                 </p>
-                {effectiveModules.length > 1 && (
-                  <div className="flex items-center gap-2.5 text-xs font-semibold">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSelectedModuleIds(effectiveModules.map((m) => m.id))
-                      }
-                      className="text-[#245A1F] hover:underline cursor-pointer"
-                    >
-                      Select All
-                    </button>
-                    <span className="text-[#c7ddb5]" aria-hidden="true">
-                      |
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedModuleIds([])}
-                      className="text-[#606F49] hover:text-[#0F2E12] hover:underline cursor-pointer"
-                    >
-                      Clear
-                    </button>
-                  </div>
-                )}
               </div>
-
-              {effectiveModules.length === 0 ? (
-                <div className="mt-2.5 rounded-2xl border border-[#ddead1] bg-[#F8FAF6] p-5 text-center text-xs text-[#606F49] sm:text-sm">
-                  No published modules are available yet.
-                </div>
-              ) : (
-                <div className="mt-2.5 overflow-hidden rounded-2xl border border-[#c7ddb5] bg-[#FAFDF8] divide-y divide-[#E4EFE0]">
-                  {effectiveModules.map((mod) => {
-                    const checked = selectedModuleIds.includes(mod.id);
-                    return (
-                      <button
-                        key={mod.id}
-                        type="button"
-                        role="checkbox"
-                        aria-checked={checked}
-                        onClick={() => toggleModule(mod.id)}
-                        className={`flex min-h-13 w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors cursor-pointer ${
-                          checked ? "bg-[#EEF3E9]/85" : "hover:bg-[#F4F7F1]"
-                        }`}
-                      >
-                        <div className="flex min-w-0 flex-1 items-center gap-3">
-                          <span
-                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
-                              checked
-                                ? "border-[#245A1F] bg-[#245A1F] text-white"
-                                : "border-[#97A97C] bg-white text-transparent"
-                            }`}
-                          >
-                            <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
-                          </span>
-                          <span className="min-w-0 flex-1 break-words text-sm font-medium leading-snug text-[#0F2E12]">
-                            {mod.title}
-                          </span>
-                        </div>
-                        <span className="shrink-0 whitespace-nowrap text-xs font-medium text-[#606F49]">
-                          {mod.sectionCount}{" "}
-                          {mod.sectionCount === 1 ? "section" : "sections"}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
             </div>
 
             {/* Step 2: Choose question types (Mobile 2-row pill layout matching Practice Centerpng.png) */}
@@ -761,10 +692,10 @@ export function PracticeCenterClient({
                 <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
               </button>
             </div>
-          </section>
+          </aside>
 
-          {/* RIGHT COLUMN: FLASHCARDS + YOUR WEAK SPOTS */}
-          <div className="min-w-0 space-y-5 lg:col-span-5">
+          {/* STUDY TOOLS: Flashcards and weak-spot review beside the quiz controls */}
+          <div className="min-w-0 grid grid-cols-1 gap-5 lg:col-span-8 xl:grid-cols-2 xl:col-span-9">
             {/* CARD 2: FLASHCARDS (Practice Centerpng.png middle card) */}
             <section
               data-sr="up"
@@ -819,7 +750,7 @@ export function PracticeCenterClient({
                   type="checkbox"
                   checked={stillLearningOnly}
                   onChange={(e) => setStillLearningOnly(e.target.checked)}
-                  className="h-4 w-4 rounded border-[#97A97C] accent-[#245A1F]"
+                  className="h-4 w-4 rounded border-[#97A97C] accent-[#245A1F] cursor-pointer"
                 />
                 <span>Review Only &ldquo;Still Learning&rdquo; Cards</span>
               </label>
@@ -827,7 +758,7 @@ export function PracticeCenterClient({
               <div className="mt-4">
                 <Link
                   href={flashcardTargetHref}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#dce6d5] bg-white px-4 py-2.5 text-xs font-bold text-[#0F2E12] shadow-news transition-all hover:border-[#87ab69] hover:bg-[#EEF3E9] sm:text-sm"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#dce6d5] bg-white px-4 py-2.5 text-xs font-bold text-[#0F2E12] shadow-news transition-all hover:border-[#87ab69] hover:bg-[#EEF3E9] sm:text-sm cursor-pointer"
                 >
                   <span>
                     Review {selectedFlashcardCount}{" "}
@@ -867,7 +798,7 @@ export function PracticeCenterClient({
                 {effectiveWeakSpots.length > 0 && (
                   <Link
                     href="/practice/weak-spots"
-                    className="text-xs font-semibold text-[#245A1F] hover:underline"
+                    className="text-xs font-semibold text-[#245A1F] hover:underline cursor-pointer"
                   >
                     View List
                   </Link>
@@ -914,8 +845,92 @@ export function PracticeCenterClient({
               </div>
               </div>
             </section>
+            <section
+              data-sr="up"
+              aria-labelledby="practice-module-selection-heading"
+              className="overflow-hidden rounded-2xl border border-[#ddead1] bg-white p-4 shadow-card sm:p-5 xl:col-span-2"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2
+                    id="practice-module-selection-heading"
+                    className="text-sm font-bold text-[#0F2E12] sm:text-base"
+                  >
+                    1. Choose one or more modules
+                  </h2>
+                  <p className="mt-0.5 text-xs text-[#606F49]">
+                    Select the content your quiz should draw from.
+                  </p>
+                </div>
+                {effectiveModules.length > 1 && (
+                  <div className="flex items-center gap-2.5 text-xs font-semibold">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedModuleIds(effectiveModules.map((module) => module.id))}
+                      className="cursor-pointer text-[#245A1F] hover:underline"
+                    >
+                      Select All
+                    </button>
+                    <span className="text-[#c7ddb5]" aria-hidden="true">|</span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedModuleIds([])}
+                      className="cursor-pointer text-[#606F49] hover:text-[#0F2E12] hover:underline"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {effectiveModules.length === 0 ? (
+                <div className="mt-3 rounded-xl border border-[#ddead1] bg-[#F8FAF6] p-4 text-center text-xs text-[#606F49] sm:text-sm">
+                  No published modules are available yet.
+                </div>
+              ) : (
+                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                  {effectiveModules.map((module) => {
+                    const checked = selectedModuleIds.includes(module.id);
+                    return (
+                      <button
+                        key={module.id}
+                        type="button"
+                        role="checkbox"
+                        aria-checked={checked}
+                        onClick={() => toggleModule(module.id)}
+                        className={`flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
+                          checked
+                            ? "border-[#b3cf99] bg-[#EEF3E9]"
+                            : "border-[#ddead1] bg-[#FAFDF8] hover:bg-[#F4F7F1]"
+                        }`}
+                      >
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <span
+                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
+                              checked
+                                ? "border-[#245A1F] bg-[#245A1F] text-white"
+                                : "border-[#97A97C] bg-white text-transparent"
+                            }`}
+                          >
+                            <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
+                          </span>
+                          <span className="min-w-0 break-words text-sm font-medium leading-snug text-[#0F2E12]">
+                            {module.title}
+                          </span>
+                        </span>
+                        <span className="shrink-0 whitespace-nowrap text-xs font-medium text-[#606F49]">
+                          {module.sectionCount} {module.sectionCount === 1 ? "section" : "sections"}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
           </div>
         </div>
+
+
       </div>
     </div>
   );

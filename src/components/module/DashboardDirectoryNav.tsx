@@ -19,6 +19,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { notifyWorking } from "@/components/ui/NavigationFeedback";
+import { getPreferredScrollBehavior } from "@/lib/scroll-behavior";
 
 export type DashboardDirectoryItem = {
   num: string;
@@ -53,7 +54,7 @@ function DirectoryIcon({
   const iconProps = {
     className: `h-4 w-4 shrink-0 transition-transform duration-200 ${
       isSelected
-        ? "scale-105 text-[#DCEBCA]"
+        ? "pq-nav-active-accent-icon scale-105 text-[#DCEBCA]"
         : isHovered
           ? "scale-105 text-[#245A1F] dark:text-[#9BE086]"
           : "text-[#3F7A2E] dark:text-[#8BD97C]"
@@ -233,7 +234,10 @@ export function DashboardDirectoryNav({
 
       const targetEl = document.getElementById(id);
       if (targetEl) {
-        targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        targetEl.scrollIntoView({
+          behavior: getPreferredScrollBehavior(),
+          block: "start",
+        });
         window.history.replaceState(null, "", `#${id}`);
       }
 
@@ -291,7 +295,7 @@ export function DashboardDirectoryNav({
           ref={hoverPillRef}
           aria-hidden="true"
           style={{ opacity: 0, height: 0 }}
-          className="pointer-events-none absolute inset-x-2 top-0 rounded-xl border border-[#c7ddb5]/70 bg-[#EEF3E9] dark:border-white/10 dark:bg-white/[0.06] transition-[transform,height,opacity] duration-180 ease-[var(--pq-ease-out)]"
+          className="pq-dashboard-hover-pill pointer-events-none absolute inset-x-2 top-0 rounded-xl transition-[transform,height,opacity] duration-180 ease-[var(--pq-ease-out)]"
         />
 
         {/* Primary gliding active section highlight pill */}
@@ -322,13 +326,13 @@ export function DashboardDirectoryNav({
                 style={{
                   transitionDelay: entered ? `${20 + idx * 24}ms` : "0ms",
                 }}
-                className={`pq-sidenav-item group flex min-h-10 items-center justify-between gap-2.5 rounded-xl px-3.5 py-2.5 text-sm ${
+                className={`cursor-pointer pq-sidenav-item group flex min-h-10 items-center justify-between gap-2.5 rounded-xl px-3.5 py-2.5 text-sm ${
                   entered
                     ? "translate-y-0 opacity-100"
                     : "translate-y-1.5 opacity-0"
                 } ${
                   isSelected
-                    ? "font-semibold text-white"
+                    ? "font-semibold text-white pq-nav-active-accent-text"
                     : isHovered
                       ? "font-medium text-[#0F2E12] dark:text-white"
                       : "text-[#4b6043] dark:text-[#C4D7B6]"
@@ -338,7 +342,7 @@ export function DashboardDirectoryNav({
                   <span
                     className={`text-xs font-bold ${
                       isSelected
-                        ? "text-[#DCEBCA]"
+                        ? "pq-nav-active-accent-text text-white"
                         : "text-[#3F7A2E] dark:text-[#8BD97C]"
                     }`}
                   >
@@ -355,14 +359,14 @@ export function DashboardDirectoryNav({
                 <span
                   className={`inline-flex shrink-0 items-center gap-1 text-[11px] font-medium ${
                     isSelected
-                      ? "text-[#DCEBCA]"
+                      ? "pq-nav-active-accent-text text-white"
                       : "text-[#606F49] dark:text-[#9FB68E]"
                   }`}
                 >
                   <span>{item.meta}</span>
                   {isJumping ? (
                     <Loader2
-                      className="h-3.5 w-3.5 animate-spin text-[#DCEBCA]"
+                      className="pq-nav-active-accent-icon h-3.5 w-3.5 animate-spin text-[#DCEBCA]"
                       strokeWidth={2.2}
                       aria-hidden="true"
                     />
@@ -370,7 +374,7 @@ export function DashboardDirectoryNav({
                     <ChevronRight
                       className={`h-3.5 w-3.5 transition-all duration-200 ${
                         isSelected
-                          ? "translate-x-0.5 text-[#DCEBCA] opacity-100"
+                          ? "pq-nav-active-accent-icon translate-x-0.5 text-[#DCEBCA] opacity-100"
                           : isHovered
                             ? "translate-x-0.5 text-[#3F7A2E] opacity-100"
                             : "opacity-0 group-hover:opacity-70"
@@ -391,7 +395,7 @@ export function DashboardDirectoryNav({
           <span className="font-semibold text-[#0F2E12]">Your Progress</span>
           <Link
             href="/account/progress"
-            className="font-semibold text-[#245A1F] hover:underline"
+            className="font-semibold text-[#245A1F] hover:underline cursor-pointer"
           >
             View History
           </Link>

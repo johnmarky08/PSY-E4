@@ -85,7 +85,7 @@ on conflict do nothing;
 -- ===================================================== Week 1: Week 1: Recruitment and Placement under DOLE
 insert into public.modules (id, slug, title, subtitle, subject_id, difficulty, year_levels, exam_periods, cover_path, footer, status, question_mix)
 values ('e4000000-0000-4000-8000-000000000001', 'week-01-recruitment-and-placement-dole', 'Week 1: Recruitment and Placement under DOLE', 'Local recruitment procedures, illegal recruitment, selection methods, and applicant protections', 'e4000000-0000-4000-8100-000000000101', 'beginner', '{4}', array['prelims']::public.exam_period[],
-        'e4000000-0000-4000-8000-000000000001/cover-e4000001-0000-4000-8002-000000000000.webp', '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Psychology Elective 4 (Recruitment and Selection) | College of Arts and Sciences | Dr. Romel De Guia"}]},{"type":"paragraph","content":[{"type":"text","text":"For DOLE resources and references: www.dole.gov.ph | DOLE Hotline: 1349"}]}]}'::jsonb, 'published', 'auto_and_manual')
+        'e4000000-0000-4000-8000-000000000001/cover-e4000001-0000-4000-8002-000000000000.webp', '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Psychology Elective 4 (Recruitment and Selection) | Bachelor of Science in Psychology | Dr. Romel De Guia"}]},{"type":"paragraph","content":[{"type":"text","text":"For DOLE resources and references: www.dole.gov.ph | DOLE Hotline: 1349"}]}]}'::jsonb, 'published', 'auto_and_manual')
 on conflict do nothing;
 insert into public.module_authors (id, module_id, name, position) values
   ('e4000001-0000-4000-8007-000000000001', 'e4000000-0000-4000-8000-000000000001', 'Dr. Romel De Guia', 0)
@@ -511,7 +511,7 @@ on conflict do nothing;
 -- ===================================================== Week 3: Week 3: Philippine Legal, Ethical, and DOLE-Related Framework for Recruitment
 insert into public.modules (id, slug, title, subtitle, subject_id, difficulty, year_levels, exam_periods, cover_path, footer, status, question_mix)
 values ('e4000000-0000-4000-8000-000000000003', 'week-03-philippine-legal-ethical-dole-framework', 'Week 3: Philippine Legal, Ethical, and DOLE-Related Framework for Recruitment', 'Equal opportunity, applicant rights, defensible selection, and ethical recruitment', 'e4000000-0000-4000-8100-000000000101', 'intermediate', '{4}', array['prelims']::public.exam_period[],
-        'e4000000-0000-4000-8000-000000000003/cover-e4000003-0000-4000-8002-000000000000.webp', '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Psychology Elective 4 | College of Arts and Sciences | Dr. Romel De Guia | August 24, 2026"}]}]}'::jsonb, 'published', 'auto_and_manual')
+        'e4000000-0000-4000-8000-000000000003/cover-e4000003-0000-4000-8002-000000000000.webp', '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Psychology Elective 4 | Bachelor of Science in Psychology | Dr. Romel De Guia | August 24, 2026"}]}]}'::jsonb, 'published', 'auto_and_manual')
 on conflict do nothing;
 insert into public.module_authors (id, module_id, name, position) values
   ('e4000003-0000-4000-8007-000000000001', 'e4000000-0000-4000-8000-000000000003', 'Dr. Romel De Guia', 0)

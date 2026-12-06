@@ -13,10 +13,12 @@ import { usePathname } from "next/navigation";
 import {
   ArrowLeft,
   BookOpen,
+  ChevronDown,
   ChevronRight,
   ClipboardList,
   LayoutDashboard,
   Loader2,
+  Palette,
   Settings,
   SlidersHorizontal,
   Tags,
@@ -39,7 +41,7 @@ function AdminNavIcon({
   const iconProps = {
     className: `h-4 w-4 shrink-0 transition-transform duration-200 ${
       active
-        ? "pq-nav-active-icon scale-105 text-[#163F18]"
+        ? "pq-nav-active-icon pq-nav-active-accent-icon scale-105 text-[#163F18]"
         : highlighted
           ? "scale-105 text-[#245A1F] dark:text-[#9BE086]"
           : "text-[#3F7A2E] dark:text-[#8BD97C]"
@@ -62,6 +64,8 @@ function AdminNavIcon({
       return <Trash2 {...iconProps} />;
     case "/admin/settings":
       return <Settings {...iconProps} />;
+    case "/admin/customize":
+      return <Palette {...iconProps} />;
     default:
       return <ClipboardList {...iconProps} />;
   }
@@ -71,6 +75,7 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
   const { effectivePathname, pendingPath } = useOptimisticPathname(pathname);
   const [entered, setEntered] = useState(false);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const [mobileSectionsExpanded, setMobileSectionsExpanded] = useState(false);
 
   const activePillRef = useRef<HTMLSpanElement | null>(null);
   const hoverPillRef = useRef<HTMLSpanElement | null>(null);
@@ -87,6 +92,7 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
     );
     return found >= 0 ? found : 0;
   }, [effectivePathname]);
+  const activeItem = ADMIN_SIDEBAR_LINKS[activeIdx];
 
   useEffect(() => {
     const raf = requestAnimationFrame(() => setEntered(true));
@@ -157,45 +163,83 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
 
   return (
     <>
-      {/* Mobile-first scrollable pill bar (< lg) */}
-      <nav
-        aria-label="Admin sections"
-        className="pq-scroll-x mb-4 flex w-full max-w-full min-w-0 items-center gap-2 rounded-2xl border border-[#ddead1] bg-white px-3 pb-2.5 pt-2 shadow-news lg:hidden"
-      >
-        {ADMIN_SIDEBAR_LINKS.map((item, idx) => {
-          const active = idx === activeIdx;
-          const isLoadingItem =
-            pendingPath !== null &&
-            pendingPath !== pathname &&
-            (item.exact
-              ? pendingPath === item.href
-              : pendingPath === item.href ||
-                pendingPath.startsWith(`${item.href}/`));
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={active ? "page" : undefined}
-              className={`inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-center text-xs font-semibold transition-colors outline-none focus:outline-none ${
-                active
-                  ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] text-[#0F2E12] shadow-2xs"
-                  : "border border-[#ddead1] bg-[#F4F7F1] text-[#245A1F] active:bg-[#ddead1]"
-              }`}
+      {/* Keep the compact mobile admin navigator sticky below the app bar; its section list expands on demand. */}
+      <div className="pq-admin-mobile-sticky sticky top-[calc(var(--pq-header-h,56px)+0.5rem)] z-40 w-full min-w-0 rounded-2xl border border-[#ddead1] bg-white p-2.5 shadow-news lg:hidden">
+        <div className="flex items-center justify-between gap-3 px-1 py-0.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[#E6F0DF] text-[#245A1F]">
+              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#606F49]">Admin sections</p>
+              <p className="truncate text-sm font-bold text-[#0F2E12]">{activeItem?.name ?? "Overview"}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            aria-expanded={mobileSectionsExpanded}
+            aria-controls="pq-admin-mobile-section-panel"
+            onClick={() => setMobileSectionsExpanded((expanded) => !expanded)}
+            className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-[#F8FAF6] px-3 text-xs font-semibold text-[#245A1F] transition-colors hover:border-[#87ab69] hover:bg-[#E6F0DF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E]"
+          >
+            <span>{mobileSectionsExpanded ? "Collapse" : "Expand"}</span>
+            <ChevronDown
+              className={`h-4 w-4 transition-transform duration-200 ${mobileSectionsExpanded ? "rotate-180" : "rotate-0"}`}
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+
+        <div
+          id="pq-admin-mobile-section-panel"
+          className="pq-admin-mobile-section-panel"
+          data-open={mobileSectionsExpanded ? "true" : "false"}
+          aria-hidden={!mobileSectionsExpanded}
+          inert={!mobileSectionsExpanded}
+        >
+          <div className="pq-admin-mobile-section-panel-inner rounded-2xl border border-[#ddead1] bg-white p-2.5 shadow-news">
+            <nav
+              aria-label="Admin sections"
+              className="pq-admin-mobile-sections grid grid-cols-2 gap-2 sm:grid-cols-3"
             >
-              {isLoadingItem ? (
-                <Loader2
-                  className="pq-nav-active-icon h-3.5 w-3.5 animate-spin text-[#163F18]"
-                  strokeWidth={2.2}
-                  aria-hidden="true"
-                />
-              ) : (
-                <AdminNavIcon href={item.href} active={active} />
-              )}
-              <span>{item.name}</span>
-            </Link>
-          );
-        })}
-      </nav>
+              {ADMIN_SIDEBAR_LINKS.map((item, idx) => {
+                const active = idx === activeIdx;
+                const isLoadingItem =
+                  pendingPath !== null &&
+                  pendingPath !== pathname &&
+                  (item.exact
+                    ? pendingPath === item.href
+                    : pendingPath === item.href ||
+                      pendingPath.startsWith(`${item.href}/`));
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => setMobileSectionsExpanded(false)}
+                    className={`cursor-pointer inline-flex min-h-10 w-full min-w-0 items-center justify-start gap-2 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-[color,background-color,transform,border-color,box-shadow] duration-200 outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E] hover:-translate-y-0.5 hover:shadow-sm active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none ${
+                      active
+                        ? "pq-nav-active-pill pq-nav-active-text border-transparent bg-[#DCEBCA] text-[#0F2E12] shadow-2xs"
+                        : "border-[#ddead1] bg-[#F4F7F1] text-[#245A1F] hover:bg-[#DCEBCA] hover:text-[#0F2E12] active:bg-[#ddead1]"
+                    }`}
+                  >
+                    {isLoadingItem ? (
+                      <Loader2
+                        className="pq-nav-active-icon pq-nav-active-accent-icon h-3.5 w-3.5 animate-spin text-[#163F18]"
+                        strokeWidth={2.2}
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <AdminNavIcon href={item.href} active={active} />
+                    )}
+                    <span>{item.name}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+        </div>
+      </div>
 
       {/* Desktop (lg+) floating "Admin Console" left panel with unmistakable gliding active highlight */}
       <aside
@@ -220,7 +264,7 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
             ref={hoverPillRef}
             aria-hidden="true"
             style={{ opacity: 0, height: 0 }}
-            className="pointer-events-none absolute inset-x-2 top-0 rounded-xl border border-[#b3cf99]/70 bg-[#EEF3E9] dark:border-white/10 dark:bg-white/[0.06] transition-[transform,height,opacity] duration-180 ease-[var(--pq-ease-out)]"
+            className="pq-admin-hover-pill pointer-events-none absolute inset-x-2 top-0 rounded-xl transition-[transform,height,opacity] duration-180 ease-[var(--pq-ease-out)]"
           />
 
           {/* Light-green gliding active page highlight pill */}
@@ -259,13 +303,13 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
                   style={{
                     transitionDelay: entered ? `${20 + idx * 24}ms` : "0ms",
                   }}
-                  className={`pq-sidenav-item group flex min-h-10 items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:outline-none ${
+                  className={`cursor-pointer pq-sidenav-item group flex min-h-10 items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:outline-none ${
                     entered
                       ? "translate-y-0 opacity-100"
                       : "translate-y-1.5 opacity-0"
                   } ${
                     active
-                      ? "pq-nav-active-text font-semibold text-[#0F2E12]"
+                      ? "pq-nav-active-text pq-nav-active-accent-text font-semibold text-white"
                       : isHovered
                         ? "font-medium text-[#0F2E12] dark:text-white"
                         : "text-[#4b6043] dark:text-[#C4D7B6]"
@@ -282,7 +326,7 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
 
                   {isLoadingItem ? (
                     <Loader2
-                      className="pq-nav-active-icon h-4 w-4 shrink-0 animate-spin text-[#163F18]"
+                      className="pq-nav-active-icon pq-nav-active-accent-icon h-4 w-4 shrink-0 animate-spin text-[#163F18]"
                       strokeWidth={2.2}
                       aria-hidden="true"
                     />
@@ -290,7 +334,7 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
                     <ChevronRight
                       className={`h-4 w-4 shrink-0 transition-all duration-200 ${
                         active
-                          ? "pq-nav-active-icon translate-x-0.5 text-[#163F18] opacity-100"
+                          ? "pq-nav-active-icon pq-nav-active-accent-icon translate-x-0.5 text-[#163F18] opacity-100"
                           : isHovered
                             ? "translate-x-0.5 text-[#3F7A2E] opacity-100"
                             : "text-[#728359] opacity-0 group-hover:opacity-70"
@@ -308,7 +352,7 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
         <div className="border-t border-[#EEF3E9] bg-[#F8FAF6] px-4 py-3">
           <Link
             href="/"
-            className="group inline-flex items-center gap-1.5 text-xs font-semibold text-[#245A1F] transition-colors hover:text-[#3F7A2E]"
+            className="group inline-flex items-center gap-1.5 text-xs font-semibold text-[#245A1F] transition-colors hover:text-[#3F7A2E] cursor-pointer"
           >
             <ArrowLeft
               className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-x-0.5"

@@ -107,6 +107,7 @@ export function ResultsView({
         const res = await startAttempt({
           mode: "challenge",
           challengeId: attempt.challenge_id,
+          timeLimitSeconds: attempt.time_limit_seconds ?? undefined,
         });
         if (!res.ok) {
           setErrorMsg(res.message);
@@ -185,10 +186,9 @@ export function ResultsView({
         >
           {/* SVG-free Conic Gradient Percentage Ring */}
           <div
+            data-pq-theme-progress-ring=""
             className="mx-auto flex h-28 w-28 items-center justify-center rounded-full p-2.5 sm:h-32 sm:w-32"
-            style={{
-              background: `conic-gradient(#245A1F ${pct * 3.6}deg, #E6F0DF 0deg)`,
-            }}
+            style={{ "--pq-progress-angle": `${pct * 3.6}deg` } as React.CSSProperties}
           >
             <div className="flex h-full w-full items-center justify-center rounded-full bg-white">
               <CountUp
@@ -281,7 +281,7 @@ export function ResultsView({
 
             <Link
               href={isChallenge ? "/challenge" : "/practice"}
-              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#c7ddb5] bg-white px-5 py-2.5 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#F4F7F1] sm:text-sm"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#c7ddb5] bg-white px-5 py-2.5 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#F4F7F1] sm:text-sm cursor-pointer"
             >
               {isChallenge ? "Back to Challenge" : "Back to Practice"}
             </Link>
@@ -429,7 +429,7 @@ export function ResultsView({
                       <div className="mt-2.5">
                         <Link
                           href={i.link}
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#245A1F] transition-colors hover:text-[#0F2E12] hover:underline sm:text-sm"
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#245A1F] transition-colors hover:text-[#0F2E12] hover:underline sm:text-sm cursor-pointer"
                         >
                           <span>Review the Section</span>
                           <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
@@ -490,7 +490,7 @@ export function QuizResultsHost({
         <p className="text-base font-semibold">Quiz results not found.</p>
         <Link
           href={expectedMode === "challenge" ? "/challenge" : "/practice"}
-          className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white"
+          className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white cursor-pointer"
         >
           <span>
             {expectedMode === "challenge"

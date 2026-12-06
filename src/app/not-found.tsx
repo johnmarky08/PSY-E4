@@ -6,7 +6,7 @@ export default function NotFound() {
     <div className="flex min-h-dvh min-w-0 w-full max-w-full flex-col overflow-x-clip bg-[#F4F7F1] text-[#0F2E12]">
       <header className="w-full max-w-full border-b border-white/10 bg-[#0F2E12] pt-[env(safe-area-inset-top)] text-white">
         <div className="mx-auto flex min-h-14 max-w-7xl items-center px-3.5 py-1.5 sm:h-16 sm:px-6 sm:py-0 lg:px-8">
-          <Link href="/" className="flex min-h-11 min-w-0 items-center gap-2.5">
+          <Link href="/" className="flex min-h-11 min-w-0 items-center gap-2.5 cursor-pointer">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#163B19] text-[#DCEBCA] sm:h-9 sm:w-9">
               <Brain className="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={1.85} aria-hidden="true" />
             </span>
@@ -15,7 +15,7 @@ export default function NotFound() {
                 PSY E4
               </span>
               <span className="mt-0.5 block text-[8px] font-medium uppercase leading-tight tracking-[0.02em] text-[#B5C99A] sm:text-[9px] sm:tracking-[0.12em]">
-                College of Arts &amp; Sciences
+                Bachelor of Science in Psychology
               </span>
             </span>
           </Link>
@@ -39,7 +39,7 @@ export default function NotFound() {
           <div className="mt-6">
             <Link
               href="/"
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] sm:w-auto"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] sm:w-auto cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
               <span>Return to Dashboard</span>

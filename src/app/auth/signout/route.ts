@@ -19,7 +19,10 @@ export async function GET(request: NextRequest) {
   };
 
   const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
+  const [{ data }, { data: claimsData, error: claimsError }] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.auth.getClaims(),
+  ]);
 
   let error: string | undefined;
   if (data.user) {
@@ -28,7 +31,12 @@ export async function GET(request: NextRequest) {
       .select("is_active")
       .eq("id", data.user.id)
       .maybeSingle();
-    if (!profileError && profile?.is_active) {
+    if (
+      !profileError &&
+      profile?.is_active &&
+      !claimsError &&
+      claimsData?.claims?.sub === data.user.id
+    ) {
       return NextResponse.redirect(new URL(next || "/", request.url));
     }
     if (profile && !profile.is_active) error = "inactive";

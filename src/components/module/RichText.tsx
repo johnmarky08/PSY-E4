@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { ImageOff } from "lucide-react";
 import { normalizeTerm } from "@/lib/content/normalize";
 import {
   isSafeHref,
@@ -58,6 +59,56 @@ export function RichText({
     >
       {renderBlocks(blocks, termSet, onTermSelect, darkSurface)}
     </div>
+  );
+}
+
+function ModuleContentImage({
+  src,
+  alt,
+  width,
+  height,
+  darkSurface,
+}: {
+  src: string;
+  alt: string;
+  width?: number;
+  height?: number;
+  darkSurface: boolean;
+}) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  if (failedSrc === src) {
+    return (
+      <div
+        role="img"
+        aria-label={alt || "Module image unavailable"}
+        className={`flex min-h-48 w-full flex-col items-center justify-center gap-2 px-6 py-10 text-center ${
+          darkSurface ? "bg-[#142517] text-[#B7CCA6]" : "bg-[#F4F7F1] text-[#4b6043]"
+        }`}
+      >
+        <ImageOff className="h-7 w-7 opacity-70" strokeWidth={1.7} aria-hidden="true" />
+        <span className="text-sm font-semibold">Image unavailable</span>
+        <span className="max-w-md text-xs leading-relaxed">
+          {alt || "This module image could not be loaded from storage."}
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    /* eslint-disable-next-line @next/next/no-img-element -- Supabase CDN, no Next image optimizer */
+    <img
+      src={src}
+      alt={alt}
+      width={width}
+      height={height}
+      loading="lazy"
+      decoding="async"
+      data-sr-zoom=""
+      data-sr-zoom-min="0.96"
+      data-sr-zoom-max="1.03"
+      onError={() => setFailedSrc(src)}
+      className="mx-auto h-auto max-h-[min(72dvh,900px)] w-full object-contain"
+    />
   );
 }
 
@@ -184,18 +235,12 @@ function renderBlock(
           }`}
         >
           <div className="overflow-hidden">
-            {/* eslint-disable-next-line @next/next/no-img-element -- Supabase CDN, no Next image optimizer */}
-            <img
+            <ModuleContentImage
               src={src}
               alt={n.attrs.alt ?? ""}
               width={n.attrs.width ?? undefined}
               height={n.attrs.height ?? undefined}
-              loading="lazy"
-              decoding="async"
-              data-sr-zoom=""
-              data-sr-zoom-min="0.96"
-              data-sr-zoom-max="1.03"
-              className="h-auto w-full object-cover"
+              darkSurface={darkSurface}
             />
           </div>
           {n.attrs.caption ? (
@@ -245,34 +290,22 @@ function applyMarks(
         const normalized = normalizeTerm(text);
         if (terms && terms.has(normalized)) {
           node = onTermSelect ? (
-            // A real <button> is laid out as one unbreakable box, so a long
-            // term would jump to its own line. An inline span wraps with the
-            // sentence; role/tabIndex/keys keep it a button for keyboards and
-            // screen readers, and box-decoration-break repeats the highlight
-            // on each wrapped line.
-            <span
-              role="button"
-              tabIndex={0}
+            <button
+              type="button"
               data-term=""
               onClick={() => onTermSelect(normalized, text)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  onTermSelect(normalized, text);
-                }
-              }}
-              className={`inline rounded-md px-1.5 py-0.5 font-bold transition-colors duration-150 [box-decoration-break:clone] [-webkit-box-decoration-break:clone] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6E9A47] cursor-pointer ${
+              className={`inline rounded-md px-1.5 py-0.5 text-left font-bold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6E9A47] cursor-pointer ${
                 darkSurface
                   ? "bg-[#234727] text-[#E6F5DE] hover:bg-[#2E5C33]"
                   : "bg-[#E2F0DA] text-[#0F2E12] hover:bg-[#CFE4C3]"
               }`}
             >
               {node}
-            </span>
+            </button>
           ) : (
             <mark
               data-term=""
-              className={`rounded-md px-1.5 [box-decoration-break:clone] [-webkit-box-decoration-break:clone] py-0.5 font-bold ${
+              className={`rounded-md px-1.5 py-0.5 font-bold ${
                 darkSurface
                   ? "bg-[#234727] text-[#E6F5DE]"
                   : "bg-[#E2F0DA] text-[#0F2E12]"
@@ -311,7 +344,7 @@ function applyMarks(
               href={m.attrs.href}
               target="_blank"
               rel="noopener noreferrer nofollow"
-              className={`font-semibold underline decoration-[#87ab69] underline-offset-2 ${
+              className={`cursor-pointer font-semibold underline decoration-[#87ab69] underline-offset-2 ${
                 darkSurface
                   ? "text-[#9BE086] hover:text-white"
                   : "text-[#245A1F] hover:text-[#3F7A2E]"

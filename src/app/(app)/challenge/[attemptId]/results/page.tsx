@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { QuizResultsHost } from "@/components/quiz/ResultsView";
-import { RouteSkeletonGate } from "@/components/ui/NavigationFeedback";
+import { CompactStatusSkeleton } from "@/components/ui/AnimatedSkeleton";
 import { loadQuizResultsData } from "@/lib/data/practice";
 
 export const metadata: Metadata = {
@@ -35,14 +35,11 @@ export default function ChallengeResultsPage({
   return (
     <Suspense
       fallback={
-        <RouteSkeletonGate>
-          <div
-            role="status"
-            aria-busy="true"
-            aria-label="Loading challenge results"
-            className="min-h-[70dvh] bg-[#0B220E]"
-          />
-        </RouteSkeletonGate>
+        <CompactStatusSkeleton
+          fullScreen
+          label="Loading challenge results"
+          sublabel="Gathering your answers and score."
+        />
       }
     >
       <ChallengeResultsContent params={params} />

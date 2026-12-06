@@ -41,7 +41,7 @@ export function LeaderboardTable({
         </div>
         <Link
           href="/challenge/leaderboard"
-          className="group inline-flex min-h-9 shrink-0 items-center gap-1 rounded-xl border border-[#c7ddb5] bg-white px-3 py-1.5 text-xs font-semibold text-[#245A1F] transition-colors active:scale-95 hover:bg-[#EEF3E9]"
+          className="group inline-flex min-h-9 shrink-0 items-center gap-1 rounded-xl border border-[#c7ddb5] bg-white px-3 py-1.5 text-xs font-semibold text-[#245A1F] transition-colors active:scale-95 hover:bg-[#EEF3E9] cursor-pointer"
         >
           <span>Board</span>
           <ArrowRight

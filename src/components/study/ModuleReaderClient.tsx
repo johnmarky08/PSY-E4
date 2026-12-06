@@ -37,6 +37,7 @@ import { useTheme } from "@/components/layout/ThemeProvider";
 import { useFullscreenSurface } from "@/hooks/useFullscreenSurface";
 import { ReadingTracker } from "@/components/module/ReadingTracker";
 import { RichText } from "@/components/module/RichText";
+import { FullscreenSectionNavigation } from "@/components/study/FullscreenSectionNavigation";
 import { AnimatedSelect } from "@/components/ui/AnimatedSelect";
 import {
   AnimatedContentSwap,
@@ -51,6 +52,7 @@ import type {
   ReaderKeyTerm,
   ReaderPeerModule,
 } from "@/lib/data/study";
+import { getPreferredScrollBehavior } from "@/lib/scroll-behavior";
 import {
   getPreviewModuleMutations,
   getPreviewUploadedModules,
@@ -83,6 +85,18 @@ function hasFooterBlocks(footer: unknown): boolean {
 }
 
 const noopSub = () => () => {};
+const FULLSCREEN_TOC_WIDE_QUERY = "(min-width: 640px)";
+
+function subscribeToFullscreenTocBreakpoint(onChange: () => void) {
+  const media = window.matchMedia(FULLSCREEN_TOC_WIDE_QUERY);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
+function getFullscreenTocBreakpoint() {
+  return window.matchMedia(FULLSCREEN_TOC_WIDE_QUERY).matches;
+}
+
 function useHydrated() {
   return useSyncExternalStore(
     noopSub,
@@ -132,16 +146,7 @@ export function ModuleReaderClient({
     error: boolean;
   } | null>(null);
   const readerSurfaceRef = useRef<HTMLDivElement | null>(null);
-  // Mirrored in state so the term card can portal into the surface in fullscreen.
-  const [readerSurfaceEl, setReaderSurfaceEl] = useState<HTMLDivElement | null>(null);
-  const setReaderSurfaceNode = useCallback((node: HTMLDivElement | null) => {
-    readerSurfaceRef.current = node;
-    setReaderSurfaceEl(node);
-  }, []);
-  const glossaryRef = useRef<HTMLDivElement | null>(null);
-  const toolbarRef = useRef<HTMLDivElement | null>(null);
-  const toolbarMainRef = useRef<HTMLDivElement | null>(null);
-  const readerBodyRef = useRef<HTMLDivElement | null>(null);
+  const readerContentScrollRef = useRef<HTMLDivElement | null>(null);
   const {
     isFullscreen,
     isFallbackFullscreen,
@@ -353,6 +358,10 @@ export function ModuleReaderClient({
   }, [effectiveModule.progress?.last_section_id, initialSectionId, sections]);
 
   const [viewMode, setViewMode] = useState<"full" | "cards">(initialViewMode);
+  const fullscreenAlignmentStateRef = useRef({
+    isFullscreen: false,
+    viewMode: initialViewMode,
+  });
   const [microNotice, setMicroNotice] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState<number>(initialIndex);
   const [jumpingTocIdx, setJumpingTocIdx] = useState<number | null>(null);
@@ -365,6 +374,13 @@ export function ModuleReaderClient({
   const [termModalVisible, setTermModalVisible] = useState(false);
   const termModalCloseTimerRef = useRef<number | null>(null);
   const [showGlossary, setShowGlossary] = useState(false);
+  const wideViewport = useSyncExternalStore(
+    subscribeToFullscreenTocBreakpoint,
+    getFullscreenTocBreakpoint,
+    () => false,
+  );
+  const [fullscreenTocPreference, setFullscreenTocPreference] = useState<boolean | null>(null);
+  const fullscreenTocExpanded = fullscreenTocPreference ?? wideViewport;
 
   // Left-side TOC gliding active + hover state
   const [tocEntered, setTocEntered] = useState(false);
@@ -528,73 +544,13 @@ export function ModuleReaderClient({
     return Math.max(saved, Math.min(100, live));
   }, [effectiveModule.progress?.percent, maxReachedIndex, sections.length]);
 
-  // The page scrolls normally, but in fullscreen the reader surface is the
-  // scroll container. These helpers measure and scroll whichever is active,
-  // keeping targets clear of the sticky header and the pinned toolbar.
-  const getReaderScrollMetrics = useCallback(() => {
-    const surface = readerSurfaceRef.current;
-    const toolbar = toolbarRef.current;
-    // On phones in fullscreen only the toolbar's main row is pinned (see globals.css).
-    const pinned =
-      toolbar && getComputedStyle(toolbar).display === "contents"
-        ? toolbarMainRef.current
-        : toolbar;
-    const pinnedH = pinned?.offsetHeight ?? 0;
-    if (isFullscreen && surface) {
-      const viewportTop = surface.getBoundingClientRect().top;
-      return {
-        scroller: surface as HTMLElement | Window,
-        viewportTop,
-        viewportH: surface.clientHeight,
-        scrollTop: surface.scrollTop,
-        scrollHeight: surface.scrollHeight,
-        insetTop: viewportTop + pinnedH,
-      };
-    }
-    const headerH =
-      parseFloat(
-        getComputedStyle(document.documentElement).getPropertyValue(
-          "--pq-header-h",
-        ),
-      ) || 64;
-    return {
-      scroller: window as HTMLElement | Window,
-      viewportTop: 0,
-      viewportH: window.innerHeight,
-      scrollTop: window.scrollY,
-      scrollHeight: document.documentElement.scrollHeight,
-      insetTop: headerH + pinnedH,
-    };
-  }, [isFullscreen]);
-
-  const scrollElementIntoReader = useCallback(
-    (el: Element) => {
-      const { scroller, insetTop } = getReaderScrollMetrics();
-      const delta = el.getBoundingClientRect().top - insetTop - 16;
-      scroller.scrollBy({ top: delta, behavior: "smooth" });
-    },
-    [getReaderScrollMetrics],
-  );
-
-  // Leaving fullscreen: put the page back at the section that was being read.
-  const wasFullscreenRef = useRef(false);
-  useEffect(() => {
-    const was = wasFullscreenRef.current;
-    wasFullscreenRef.current = isFullscreen;
-    if (!was || isFullscreen || viewMode !== "full") return;
-    const sec = sections[activeIndex];
-    const el = sec ? document.getElementById(`section-${sec.id}`) : null;
-    if (!el) return;
-    scrollClickLockRef.current = Date.now() + 720;
-    window.requestAnimationFrame(() => scrollElementIntoReader(el));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isFullscreen]);
-
   useEffect(() => {
     if (!initialSectionId || viewMode !== "full") return;
     const el = document.getElementById(`section-${initialSectionId}`);
     if (el) {
-      window.requestAnimationFrame(() => scrollElementIntoReader(el));
+      window.requestAnimationFrame(() => {
+        el.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: "start" });
+      });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialSectionId]);
@@ -604,61 +560,115 @@ export function ModuleReaderClient({
       return;
     }
 
-    // In fullscreen the reader surface is its own scroll container.
-    const surface = isFullscreen ? readerSurfaceRef.current : null;
+    const fullscreenScroller = isFullscreen ? readerContentScrollRef.current : null;
+    let frame = 0;
 
     const updateActiveOnScroll = () => {
       if (Date.now() < scrollClickLockRef.current) return;
 
-      const { viewportH, scrollTop, scrollHeight, insetTop } =
-        getReaderScrollMetrics();
-      const atBottom = viewportH + scrollTop >= scrollHeight - 48;
-      if (atBottom && scrollTop > 40) {
+      const viewportTop = fullscreenScroller?.getBoundingClientRect().top ?? 0;
+      const viewportHeight = fullscreenScroller?.clientHeight ?? window.innerHeight;
+      const atBottom = fullscreenScroller
+        ? fullscreenScroller.scrollHeight > fullscreenScroller.clientHeight + 48 &&
+          fullscreenScroller.scrollTop + fullscreenScroller.clientHeight >=
+            fullscreenScroller.scrollHeight - 48
+        : window.innerHeight + window.scrollY >=
+            document.documentElement.scrollHeight - 48 &&
+          window.scrollY > 40;
+
+      if (atBottom) {
         const lastIdx = sections.length - 1;
-        setActiveIndex(lastIdx);
-        setMaxReachedIndex((prev) => Math.max(prev, lastIdx));
+        setActiveIndex((prev) => prev === lastIdx ? prev : lastIdx);
+        setMaxReachedIndex((prev) => prev >= lastIdx ? prev : lastIdx);
         return;
       }
 
-      const anchor = insetTop + Math.min(120, Math.round(viewportH * 0.2));
+      const anchor = viewportTop + Math.min(220, Math.round(viewportHeight * 0.28));
       let current = 0;
       sections.forEach((sec, idx) => {
         const el = document.getElementById(`section-${sec.id}`);
         if (!el) return;
-        const rect = el.getBoundingClientRect();
-        if (rect.top <= anchor) {
-          current = idx;
-        }
+        if (el.getBoundingClientRect().top <= anchor) current = idx;
       });
-      setActiveIndex(current);
-      setMaxReachedIndex((prev) => Math.max(prev, current));
+      setActiveIndex((prev) => prev === current ? prev : current);
+      setMaxReachedIndex((prev) => prev >= current ? prev : current);
     };
 
-    updateActiveOnScroll();
-    const scrollTarget: HTMLElement | Window = surface ?? window;
-    scrollTarget.addEventListener("scroll", updateActiveOnScroll, { passive: true });
-    window.addEventListener("resize", updateActiveOnScroll, { passive: true });
+    const scheduleActiveUpdate = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        updateActiveOnScroll();
+      });
+    };
+
+    if (!fullscreenScroller || fullscreenScroller.scrollTop > 1) {
+      updateActiveOnScroll();
+    }
+    if (fullscreenScroller) {
+      fullscreenScroller.addEventListener("scroll", scheduleActiveUpdate, { passive: true });
+    } else {
+      window.addEventListener("scroll", scheduleActiveUpdate, { passive: true });
+    }
+    window.addEventListener("resize", scheduleActiveUpdate, { passive: true });
     return () => {
-      scrollTarget.removeEventListener("scroll", updateActiveOnScroll);
-      window.removeEventListener("resize", updateActiveOnScroll);
+      if (fullscreenScroller) {
+        fullscreenScroller.removeEventListener("scroll", scheduleActiveUpdate);
+      } else {
+        window.removeEventListener("scroll", scheduleActiveUpdate);
+      }
+      window.removeEventListener("resize", scheduleActiveUpdate);
+      if (frame) window.cancelAnimationFrame(frame);
     };
-  }, [getReaderScrollMetrics, isFullscreen, sections, viewMode]);
+  }, [isFullscreen, sections, viewMode]);
 
-  // Toggle the key-terms drawer; when opening it, bring the drawer itself into
-  // view. It can sit above the viewport (desktop, scrolled down) or below it
-  // (mobile, where the section list is stacked above the reader).
+  // The fullscreen reader has its own scrollport. Carry the section the learner
+  // was reading into that scrollport when it starts at the top of the new surface.
+  useEffect(() => {
+    const previousState = fullscreenAlignmentStateRef.current;
+    const shouldAlignActiveSection =
+      isFullscreen &&
+      viewMode === "full" &&
+      (!previousState.isFullscreen || previousState.viewMode !== "full");
+    fullscreenAlignmentStateRef.current = { isFullscreen, viewMode };
+    if (!shouldAlignActiveSection) return;
+
+    const scroller = readerContentScrollRef.current;
+    const section = sections[activeIndex];
+    if (!scroller || !section || activeIndex === 0 || scroller.scrollTop > 1) return;
+    const heading = document.getElementById(`section-${section.id}`);
+    if (!heading) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      if (scroller.scrollTop > 1) return;
+      const headingTop =
+        heading.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+      scroller.scrollTop = Math.max(0, scroller.scrollTop + headingTop - 150);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [activeIndex, isFullscreen, sections, viewMode]);
+
+  // Toggle the key-terms drawer; when opening it while scrolled past the
+  // reader controls, bring the drawer (top of the reader surface) into view.
   const toggleGlossary = useCallback(() => {
     const opening = !showGlossary;
     setShowGlossary(opening);
-    if (!opening) return;
-    const target = glossaryRef.current ?? readerSurfaceRef.current;
-    if (!target) return;
-    const { insetTop, viewportTop, viewportH } = getReaderScrollMetrics();
-    const top = target.getBoundingClientRect().top;
-    // Leave it alone if the drawer's top is already comfortably on screen.
-    if (top >= insetTop && top <= viewportTop + viewportH * 0.6) return;
-    scrollElementIntoReader(target);
-  }, [getReaderScrollMetrics, scrollElementIntoReader, showGlossary]);
+    const surface = readerSurfaceRef.current;
+    if (!opening || !surface || document.fullscreenElement) return;
+    const headerH =
+      parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue(
+          "--pq-header-h",
+        ),
+      ) || 64;
+    const top = surface.getBoundingClientRect().top;
+    if (top < headerH) {
+      window.scrollTo({
+        top: window.scrollY + top - headerH - 16,
+        behavior: getPreferredScrollBehavior(),
+      });
+    }
+  }, [showGlossary]);
 
   const jumpToSection = useCallback(
     (index: number) => {
@@ -676,17 +686,12 @@ export function ModuleReaderClient({
         const target = sections[index];
         if (!target) return;
         const el = document.getElementById(`section-${target.id}`);
-        if (el) scrollElementIntoReader(el);
-      } else {
-        // Cards mode swaps content in place: if the reader has scrolled past
-        // the top of the card, bring the new card's start back into view.
-        const body = readerBodyRef.current;
-        if (body && body.getBoundingClientRect().top < getReaderScrollMetrics().insetTop) {
-          scrollElementIntoReader(body);
+        if (el) {
+          el.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: "start" });
         }
       }
     },
-    [activeIndex, getReaderScrollMetrics, scrollElementIntoReader, sections, viewMode],
+    [activeIndex, sections, viewMode],
   );
 
   // Keyboard navigation in Cards mode (ArrowLeft / ArrowRight)
@@ -740,17 +745,14 @@ export function ModuleReaderClient({
 
   useEffect(() => {
     if (!termModalMounted) return;
-    // Capture phase so Escape closes only the term card, not the fallback
-    // fullscreen reader listening further down the event path.
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        e.stopPropagation();
         closeTermModal();
       }
     };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, [closeTermModal, termModalMounted]);
 
   const handleTermSelect = useCallback(
@@ -927,7 +929,7 @@ export function ModuleReaderClient({
           </p>
           <Link
             href="/study"
-            className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#3F7A2E]"
+            className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#3F7A2E] cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
             <span>Back to Study Library</span>
@@ -957,7 +959,7 @@ export function ModuleReaderClient({
         <div
           aria-hidden="true"
           data-sr-parallax="0.24"
-          className="pointer-events-none absolute -inset-y-10 inset-x-0"
+          className="pq-page-header-glow pointer-events-none absolute -inset-y-10 inset-x-0"
           style={{
             backgroundImage:
               "radial-gradient(circle at 85% 22%, rgba(169,199,139,0.14) 0%, transparent 46%), linear-gradient(180deg, #0B240E 0%, #0F2E12 100%)",
@@ -973,7 +975,7 @@ export function ModuleReaderClient({
               <Link
                 href={adminPreviewBackHref}
                 title="Back to the module editor"
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#3F7A2E] bg-[#163B19] px-3.5 py-2 text-xs font-semibold text-[#DCEBCA] transition-colors hover:bg-[#1E4D1B] sm:text-sm"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#3F7A2E] bg-[#163B19] px-3.5 py-2 text-xs font-semibold text-[#DCEBCA] transition-colors hover:bg-[#1E4D1B] sm:text-sm cursor-pointer"
               >
                 <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                 <span>Back to Editor</span>
@@ -1062,7 +1064,7 @@ export function ModuleReaderClient({
                 <Link
                   key={tag.id}
                   href={`/study?tag=${encodeURIComponent(tag.slug)}`}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#E6F0DF] px-3.5 py-1 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-white"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#E6F0DF] px-3.5 py-1 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-white cursor-pointer"
                 >
                   <Tag
                     className="h-3.5 w-3.5 text-[#245A1F]"
@@ -1218,7 +1220,7 @@ export function ModuleReaderClient({
                             : "translate-y-1.5 opacity-0"
                         } ${
                           isActive
-                            ? "pq-nav-active-text font-semibold text-[#0F2E12]"
+                            ? "pq-nav-active-text pq-nav-active-accent-text font-semibold"
                             : isHovered
                               ? darkReader
                                 ? "font-medium text-white"
@@ -1231,7 +1233,7 @@ export function ModuleReaderClient({
                         <span
                           className={`shrink-0 text-xs font-bold ${
                             isActive
-                              ? "pq-nav-active-icon text-[#163F18]"
+                              ? "pq-nav-active-accent-text"
                               : darkReader
                                 ? "text-[#8BD97C]"
                                 : "text-[#3F7A2E]"
@@ -1246,7 +1248,7 @@ export function ModuleReaderClient({
                           <Loader2
                             className={`h-3.5 w-3.5 shrink-0 animate-spin ${
                               isActive
-                                ? "pq-nav-active-icon text-[#163F18]"
+                                ? "pq-nav-active-icon pq-nav-active-accent-icon"
                                 : "text-[#245A1F]"
                             }`}
                             strokeWidth={2.2}
@@ -1256,7 +1258,7 @@ export function ModuleReaderClient({
                           <ChevronRight
                             className={`h-3.5 w-3.5 shrink-0 transition-all duration-200 ${
                               isActive
-                                ? "pq-nav-active-icon text-[#163F18] opacity-100"
+                                ? "pq-nav-active-icon pq-nav-active-accent-icon opacity-100"
                                 : isHovered
                                   ? "translate-x-0.5 text-[#6E9A47] opacity-100"
                                   : "text-[#728359] opacity-0 group-hover:opacity-70"
@@ -1275,7 +1277,7 @@ export function ModuleReaderClient({
 
           {/* MAIN READING SURFACE CARD */}
           <div
-            ref={setReaderSurfaceNode}
+            ref={readerSurfaceRef}
             data-pq-reader-surface=""
             className={`pq-reader-surface min-w-0 rounded-3xl border p-5 shadow-card transition-colors duration-250 sm:p-8 lg:col-span-8 ${
               isFallbackFullscreen ? "pq-fullscreen-fallback" : ""
@@ -1285,56 +1287,45 @@ export function ModuleReaderClient({
                 : "border-[#ddead1] bg-white text-[#0F2E12]"
             }`}
           >
-            {/* Restore module identity and section structure when the outer hero/TOC leave fullscreen. */}
-            <div className="pq-reader-fullscreen-context">
-              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#3F7A2E] dark:text-[#9BE086]">
-                Module Reader
-              </p>
-              <h2 className="mt-1 text-xl font-bold leading-tight text-[#0F2E12] dark:text-[#F1F8EB] sm:text-2xl">
-                {effectiveModule.title}
-              </h2>
-              {effectiveModule.subtitle && (
-                <p className="mt-1 max-w-3xl text-xs leading-relaxed text-[#606F49] dark:text-[#A8C293] sm:text-sm">
-                  {effectiveModule.subtitle}
-                </p>
-              )}
-              {displayFormatMode === "web" && sections.length > 0 && (
-                <nav
-                  aria-label="Module sections in fullscreen"
-                  className="pq-scroll-x mt-3 flex items-center gap-2 border-b border-[#EEF3E9] pb-2 dark:border-white/10"
-                >
-                  {sections.map((section, idx) => (
-                    <button
-                      key={section.id}
-                      type="button"
-                      onClick={() => jumpToSection(idx)}
-                      aria-current={idx === activeIndex ? "location" : undefined}
-                      className={`inline-flex min-h-9 shrink-0 items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                        idx === activeIndex
-                          ? "border-[#245A1F] bg-[#245A1F] text-white"
-                          : "border-[#ddead1] bg-white text-[#4b6043] hover:bg-[#EEF3E9] dark:border-white/10 dark:bg-[#1B311F] dark:text-[#CFE1B9] dark:hover:bg-[#223D27]"
-                      }`}
-                    >
-                      <span className="text-[10px] font-bold opacity-75">
-                        {String(idx + 1).padStart(2, "0")}
-                      </span>
-                      <span>{section.title ?? `Section ${idx + 1}`}</span>
-                    </button>
-                  ))}
-                </nav>
-              )}
-            </div>
-
-            {/* Sticky Reading Progress + Format Switcher + Dark Mode & Micro-Interaction Controls */}
             <div
-              ref={toolbarRef}
-              className={`pq-sticky-handoff pq-reader-toolbar border-b pb-4 pt-1 backdrop-blur-md ${
+              className="pq-reader-fullscreen-layout"
+              data-has-nav={displayFormatMode === "web" && sections.length > 0 ? "true" : "false"}
+            >
+              {displayFormatMode === "web" && sections.length > 0 && (
+                <FullscreenSectionNavigation
+                  sections={sections}
+                  activeIndex={activeIndex}
+                  expanded={fullscreenTocExpanded}
+                  darkSurface={darkReader}
+                  onToggle={() => setFullscreenTocPreference(!fullscreenTocExpanded)}
+                  onJump={jumpToSection}
+                />
+              )}
+              <div ref={readerContentScrollRef} className="pq-reader-fullscreen-main">
+                {/* Restore module identity when the outer hero/TOC leave fullscreen. */}
+                <div className="pq-reader-fullscreen-context">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#3F7A2E] dark:text-[#9BE086]">
+                    Module Reader
+                  </p>
+                  <h2 className="mt-1 text-xl font-bold leading-tight text-[#0F2E12] dark:text-[#F1F8EB] sm:text-2xl">
+                    {effectiveModule.title}
+                  </h2>
+                  {effectiveModule.subtitle && (
+                    <p className="mt-1 max-w-3xl text-xs leading-relaxed text-[#606F49] dark:text-[#A8C293] sm:text-sm">
+                      {effectiveModule.subtitle}
+                    </p>
+                  )}
+                </div>
+
+                {/* Sticky Reading Progress + Format Switcher + Reader Controls */}
+            <div
+              className={`pq-sticky-handoff border-b pb-4 pt-1 backdrop-blur-md ${
                 darkReader
                   ? "border-white/10 bg-[#142517]/95"
                   : "border-[#EEF3E9] bg-white/95"
               }`}
             >
-              <div ref={toolbarMainRef} className="pq-reader-toolbar-main flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                   <span
                     className={`shrink-0 whitespace-nowrap text-xs font-medium sm:text-sm ${
@@ -1373,29 +1364,6 @@ export function ModuleReaderClient({
                       <span>{microNotice}</span>
                     </span>
                   )}
-
-                  {/* The sidebar's key-terms toggle is hidden in fullscreen, so surface it here. */}
-                  {isFullscreen &&
-                    displayFormatMode === "web" &&
-                    effectiveModule.keyTerms.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={toggleGlossary}
-                        aria-expanded={showGlossary}
-                        title={showGlossary ? "Hide key terms" : "Show key terms"}
-                        aria-label={showGlossary ? "Hide key terms" : "Show key terms"}
-                        className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition-all duration-150 active:scale-[0.96] cursor-pointer ${
-                          showGlossary
-                            ? "border-[#245A1F] bg-[#245A1F] text-white"
-                            : darkReader
-                              ? "border-white/10 bg-[#1B311F] text-[#CFE1B9] hover:bg-[#233E28] hover:text-white"
-                              : "border-[#ddead1] bg-[#F8FAF6] text-[#245A1F] hover:bg-[#EEF3E9]"
-                        }`}
-                      >
-                        <BookMarked className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                        <span>{effectiveModule.keyTerms.length}</span>
-                      </button>
-                    )}
 
                   <button
                     type="button"
@@ -1443,7 +1411,7 @@ export function ModuleReaderClient({
                 </div>
               </div>
 
-              <div className="pq-reader-toolbar-sub mt-3.5 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex flex-wrap items-center gap-2">
                   {(hasOriginalFormat || originalRecordLoading) && (
                     <GlidingTabs
@@ -1487,7 +1455,6 @@ export function ModuleReaderClient({
               >
                 <div className="pq-collapse-inner">
                   <div
-                    ref={glossaryRef}
                     className={`mt-5 rounded-2xl border p-4 sm:p-5 ${
                       darkReader
                         ? "border-white/10 bg-[#1A2F1D]"
@@ -1563,7 +1530,7 @@ export function ModuleReaderClient({
                       href={effectiveModule.originalFileUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-white px-3 py-1.5 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] dark:border-white/12 dark:bg-[#142517] dark:text-[#DCEBCA] dark:hover:bg-[#223D27]"
+                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-white px-3 py-1.5 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] dark:border-white/12 dark:bg-[#142517] dark:text-[#DCEBCA] dark:hover:bg-[#223D27] cursor-pointer"
                     >
                       <Download className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Open source file</span>
@@ -1586,7 +1553,7 @@ export function ModuleReaderClient({
                       <p className="max-w-md text-sm font-semibold text-[#0F2E12] dark:text-[#F1F8EB]">The original preview could not be displayed in this browser.</p>
                       <p className="max-w-md text-xs text-[#606F49] dark:text-[#A8C293]">You can still open the retained source file or switch back to web format.</p>
                       {effectiveModule.originalFileUrl && (
-                        <a href={effectiveModule.originalFileUrl} target="_blank" rel="noreferrer" className="rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E]">Open source file</a>
+                        <a href={effectiveModule.originalFileUrl} target="_blank" rel="noreferrer" className="rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E] cursor-pointer">Open source file</a>
                       )}
                     </div>
                   ) : originalFrameSrc || originalFrameSrcDoc ? (
@@ -1607,13 +1574,13 @@ export function ModuleReaderClient({
                     <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
                       <FileText className="h-7 w-7 text-[#728359]" aria-hidden="true" />
                       <p className="text-sm font-semibold text-[#0F2E12] dark:text-[#F1F8EB]">Original file is not available in this session.</p>
-                      <button type="button" onClick={() => handleFormatModeChange("web")} className="rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E]">Return to Web Format</button>
+                      <button type="button" onClick={() => handleFormatModeChange("web")} className="rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E] cursor-pointer">Return to Web Format</button>
                     </div>
                   )}
                 </div>
               </div>
             ) : (
-              <div ref={readerBodyRef} data-pq-reader-body>
+              <div data-pq-reader-body>
                 {/* READING BODY: Animated swap between Full Page & Section Cards */}
                 <AnimatedContentSwap
                   swapKey={`${effectiveModule.id}::${viewMode}`}
@@ -1810,7 +1777,7 @@ export function ModuleReaderClient({
                   <div className="mt-5 flex flex-col items-stretch gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
                     <Link
                       href={`/practice?module=${encodeURIComponent(effectiveModule.slug)}`}
-                      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-3 text-sm font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E]"
+                      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-3 text-sm font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] cursor-pointer"
                     >
                       <Layers
                         className="h-4 w-4 shrink-0"
@@ -1822,7 +1789,7 @@ export function ModuleReaderClient({
 
                     <Link
                       href={`/practice/flashcards?module=${encodeURIComponent(effectiveModule.slug)}`}
-                      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-5 py-3 text-sm font-semibold text-[#0F2E12] transition-all duration-200 active:scale-[0.98] hover:border-[#87ab69] hover:bg-[#EEF3E9]"
+                      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-5 py-3 text-sm font-semibold text-[#0F2E12] transition-all duration-200 active:scale-[0.98] hover:border-[#87ab69] hover:bg-[#EEF3E9] cursor-pointer"
                     >
                       <LayoutGrid
                         className="h-4 w-4 shrink-0 text-[#245A1F]"
@@ -1835,6 +1802,8 @@ export function ModuleReaderClient({
                 </div>
               </>
             )}
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -2094,7 +2063,7 @@ export function ModuleReaderClient({
                   <Link
                     href={`/practice/flashcards?module=${encodeURIComponent(effectiveModule.slug)}`}
                     onClick={closeTermModal}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#245A1F] px-3.5 text-xs font-semibold text-white transition-all active:scale-[0.98] hover:bg-[#3F7A2E]"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#245A1F] px-3.5 text-xs font-semibold text-white transition-all active:scale-[0.98] hover:bg-[#3F7A2E] cursor-pointer"
                   >
                     <LayoutGrid className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
                     <span>Study Flashcard</span>
@@ -2103,10 +2072,7 @@ export function ModuleReaderClient({
               </div>
             </div>
           </div>,
-          // Only the fullscreen element (and its subtree) is painted in native
-          // fullscreen, and the fallback sits at z-index 10000 — so render the
-          // card inside the reader surface while it is fullscreen.
-          (isFullscreen && readerSurfaceEl) || document.body,
+          document.body,
         )}
     </div>
   );

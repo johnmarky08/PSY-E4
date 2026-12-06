@@ -140,7 +140,7 @@ export default async function Image() {
                 color: "#CFE1B9",
               }}
             >
-              College of Arts &amp; Sciences
+              Bachelor of Science in Psychology
             </div>
 
             <div
@@ -220,7 +220,6 @@ export default async function Image() {
               boxShadow: "0 30px 80px rgba(0,0,0,0.35)",
             }}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element -- Satori renders plain <img>; next/image can't run here */}
             <img
               src={logoSrc}
               width={176}

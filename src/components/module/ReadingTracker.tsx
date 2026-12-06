@@ -1,7 +1,8 @@
 "use client";
 
-// Reports reading progress: watches section headings (full-page view) or the
-// current card (card view), debounced 2 s, and calls saveReadingProgress.
+// Persists the reader's active section after a short pause. The reader's
+// scroll spy owns its scroll root (document or fullscreen surface); callers may
+// omit currentSectionId to fall back to observing section headings in the document.
 import { useEffect, useRef } from "react";
 import { saveReadingProgress } from "@/actions/progress";
 

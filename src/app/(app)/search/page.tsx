@@ -25,7 +25,7 @@ async function SearchPageBody({
         <div
           aria-hidden="true"
           data-sr-parallax="0.28"
-          className="pointer-events-none absolute -inset-y-10 inset-x-0"
+          className="pq-page-header-glow pointer-events-none absolute -inset-y-10 inset-x-0"
           style={{
             backgroundImage:
               "radial-gradient(circle at 82% 28%, rgba(169,199,139,0.16) 0%, transparent 45%), linear-gradient(135deg, #0F2E12 0%, #153818 58%, #245A1F 100%)",
@@ -38,7 +38,7 @@ async function SearchPageBody({
         >
           <div className="min-w-0 max-w-2xl">
             <div className="flex flex-wrap items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#CFE1B9] sm:text-xs">
-              <Link href="/study" className="hover:underline">
+              <Link href="/study" className="hover:underline cursor-pointer">
                 Study Center
               </Link>
               <ChevronRight

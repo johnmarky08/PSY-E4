@@ -14,6 +14,7 @@ async function UsersAdminContent() {
     <AdminUsersClient
       isPreviewMode={data.isPreviewMode}
       currentUserId={data.currentUserId}
+      passPercent={data.passPercent}
       users={data.users}
     />
   );

@@ -58,6 +58,28 @@ export async function updateChallenge(input: unknown): Promise<ActionResult<{ id
   return runAction("updateChallenge", () => saveChallenge(input, true));
 }
 
+export async function updateChallengeTimer(input: unknown): Promise<ActionResult<null>> {
+  return runAction("updateChallengeTimer", async () => {
+    const ctx = await requireAdmin();
+    const { id, timeLimitSeconds } = z.object({
+      id: uuid,
+      timeLimitSeconds: z.number().int().min(60).max(3600),
+    }).parse(input);
+    const row = check(
+      await ctx.supabase
+        .from("challenges")
+        .update({ time_limit_seconds: timeLimitSeconds })
+        .eq("id", id)
+        .select("id")
+        .maybeSingle(),
+    );
+    if (!row) throw new ActionError("NOT_FOUND");
+    await audit({ actorId: ctx.user.id, action: "challenge_timer_updated", target: id });
+    revalidateChallenges();
+    return null;
+  });
+}
+
 export async function setChallengeActive(input: unknown): Promise<ActionResult<null>> {
   return runAction("setChallengeActive", async () => {
     const ctx = await requireAdmin();

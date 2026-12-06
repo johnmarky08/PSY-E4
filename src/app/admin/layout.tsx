@@ -5,14 +5,14 @@ import { AdminSidebar } from "@/components/layout/AdminSidebar";
 import { AppNav } from "@/components/layout/AppNav";
 import { Footer } from "@/components/layout/Footer";
 import { PageShell } from "@/components/layout/PageShell";
-import {
-  AdminWorkspaceSkeleton,
-} from "@/components/ui/AnimatedSkeleton";
+import { AdminWorkspaceSkeleton } from "@/components/ui/AnimatedSkeleton";
+import { TutorialOnboardingGate } from "@/components/tutorial/TutorialExperience";
 import { PsyE4LogoMark } from "@/components/ui/PsyE4Logo";
 import { requireAdminViewer } from "@/lib/data/dashboard";
 
 async function AdminChrome({ children }: { children: React.ReactNode }) {
   const viewer = await requireAdminViewer();
+
   return (
     <div className="flex min-h-dvh min-w-0 w-full max-w-full flex-col overflow-x-clip">
       <AppNav
@@ -20,13 +20,20 @@ async function AdminChrome({ children }: { children: React.ReactNode }) {
         dueFlashcardsCount={viewer.dueFlashcardsCount}
         isPreviewMode={viewer.isPreviewMode}
       />
+      <TutorialOnboardingGate
+        shouldPrompt={!viewer.isPreviewMode && !viewer.profile.tutorial_prompt_completed}
+        userId={viewer.profile.id}
+      />
       <PageShell className="flex-1">
         {/* Mobile-first compact Dark Moss Admin Banner with Pattern 6 - Parallax */}
-        <section className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-18 sm:pt-8 lg:px-8">
+        <section
+          data-pq-page-header=""
+          className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-18 sm:pt-8 lg:px-8"
+        >
           <div
             aria-hidden="true"
             data-sr-parallax="0.26"
-            className="pointer-events-none absolute -inset-y-8 inset-x-0"
+            className="pq-page-header-glow pointer-events-none absolute -inset-y-8 inset-x-0"
             style={{
               backgroundImage:
                 "radial-gradient(circle at 80% 30%, rgba(169,199,139,0.16) 0%, transparent 45%), linear-gradient(135deg, #0F2E12 0%, #163B19 60%, #245A1F 100%)",
@@ -35,10 +42,14 @@ async function AdminChrome({ children }: { children: React.ReactNode }) {
           <div className="relative mx-auto flex max-w-7xl items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1 text-[11px] font-semibold text-[#CFE1B9] sm:text-xs">
-                <Link href="/" className="hover:underline">
+                <Link href="/" className="cursor-pointer hover:underline">
                   Student Portal
                 </Link>
-                <ChevronRight className="h-3.5 w-3.5 opacity-75" strokeWidth={2} aria-hidden="true" />
+                <ChevronRight
+                  className="h-3.5 w-3.5 opacity-75"
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
                 <span className="text-[#DCEBCA]">Admin Console</span>
               </div>
               <div className="mt-1.5 flex items-center gap-2.5 sm:mt-2">
@@ -55,12 +66,18 @@ async function AdminChrome({ children }: { children: React.ReactNode }) {
         </section>
 
         {/* Mobile-first edge-to-edge sheet -> desktop 12-col console */}
-        <div className="relative z-10 -mt-5 w-full max-w-full rounded-t-[26px] border-t border-[#ddead1] bg-[#FCFDFB] px-4 pb-10 pt-4 shadow-sheet sm:mx-auto sm:-mt-10 sm:max-w-7xl sm:rounded-none sm:border-0 sm:bg-transparent sm:px-6 sm:pt-0 sm:shadow-none lg:px-8">
-          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-            <div className="min-w-0 lg:sticky lg:top-22 lg:col-span-4 xl:col-span-3">
-              <AdminSidebar />
+        <div className="pq-admin-workspace-sheet relative z-10 -mt-5 w-full max-w-full rounded-t-[26px] border-t border-[#ddead1] bg-[#FCFDFB] px-4 pb-10 pt-4 shadow-sheet sm:mx-auto sm:-mt-10 sm:max-w-7xl sm:rounded-[30px] sm:border-0 sm:bg-transparent sm:px-6 sm:pt-10 sm:shadow-none lg:px-8">
+          <div className="flex flex-col items-start gap-6 lg:grid lg:grid-cols-12">
+            <div className="contents lg:sticky lg:top-22 lg:col-span-4 lg:block xl:col-span-3">
+              <div className="contents lg:flex lg:flex-col">
+                <AdminSidebar />
+                <div
+                  data-admin-module-editor-actions
+                  className="mt-3 empty:hidden lg:shrink-0"
+                />
+              </div>
             </div>
-            <div className="min-w-0 lg:col-span-8 xl:col-span-9">{children}</div>
+            <div className="w-full min-w-0 lg:col-span-8 xl:col-span-9">{children}</div>
           </div>
         </div>
       </PageShell>

@@ -4,6 +4,16 @@ import type { AuthContext } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { weekStart } from "@/lib/dates/week";
 import { joinSections } from "@/lib/content/split-sections";
+import { MODULE_CHALLENGE_PASS_PERCENT } from "@/lib/quiz/score";
+import type { AdminUserLearningProgress, AdminModuleProgress } from "@/types/admin-progress";
+import {
+  averageModuleReadingPercent,
+  calculateModuleChallengeProgress,
+  type ModuleChallengeAttempt,
+  type ModuleChallengeItem,
+} from "@/lib/admin/module-progress";
+
+export { MODULE_CHALLENGE_PASS_PERCENT };
 
 // Every function here assumes requireAdminPage()/requireAdmin() already ran.
 
@@ -149,27 +159,352 @@ export async function listChallengesAdmin(ctx: AuthContext) {
  * Users with emails (emails come from Auth via the service role and are only
  * ever shown to admins). Search matches username, display name or email.
  */
-export async function listUsers(search?: string, page = 1) {
+export type AdminUserRecord = {
+  id: string;
+  username: string;
+  display_name: string;
+  role: string;
+  is_active: boolean;
+  course: string | null;
+  year_level: number | null;
+  section: string | null;
+  created_at: string;
+  email: string | null;
+  last_sign_in_at: string | null;
+};
+
+type AdminUserProfileRecord = Omit<AdminUserRecord, "email" | "last_sign_in_at">;
+
+export async function listUsers(search?: string): Promise<AdminUserRecord[]> {
   const admin = createAdminClient();
   const perPage = 100;
-  const { data: authUsers } = await admin.auth.admin.listUsers({ page, perPage });
-  const emailById = new Map(
-    (authUsers?.users ?? []).map((u) => [u.id, { email: u.email ?? null, last_sign_in_at: u.last_sign_in_at ?? null }]),
-  );
-  const { data: profiles } = await admin
-    .from("profiles")
-    .select("id, username, display_name, role, is_active, onboarded, course, year_level, section, created_at")
-    .in("id", Array.from(emailById.keys()))
-    .order("created_at", { ascending: false });
+  const authUsers: { id: string; email: string | null; last_sign_in_at: string | null }[] = [];
+  for (let page = 1; ; page += 1) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage });
+    if (error) {
+      console.error("[listUsers]", error.message);
+      break;
+    }
+    const users = data.users ?? [];
+    authUsers.push(
+      ...users.map((u) => ({
+        id: u.id,
+        email: u.email ?? null,
+        last_sign_in_at: u.last_sign_in_at ?? null,
+      })),
+    );
+    if (users.length < perPage) break;
+  }
+
+  const emailById = new Map(authUsers.map((u) => [u.id, u]));
+  const profiles: AdminUserProfileRecord[] = [];
+  const ids = authUsers.map((u) => u.id);
+  for (let start = 0; start < ids.length; start += 100) {
+    const { data, error } = await admin
+      .from("profiles")
+      .select("id, username, display_name, role, is_active, onboarded, course, year_level, section, created_at")
+      .in("id", ids.slice(start, start + 100))
+      .order("created_at", { ascending: false });
+    if (error) {
+      console.error("[listUsers profiles]", error.message);
+      continue;
+    }
+    profiles.push(...((data ?? []) as unknown as AdminUserProfileRecord[]));
+  }
+
   const q = search?.trim().toLowerCase();
-  return (profiles ?? [])
-    .map((p) => ({ ...p, ...(emailById.get(p.id as string) ?? { email: null, last_sign_in_at: null }) }))
+  return profiles
+    .map((p) => {
+      const authUser = emailById.get(String(p.id));
+      return {
+        ...p,
+        email: authUser?.email ?? null,
+        last_sign_in_at: authUser?.last_sign_in_at ?? null,
+      };
+    })
     .filter((u) =>
       !q ||
-      (u.username as string).includes(q) ||
-      (u.display_name as string).toLowerCase().includes(q) ||
-      (u.email ?? "").toLowerCase().includes(q),
+      String(u.username ?? "").toLowerCase().includes(q) ||
+      String(u.display_name ?? "").toLowerCase().includes(q) ||
+      String(u.email ?? "").toLowerCase().includes(q),
+    )
+    .sort((a, b) => Date.parse(String(b.created_at)) - Date.parse(String(a.created_at)));
+}
+
+/**
+ * Progress shown in Admin is based on the current published module catalog.
+ * Completion requires 100% reading and at least MODULE_CHALLENGE_PASS_PERCENT
+ * of the module's questions correct in one finished challenge attempt. Mixed-module
+ * attempts are scored against only their items sourced from each module.
+ */
+export async function getAdminUsersLearningProgress(
+  userIds: string[],
+): Promise<Map<string, AdminUserLearningProgress>> {
+  const output = new Map<string, AdminUserLearningProgress>();
+  if (userIds.length === 0) return output;
+  const admin = createAdminClient();
+  const { data: rawModules, error: modulesError } = await admin
+    .from("modules")
+    .select("id, slug, title")
+    .eq("status", "published")
+    .is("deleted_at", null)
+    .order("published_at", { ascending: false, nullsFirst: false });
+  if (modulesError) {
+    console.error("[getAdminUsersLearningProgress modules]", modulesError.message);
+  }
+  const modules = (rawModules ?? []) as { id: string; slug: string; title: string }[];
+  const moduleIds = new Set(modules.map((module) => module.id));
+  const reading = new Map<string, Map<string, number>>();
+  const attemptsByUser = new Map<string, number>();
+  const moduleAttemptState = new Map<
+    string,
+    Map<string, { attempts: number; passed: boolean; bestPercent: number | null }>
+  >();
+  const bestScoreByUser = new Map<string, Map<string, { score: number; duration: number }>>();
+  let activeChallengeIds = new Set<string>();
+  const { data: activeChallenges, error: challengeError } = await admin
+    .from("challenges")
+    .select("id")
+    .eq("is_active", true);
+  if (challengeError) {
+    console.error("[getAdminUsersLearningProgress challenges]", challengeError.message);
+  }
+  activeChallengeIds = new Set((activeChallenges ?? []).map((challenge) => challenge.id as string));
+
+  const emptyModules = (): AdminModuleProgress[] =>
+    modules.map((module) => ({
+      moduleId: module.id,
+      slug: module.slug,
+      title: module.title,
+      readingPercent: 0,
+      hasReadingProgress: false,
+      challengeStarted: false,
+      challengePassed: false,
+      challengeBestPercent: null,
+      completed: false,
+      challengeAttempts: 0,
+    }));
+  for (const userId of userIds) {
+    output.set(userId, {
+      summary: {
+        totalModules: modules.length,
+        startedModules: 0,
+        completedModules: 0,
+        progressPercent: 0,
+        challengePoints: 0,
+        completedChallengeAttempts: 0,
+      },
+      modules: emptyModules(),
+    });
+  }
+
+  const PAGE_SIZE = 1000;
+  for (let start = 0; start < userIds.length; start += 100) {
+    const userChunk = userIds.slice(start, start + 100);
+    for (let offset = 0; ; offset += PAGE_SIZE) {
+      const { data, error } = await admin
+        .from("reading_progress")
+        .select("user_id, module_id, percent")
+        .in("user_id", userChunk)
+        .order("user_id", { ascending: true })
+        .order("module_id", { ascending: true })
+        .range(offset, offset + PAGE_SIZE - 1);
+      if (error) {
+        console.error("[getAdminUsersLearningProgress reading]", error.message);
+        break;
+      }
+      for (const row of (data ?? []) as { user_id: string; module_id: string; percent: number }[]) {
+        const userRows = reading.get(row.user_id) ?? new Map<string, number>();
+        userRows.set(row.module_id, row.percent);
+        reading.set(row.user_id, userRows);
+      }
+      if ((data ?? []).length < PAGE_SIZE) break;
+    }
+
+    const attemptContexts: ModuleChallengeAttempt[] = [];
+    for (let offset = 0; ; offset += PAGE_SIZE) {
+      const { data, error } = await admin
+        .from("quiz_attempts")
+        .select("id, user_id, challenge_id, module_ids, status, score, duration_ms")
+        .in("user_id", userChunk)
+        .eq("mode", "challenge")
+        .order("id", { ascending: true })
+        .range(offset, offset + PAGE_SIZE - 1);
+      if (error) {
+        console.error("[getAdminUsersLearningProgress attempts]", error.message);
+        break;
+      }
+      const rows = (data ?? []) as {
+        id: string;
+        user_id: string;
+        challenge_id: string | null;
+        module_ids: string[] | null;
+        status: string;
+        score: number;
+        duration_ms: number | null;
+      }[];
+      for (const attempt of rows) {
+        const includedIds = Array.from(new Set(attempt.module_ids ?? [])).filter((id) => moduleIds.has(id));
+        const isFinished = attempt.status === "finished";
+        attemptContexts.push({
+          id: attempt.id,
+          userId: attempt.user_id,
+          moduleIds: includedIds,
+          finished: isFinished,
+        });
+        if (isFinished) attemptsByUser.set(attempt.user_id, (attemptsByUser.get(attempt.user_id) ?? 0) + 1);
+
+        if (isFinished && attempt.challenge_id && activeChallengeIds.has(attempt.challenge_id)) {
+          const userScores = bestScoreByUser.get(attempt.user_id) ?? new Map();
+          const previous = userScores.get(attempt.challenge_id);
+          const duration = attempt.duration_ms ?? Number.MAX_SAFE_INTEGER;
+          if (
+            !previous ||
+            attempt.score > previous.score ||
+            (attempt.score === previous.score && duration < previous.duration)
+          ) {
+            userScores.set(attempt.challenge_id, { score: attempt.score, duration });
+          }
+          bestScoreByUser.set(attempt.user_id, userScores);
+        }
+      }
+      if (rows.length < PAGE_SIZE) break;
+    }
+
+    const itemRows: {
+      attempt_id: string;
+      key_term_id: string | null;
+      manual_question_id: string | null;
+      section_id: string | null;
+      is_correct: boolean | null;
+    }[] = [];
+    const attemptIds = attemptContexts.map((attempt) => attempt.id);
+    for (let startAt = 0; startAt < attemptIds.length; startAt += 100) {
+      const attemptIdChunk = attemptIds.slice(startAt, startAt + 100);
+      for (let offset = 0; ; offset += PAGE_SIZE) {
+        const { data, error } = await admin
+          .from("quiz_attempt_items")
+          .select("attempt_id, key_term_id, manual_question_id, section_id, is_correct")
+          .in("attempt_id", attemptIdChunk)
+          .order("attempt_id", { ascending: true })
+          .order("position", { ascending: true })
+          .range(offset, offset + PAGE_SIZE - 1);
+        if (error) {
+          console.error("[getAdminUsersLearningProgress attempt items]", error.message);
+          break;
+        }
+        itemRows.push(...((data ?? []) as typeof itemRows));
+        if ((data ?? []).length < PAGE_SIZE) break;
+      }
+    }
+
+    const loadSourceModules = async (
+      table: "key_terms" | "manual_questions" | "sections",
+      sourceIds: string[],
+    ) => {
+      const moduleBySource = new Map<string, string>();
+      const uniqueIds = Array.from(new Set(sourceIds));
+      for (let sourceStart = 0; sourceStart < uniqueIds.length; sourceStart += 100) {
+        const { data, error } = await admin
+          .from(table)
+          .select("id, module_id")
+          .in("id", uniqueIds.slice(sourceStart, sourceStart + 100));
+        if (error) {
+          console.error(`[getAdminUsersLearningProgress ${table}]`, error.message);
+          continue;
+        }
+        for (const row of (data ?? []) as { id: string; module_id: string }[]) {
+          moduleBySource.set(row.id, row.module_id);
+        }
+      }
+      return moduleBySource;
+    };
+    const [moduleByTerm, moduleByQuestion, moduleBySection] = await Promise.all([
+      loadSourceModules("key_terms", itemRows.map((item) => item.key_term_id).filter((id): id is string => Boolean(id))),
+      loadSourceModules("manual_questions", itemRows.map((item) => item.manual_question_id).filter((id): id is string => Boolean(id))),
+      loadSourceModules("sections", itemRows.map((item) => item.section_id).filter((id): id is string => Boolean(id))),
+    ]);
+    const moduleItems: ModuleChallengeItem[] = itemRows.map((item) => ({
+      attemptId: item.attempt_id,
+      moduleId:
+        (item.key_term_id ? moduleByTerm.get(item.key_term_id) : null) ??
+        (item.manual_question_id ? moduleByQuestion.get(item.manual_question_id) : null) ??
+        (item.section_id ? moduleBySection.get(item.section_id) : null) ??
+        null,
+      isCorrect: item.is_correct,
+    }));
+    const challengeProgressByUser = calculateModuleChallengeProgress(
+      attemptContexts,
+      moduleItems,
+      moduleIds,
+      MODULE_CHALLENGE_PASS_PERCENT,
     );
+    for (const [userId, modulesForUser] of challengeProgressByUser) {
+      moduleAttemptState.set(userId, modulesForUser);
+    }
+  }
+
+  for (const userId of userIds) {
+    const userOutput = output.get(userId);
+    if (!userOutput) continue;
+    const readingRows = reading.get(userId) ?? new Map();
+    const attempts = moduleAttemptState.get(userId) ?? new Map();
+    let startedModules = 0;
+    let completedModules = 0;
+    userOutput.modules = userOutput.modules.map((module) => {
+      const hasReadingProgress = readingRows.has(module.moduleId);
+      const readingPercent = Math.max(0, Math.min(100, readingRows.get(module.moduleId) ?? 0));
+      const challengeState = attempts.get(module.moduleId);
+      const challengeStarted = (challengeState?.attempts ?? 0) > 0;
+      const challengePassed = challengeState?.passed ?? false;
+      const challengeBestPercent = challengeState?.bestPercent ?? null;
+      const started = hasReadingProgress || challengeStarted;
+      const completed = readingPercent >= 100 && challengePassed;
+      if (started) startedModules += 1;
+      if (completed) completedModules += 1;
+      return {
+        ...module,
+        readingPercent,
+        hasReadingProgress,
+        challengeStarted,
+        challengePassed,
+        challengeBestPercent,
+        completed,
+        challengeAttempts: challengeState?.attempts ?? 0,
+      };
+    });
+    const bestScores = Array.from(bestScoreByUser.get(userId)?.values() ?? []);
+    const challengePoints = bestScores.reduce((sum, row) => sum + row.score, 0);
+    userOutput.summary = {
+      totalModules: modules.length,
+      startedModules,
+      completedModules,
+      progressPercent: averageModuleReadingPercent(
+        userOutput.modules.map((module) => module.readingPercent),
+      ),
+      challengePoints,
+      completedChallengeAttempts: attemptsByUser.get(userId) ?? 0,
+    };
+  }
+  return output;
+}
+
+export async function getAdminUserLearningProgress(userId: string) {
+  return (await getAdminUsersLearningProgress([userId])).get(userId) ?? null;
+}
+
+export async function getAdminUserById(userId: string) {
+  const admin = createAdminClient();
+  const [{ data: authResult, error: authError }, { data: profile, error: profileError }] = await Promise.all([
+    admin.auth.admin.getUserById(userId),
+    admin
+      .from("profiles")
+      .select("id, username, display_name, role, is_active, course, year_level, section, created_at")
+      .eq("id", userId)
+      .maybeSingle(),
+  ]);
+  if (authError || profileError || !profile) return null;
+  return { ...profile, email: authResult.user?.email ?? null };
 }
 
 export async function getUserActivity(ctx: AuthContext, userId: string) {

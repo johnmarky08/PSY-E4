@@ -49,7 +49,7 @@ export function InDevelopment({
               <Link
                 key={item.href}
                 href={item.href}
-                className={`inline-flex min-h-9 shrink-0 items-center rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                className={`cursor-pointer inline-flex min-h-9 shrink-0 items-center rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                   item.active
                     ? "bg-[#0F2E12] text-white"
                     : "border border-[#ddead1] bg-[#F4F7F1] text-[#245A1F] active:bg-[#ddead1] hover:bg-[#ddead1]"
@@ -76,7 +76,7 @@ export function InDevelopment({
           <div className="mt-6 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
             <Link
               href="/"
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] sm:w-auto"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] sm:w-auto cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
               <span>Back to Dashboard</span>
@@ -96,11 +96,11 @@ export function InDevelopment({
   return (
     <div className="w-full max-w-full overflow-x-clip sm:pb-12">
       {/* Mobile-first compact Dark Moss header with Pattern 6 - Parallax backdrop */}
-      <section className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-20 sm:pt-9 lg:px-8">
+      <section data-pq-page-header="" className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-20 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
           data-sr-parallax="0.26"
-          className="pointer-events-none absolute -inset-y-8 inset-x-0"
+          className="pq-page-header-glow pointer-events-none absolute -inset-y-8 inset-x-0"
           style={{
             backgroundImage:
               "radial-gradient(circle at 82% 28%, rgba(169,199,139,0.16) 0%, transparent 45%), linear-gradient(135deg, #0F2E12 0%, #163B19 58%, #245A1F 100%)",
@@ -108,7 +108,7 @@ export function InDevelopment({
         />
         <div className="relative mx-auto max-w-5xl">
           <div className="flex flex-wrap items-center gap-1 text-[11px] font-medium text-[#CFE1B9] sm:text-xs">
-            <Link href="/" className="hover:underline">
+            <Link href="/" className="hover:underline cursor-pointer">
               Dashboard
             </Link>
             <ChevronRight className="h-3.5 w-3.5 opacity-75" strokeWidth={2} aria-hidden="true" />
@@ -149,7 +149,7 @@ export function InDevelopment({
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`inline-flex min-h-9 shrink-0 items-center rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`cursor-pointer inline-flex min-h-9 shrink-0 items-center rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                     item.active
                       ? "bg-[#0F2E12] text-white"
                       : "border border-[#ddead1] bg-[#F4F7F1] text-[#245A1F] active:bg-[#ddead1] hover:bg-[#ddead1]"
@@ -176,7 +176,7 @@ export function InDevelopment({
             <div className="mt-6 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
               <Link
                 href="/"
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] sm:w-auto"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] sm:w-auto cursor-pointer"
               >
                 <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                 <span>Back to Dashboard</span>

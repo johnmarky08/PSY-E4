@@ -9,6 +9,7 @@ import { getHomeData } from "@/lib/data/home";
 import { getLabels, listLibraryModules, type LibraryModule } from "@/lib/data/modules";
 import { listMyAttempts, type ChallengeListItem, type LeaderboardRow } from "@/lib/data/quiz";
 import { IS_PRODUCTION, IS_SUPABASE_CONFIGURED } from "@/lib/env";
+import { PSYCHOLOGY_COURSE_NAME } from "@/lib/course";
 import { getAllowedDomains } from "@/lib/server/auth-helpers";
 import type { Profile } from "@/types/db";
 
@@ -63,12 +64,13 @@ async function getPreviewProfile(): Promise<Profile> {
     username: "asantos",
     display_name: "A. Santos",
     avatar_url: null,
-    course: "BS Psychology",
+    course: PSYCHOLOGY_COURSE_NAME,
     year_level: 3,
     section: "3A",
     role,
     is_active: true,
     onboarded: true,
+    tutorial_prompt_completed: true,
     username_changed_at: null,
     created_at: "2026-08-15T08:00:00.000Z",
   };

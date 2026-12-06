@@ -24,18 +24,13 @@ import {
 } from "@/components/ui/MotionPrimitives";
 import type { ChallengeCenterPayload } from "@/lib/data/practice";
 import type { LeaderboardRow } from "@/lib/data/quiz";
+import { formatChallengeTimer, parseChallengeTimerInput } from "@/lib/quiz/timer";
 import {
   createPreviewAttempt,
   getPreviewAttempts,
   getPreviewProfileOverrides,
 } from "@/lib/preview-store";
 import type { QuestionType } from "@/types/db";
-
-function formatTimerLabel(seconds: number) {
-  const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  return `${mins}:${String(secs).padStart(2, "0")}`;
-}
 
 function formatDurationSec(ms: number) {
   const totalSeconds = Math.max(1, Math.round(ms / 1000));
@@ -97,6 +92,7 @@ export function ChallengeCenterClient({
     "overall",
   );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [timerDrafts, setTimerDrafts] = useState<Record<string, string>>({});
 
   const selectedChallenge = useMemo(
     () =>
@@ -105,6 +101,11 @@ export function ChallengeCenterClient({
       null,
     [data.challenges, selectedId],
   );
+  const selectedTimerText = selectedChallenge
+    ? timerDrafts[selectedChallenge.id] ?? formatChallengeTimer(selectedChallenge.time_limit_seconds)
+    : "";
+  const selectedTimeLimitSeconds = parseChallengeTimerInput(selectedTimerText);
+  const isSelectedTimerValid = selectedTimeLimitSeconds !== null;
 
   // Modules this challenge can be scoped to, in course order.
   const poolModules = useMemo(() => {
@@ -152,7 +153,10 @@ export function ChallengeCenterClient({
         : `All ${poolModules.length} modules`;
 
   const canStart =
-    Boolean(selectedChallenge) && scopeModuleIds.length > 0 && !pending;
+    Boolean(selectedChallenge) &&
+    scopeModuleIds.length > 0 &&
+    isSelectedTimerValid &&
+    !pending;
 
   // Merge local preview challenge scores into leaderboard standings when in preview mode
   const activeBoardRows: LeaderboardRow[] = useMemo(() => {
@@ -217,7 +221,12 @@ export function ChallengeCenterClient({
 
   function handleStartChallenge() {
     if (!selectedChallenge || scopeModuleIds.length === 0) return;
+    if (selectedTimeLimitSeconds === null) {
+      setErrorMsg("Enter a timer between 01:00 and 60:00 in minutes:seconds format.");
+      return;
+    }
     setErrorMsg(null);
+    const timeLimitSeconds = selectedTimeLimitSeconds;
     // "All modules" lets the server use the challenge's full pool.
     const chosenIds = scope === "all" ? undefined : scopeModuleIds;
 
@@ -233,7 +242,7 @@ export function ChallengeCenterClient({
           types: selectedChallenge.question_types as QuestionType[],
           count: selectedChallenge.question_count,
           terms: data.previewTerms,
-          timeLimitSeconds: selectedChallenge.time_limit_seconds,
+          timeLimitSeconds,
           challengeId: selectedChallenge.id,
           challengeTitle: selectedChallenge.title,
         });
@@ -249,6 +258,7 @@ export function ChallengeCenterClient({
         mode: "challenge",
         challengeId: selectedChallenge.id,
         ...(chosenIds ? { moduleIds: chosenIds } : {}),
+        timeLimitSeconds,
       });
       if (!res.ok) {
         setErrorMsg(res.message);
@@ -265,7 +275,7 @@ export function ChallengeCenterClient({
         <div
           aria-hidden="true"
           data-sr-parallax="0.26"
-          className="pointer-events-none absolute -inset-y-10 inset-x-0"
+          className="pq-page-header-glow pointer-events-none absolute -inset-y-10 inset-x-0"
           style={{
             backgroundImage:
               "radial-gradient(circle at 80% 25%, rgba(169,199,139,0.22) 0%, transparent 48%), linear-gradient(135deg, #0F2E12 0%, #1C4A1E 58%, #2E6B27 100%)",
@@ -287,7 +297,7 @@ export function ChallengeCenterClient({
       </section>
 
       {/* ELEVATED WORKSPACE SHEET */}
-      <div className="relative z-10 -mt-5 w-full max-w-full rounded-t-[26px] border-t border-[#ddead1] bg-[#FCFDFB] px-4 pb-12 pt-5 shadow-sheet sm:mx-auto sm:-mt-10 sm:max-w-7xl sm:rounded-none sm:border-0 sm:bg-transparent sm:px-6 sm:pt-0 sm:shadow-none lg:px-8">
+      <div className="relative z-10 -mt-5 w-full max-w-full rounded-t-[26px] border-t border-[#ddead1]  px-4 pb-12 pt-5 shadow-sheet sm:mx-auto sm:-mt-10 sm:max-w-7xl sm:rounded-none sm:border-0 sm:bg-transparent sm:px-6 sm:pt-0 sm:shadow-none lg:px-8">
         {errorMsg && (
           <div
             role="alert"
@@ -368,7 +378,6 @@ export function ChallengeCenterClient({
                       <GlidingTabs
                         ariaLabel="Challenge modules"
                         size="sm"
-                        fill
                         variant="moss"
                         items={SCOPE_TABS}
                         value={scope}
@@ -441,7 +450,7 @@ export function ChallengeCenterClient({
                                           : effectiveCustomIds.filter((id) => id !== m.id),
                                       )
                                     }
-                                    className="h-4 w-4 shrink-0 rounded accent-[#245A1F]"
+                                    className="h-4 w-4 shrink-0 rounded accent-[#245A1F] cursor-pointer"
                                   />
                                   <span className="min-w-0">{m.title}</span>
                                 </label>
@@ -471,11 +480,11 @@ export function ChallengeCenterClient({
                           />
                           <span>
                             <strong className="font-bold">
-                              {formatTimerLabel(
-                                selectedChallenge.time_limit_seconds,
+                              {formatChallengeTimer(
+                                selectedTimeLimitSeconds ?? selectedChallenge.time_limit_seconds,
                               )}
                             </strong>{" "}
-                            timer
+                            timer for this run
                           </span>
                         </span>
                         <span className="inline-flex items-center gap-1.5">
@@ -491,6 +500,37 @@ export function ChallengeCenterClient({
                             questions
                           </span>
                         </span>
+                      </div>
+
+                      <div className="mt-3 flex flex-wrap items-end gap-3 border-t border-[#b3cf99]/70 pt-3">
+                        <label className="block">
+                          <span className="block text-xs font-semibold text-[#245A1F]">Your timer (mins:seconds)</span>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={5}
+                            placeholder="02:30"
+                            pattern="\d{1,2}:[0-5]\d"
+                            value={selectedTimerText}
+                            aria-describedby="challenge-timer-help"
+                            aria-invalid={!isSelectedTimerValid}
+                            onChange={(event) => {
+                              setTimerDrafts((current) => ({
+                                ...current,
+                                [selectedChallenge.id]: event.target.value,
+                              }));
+                            }}
+                            className="mt-1 min-h-10 w-40 rounded-xl border border-[#b3cf99] bg-white px-3 text-sm font-semibold text-[#0F2E12] focus:border-[#3F7A2E] focus:outline-none focus:ring-2 focus:ring-[#A9C78B]/35"
+                          />
+                        </label>
+                        <p
+                          id="challenge-timer-help"
+                          className={`max-w-sm text-[11px] leading-relaxed ${isSelectedTimerValid ? "text-[#4b6043]" : "font-semibold text-red-700"}`}
+                        >
+                          {isSelectedTimerValid
+                            ? `Default: ${formatChallengeTimer(selectedChallenge.time_limit_seconds)}. Enter mins:seconds from 01:00 to 60:00 (for example, 02:30); your choice applies only to this attempt.`
+                            : "Enter mins:seconds between 01:00 and 60:00 (for example, 02:30)."}
+                        </p>
                       </div>
 
                       <p className="mt-2.5 text-xs leading-relaxed text-[#4b6043]">
@@ -573,7 +613,7 @@ export function ChallengeCenterClient({
                 {!leaderboardOnly && (
                   <Link
                     href="/challenge/leaderboard"
-                    className="text-xs font-semibold text-[#245A1F] hover:underline"
+                    className="text-xs font-semibold text-[#245A1F] hover:underline cursor-pointer"
                   >
                     Full Board
                   </Link>
@@ -680,7 +720,7 @@ export function ChallengeCenterClient({
                     <div className="mt-6">
                       <Link
                         href="/challenge"
-                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-xs font-semibold text-white shadow-2xs transition-all active:scale-[0.98] hover:bg-[#3F7A2E] sm:text-sm"
+                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-xs font-semibold text-white shadow-2xs transition-all active:scale-[0.98] hover:bg-[#3F7A2E] sm:text-sm cursor-pointer"
                       >
                         <Zap className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                         <span>Start a Timed Challenge</span>

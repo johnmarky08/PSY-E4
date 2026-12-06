@@ -1,5 +1,11 @@
-import { DashboardPageSkeleton } from "@/components/ui/AnimatedSkeleton";
+import { CompactStatusSkeleton } from "@/components/ui/AnimatedSkeleton";
 
 export default function AppRouteLoading() {
-  return <DashboardPageSkeleton />;
+  return (
+    <CompactStatusSkeleton
+      fullScreen
+      label="Loading your workspace"
+      sublabel="Preparing your page…"
+    />
+  );
 }

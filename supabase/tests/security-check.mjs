@@ -81,6 +81,8 @@ await expectError(`insert into auth.users (email, raw_user_meta_data) values ('y
 await db.exec(`update app_settings set value='["school.edu"]' where key='allowed_email_domains'`);
 await expectError(`insert into auth.users (email, raw_user_meta_data) values ('z@gmail.com', '{"username":"outsider"}')`, [], /EMAIL_DOMAIN_NOT_ALLOWED/, "domain allow list blocks outside emails");
 ok((await one(`select onboarded from profiles where id=$1`, [student])).onboarded === true, "new accounts are onboarded");
+ok((await one(`select tutorial_prompt_completed from profiles where id=$1`, [student])).tutorial_prompt_completed === false,
+  "new accounts start with the first-login tutorial pending");
 await db.exec(`update app_settings set value='[]' where key='allowed_email_domains'`);
 
 const draftSearchModuleId = "00000000-0000-4000-8000-00000000f105";
@@ -98,6 +100,8 @@ await db.query(
 await as("anon");
 await expectError(`select * from modules`, [], /permission denied/, "anon cannot read modules");
 await expectError(`select public.get_leaderboard()`, [], /permission denied/, "anon cannot call leaderboard");
+await expectError(`select id from public.site_themes`, [], /permission denied/, "anon cannot read site themes");
+await expectError(`select public.activate_site_theme('00000000-0000-4000-8000-000000000001')`, [], /permission denied/, "anon cannot activate a site theme");
 ok((await one(`select public.ping() as p`)).p === 1, "anon can ping (keep-alive)");
 
 // ---- student
@@ -106,14 +110,49 @@ ok((await db.query(`select id from modules`)).rows.length === 10, "student sees 
 ok((await db.query(`select id from manual_questions`)).rows.length === 0, "student cannot read manual questions");
 ok((await db.query(`select id from profiles`)).rows.length === 1, "student sees only own profile");
 ok((await db.query(`select key from app_settings`)).rows.length === 0, "student cannot read settings");
+ok((await db.query(`select id from public.site_themes`)).rows.length === 0, "student cannot read admin-managed site themes");
+await expectError(
+  `insert into public.site_themes (name, light_palette, dark_palette) values ('Student theme', '{}'::jsonb, '{}'::jsonb)`,
+  [],
+  /row-level security|permission denied/,
+  "student cannot create site themes",
+);
+await expectError(
+  `select public.activate_site_theme('00000000-0000-4000-8000-000000000001')`,
+  [],
+  /FORBIDDEN/,
+  "student cannot activate site themes",
+);
 await expectError(`insert into modules (slug, title) values ('x','x')`, [], /row-level security|permission/, "student cannot create modules");
 await expectError(`update profiles set role='admin' where id=$1`, [student], /permission denied/, "student cannot change own role");
 await expectError(`update profiles set avatar_url='https://evil.example/x.png' where id=$1`, [student], /permission denied/, "student cannot set avatar_url directly");
 await expectError(`update profiles set onboarded=false where id=$1`, [student], /permission denied/, "student cannot change onboarded flag");
+await db.query(`update profiles set tutorial_prompt_completed=true where id=$1`, [student]);
+ok((await one(`select tutorial_prompt_completed from profiles where id=$1`, [student])).tutorial_prompt_completed === true,
+  "student can complete their own tutorial invitation");
 await expectError(`update profiles set username='support' where id=$1`, [student], /USERNAME_TAKEN/, "student cannot take a reserved username");
 await db.query(`update profiles set username='student_one' where id=$1`, [student]);
 await expectError(`update profiles set username='student_two' where id=$1`, [student], /USERNAME_COOLDOWN/, "30-day username cooldown");
 await expectError(`insert into quiz_attempts (user_id, mode, module_ids, question_types, question_count) values ($1,'practice','{}','{identification}',5)`, [student], /permission denied/, "student cannot insert attempts");
+const privateCardId = (await one(
+  `insert into user_flashcards (user_id, card_type, front, back, choices)
+   values ($1, 'multiple_choice', 'Which one?', 'B', array['A', 'B']) returning id`,
+  [student],
+)).id;
+ok((await db.query(`select id from user_flashcards where id=$1`, [privateCardId])).rows.length === 1,
+  "student can create and read their own private flashcard");
+await expectError(
+  `insert into user_flashcards (user_id, front, back) values ($1, 'Not yours', 'Nope')`,
+  [admin],
+  /row-level security/,
+  "student cannot create a private flashcard for another user",
+);
+await as("authenticated", admin);
+ok((await db.query(`select id from user_flashcards where id=$1`, [privateCardId])).rows.length === 0,
+  "private flashcards are not visible to other users or admins");
+ok((await db.query(`delete from user_flashcards where id=$1 returning id`, [privateCardId])).rows.length === 0,
+  "another user cannot delete a private flashcard");
+await as("authenticated", student);
 await expectError(`select public.rate_limit_hit('k', 5, 60)`, [], /permission denied/, "student cannot call rate limiter");
 await expectError(`select public.create_attempt('{}'::jsonb, '[]'::jsonb)`, [], /permission denied/, "student cannot call create_attempt");
 await expectError(`truncate quiz_attempts`, [], /permission denied/, "student cannot truncate");
@@ -126,6 +165,12 @@ ok(true, "student can upload own avatar");
 await expectError(`insert into storage.objects (bucket_id, name) values ('module-images', 'e4000000-0000-4000-8000-000000000001/11111111-1111-4111-8111-111111111111.webp')`, [], /row-level security/, "student cannot upload module images");
 await expectError(`insert into storage.objects (bucket_id, name) values ('module-originals', 'e4000000-0000-4000-8000-000000000001/source.pdf')`, [], /row-level security/, "student cannot upload original module files");
 await as(null);
+const moduleImagesBucket = await one(`select public, file_size_limit, allowed_mime_types from storage.buckets where id='module-images'`);
+ok(moduleImagesBucket.public === true, "seeded module image bucket remains public");
+ok(
+  moduleImagesBucket.file_size_limit === 2097152 && moduleImagesBucket.allowed_mime_types.includes("image/webp"),
+  "module image bucket enforces its size and MIME restrictions",
+);
 const originalsBucket = await one(`select public, file_size_limit, allowed_mime_types from storage.buckets where id='module-originals'`);
 ok(originalsBucket.public === false, "module original bucket is private");
 ok(
@@ -252,6 +297,78 @@ ok(allowed === 5, `rate limiter allows exactly the limit (${allowed}/7)`);
 // ---- admin: save_module_content, locks, last admin
 await as("authenticated", admin);
 ok((await db.query(`select id from modules where id=$1`, [draftSearchModuleId])).rows.length === 1, "admin RLS can inspect draft modules");
+const userSiteThemeColumn = await one(
+  `select exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='profiles' and column_name='site_theme_id'
+  ) as present`,
+);
+ok(userSiteThemeColumn.present === false, "per-user site theme preference is removed");
+ok((await db.query(`select id from public.site_themes where is_preset`)).rows.length === 3, "admin can read the three protected site theme presets");
+await expectError(
+  `update public.site_themes set name='Changed preset' where preset_key='default'`,
+  [],
+  /SITE_THEME_PRESET_IMMUTABLE/,
+  "preset identity and labels cannot be edited directly",
+);
+const botanicalPresetId = "00000000-0000-4000-8000-000000000001";
+const bluePresetId = "00000000-0000-4000-8000-000000000003";
+await db.query(
+  `update public.site_themes
+   set dark_source_theme_id=$1,
+       dark_source_mode='light',
+       dark_palette=(select light_palette from public.site_themes where id=$1)
+   where id=$2`,
+  [botanicalPresetId, bluePresetId],
+);
+const crossModePreset = await one(
+  `select dark_source_theme_id, dark_source_mode, dark_palette->>'accent' as accent
+   from public.site_themes where id=$1`,
+  [bluePresetId],
+);
+ok(
+  crossModePreset.dark_source_theme_id === botanicalPresetId &&
+    crossModePreset.dark_source_mode === "light" &&
+    crossModePreset.accent === "#245A1F",
+  "admin can connect a preset dark mode to another preset's light palette",
+);
+await expectError(
+  `update public.site_themes
+   set dark_palette=jsonb_set(dark_palette, '{accent}', '"#000000"'::jsonb)
+   where id=$1`,
+  [bluePresetId],
+  /SITE_THEME_PRESET_IMMUTABLE/,
+  "preset palettes cannot be changed without a matching source connection",
+);
+await db.query(
+  `update public.site_themes
+   set dark_source_theme_id=$1,
+       dark_source_mode='dark',
+       dark_palette=(select dark_palette from public.site_themes where id=$1)
+   where id=$1`,
+  [bluePresetId],
+);
+await expectError(
+  `delete from public.site_themes where preset_key='default'`,
+  [],
+  /SITE_THEME_PRESET_IMMUTABLE/,
+  "presets cannot be deleted",
+);
+const copiedSiteThemeId = "00000000-0000-4000-8000-000000000004";
+await db.query(
+  `insert into public.site_themes (id, name, description, source_preset_key, light_source_theme_id, dark_source_theme_id, light_palette, dark_palette, created_by, updated_by)
+   select $1, 'Theme copy', description, preset_key, id, id, light_palette, dark_palette, $2, $2
+   from public.site_themes where preset_key='default'`,
+  [copiedSiteThemeId, admin],
+);
+const noImagePalette = await one(
+  `select public.is_site_theme_palette(light_palette - 'imageUrl') as valid
+   from public.site_themes where preset_key='default'`,
+);
+ok(noImagePalette.valid === true, "site theme palette validation accepts color-only palettes");
+await db.query(`select public.activate_site_theme($1)`, [copiedSiteThemeId]);
+ok((await one(`select count(*)::int as n from public.site_themes where is_active`)).n === 1, "theme activation keeps exactly one active palette pair");
+ok((await one(`select is_active from public.site_themes where id=$1`, [copiedSiteThemeId])).is_active === true, "admin can activate a saved theme copy");
 ok((await db.query(`select * from public.search_content('draftvisibilitymarker')`)).rows.length === 0, "student-facing search excludes drafts even for admins");
 const mod = await one(`select id, updated_at::text as ts from modules where slug='week-01-recruitment-and-placement-dole'`);
 await db.query(`update modules set editing_by=$1, editing_heartbeat_at=now() where id=$2`, [admin, mod.id]);

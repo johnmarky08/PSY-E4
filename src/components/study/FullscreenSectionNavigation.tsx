@@ -1,0 +1,133 @@
+"use client";
+
+import { ChevronLeft, ChevronRight, List } from "lucide-react";
+import type { EnrichedReaderModule } from "@/lib/data/study";
+
+type ReaderSection = EnrichedReaderModule["sections"][number];
+
+export function FullscreenSectionNavigation({
+  sections,
+  activeIndex,
+  expanded,
+  darkSurface,
+  onToggle,
+  onJump,
+}: {
+  sections: ReaderSection[];
+  activeIndex: number;
+  expanded: boolean;
+  darkSurface: boolean;
+  onToggle: () => void;
+  onJump: (index: number) => void;
+}) {
+  const activeSection = sections[activeIndex];
+  const labelColor = darkSurface ? "text-[#E6F2DC]" : "text-[#19391D]";
+
+  return (
+    <aside
+      aria-label="Fullscreen module sections"
+      className={`pq-reader-fullscreen-toc ${
+        darkSurface
+          ? "border-white/10 bg-[#142517] text-[#E6F2DC]"
+          : "border-[#ddead1] bg-[#F8FAF6] text-[#19391D]"
+      }`}
+      data-open={expanded ? "true" : "false"}
+    >
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#ddead1] px-3 py-3 dark:border-white/10">
+        {expanded ? (
+          <div className="flex min-w-0 items-center gap-2">
+            <List className="h-4 w-4 shrink-0 text-[#3F7A2E] dark:text-[#9BE086]" strokeWidth={1.9} aria-hidden="true" />
+            <div className="min-w-0">
+              <p className={`truncate text-xs font-bold ${labelColor}`}>Contents</p>
+              <p className="mt-0.5 text-[10px] font-medium text-[#606F49] dark:text-[#A8C293]">
+                {sections.length} {sections.length === 1 ? "section" : "sections"}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <span className="sr-only">Module section navigation collapsed</span>
+        )}
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={expanded}
+          aria-label={expanded ? "Collapse section navigation" : "Expand section navigation"}
+          title={expanded ? "Collapse section navigation" : "Expand section navigation"}
+          className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E] cursor-pointer ${
+            darkSurface
+              ? "border-white/10 bg-[#1B311F] text-[#DCEBCA] hover:bg-[#25452A]"
+              : "border-[#c7ddb5] bg-white text-[#245A1F] hover:bg-[#EEF3E9]"
+          }`}
+        >
+          {expanded ? (
+            <ChevronLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+          ) : (
+            <>
+              <ChevronRight
+                className="pq-reader-toc-expand-desktop h-4 w-4"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
+              <span className="pq-reader-toc-expand-mobile relative inline-flex">
+                <List className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                <span
+                  className="absolute -right-2 -top-2 grid h-4 min-w-4 place-items-center rounded-full bg-[#DCEBCA] px-1 text-[9px] font-bold leading-none text-[#245A1F] dark:bg-[#3F7A2E] dark:text-white"
+                  aria-hidden="true"
+                >
+                  {String(activeIndex + 1).padStart(2, "0")}
+                </span>
+              </span>
+            </>
+          )}
+        </button>
+      </div>
+
+      {expanded ? (
+        <nav
+          id="pq-reader-fullscreen-toc-list"
+          aria-label="Jump to section"
+          className="pq-scroll-y min-h-0 flex-1 overflow-y-auto px-2 py-2"
+        >
+          <ol className="space-y-1">
+            {sections.map((section, index) => {
+              const selected = index === activeIndex;
+              return (
+                <li key={section.id}>
+                  <button
+                    type="button"
+                    onClick={() => onJump(index)}
+                    aria-current={selected ? "location" : undefined}
+                    className={`group flex min-h-10 w-full items-start gap-2 rounded-xl border px-2.5 py-2 text-left text-xs leading-snug transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E] cursor-pointer ${
+                      selected
+                        ? "pq-reader-toc-current font-semibold"
+                        : darkSurface
+                          ? "border-transparent text-[#DCEBCA] hover:border-white/10 hover:bg-[#203A24] hover:text-white"
+                          : "border-transparent text-[#34482F] hover:border-[#b3cf99] hover:bg-[#E8F1E1] hover:text-[#0F2E12]"
+                    }`}
+                  >
+                    <span className={`mt-px shrink-0 font-bold tabular-nums ${selected ? "pq-reader-toc-current-number" : "text-[#3F7A2E] dark:text-[#9BE086]"}`}>
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <span className="min-w-0 flex-1 break-words">
+                      {section.title ?? `Section ${index + 1}`}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-start gap-2 overflow-hidden px-1 py-3">
+          <span className="text-[10px] font-bold uppercase tracking-wide text-[#728359] dark:text-[#A8C293]">Now</span>
+          <span
+            title={activeSection?.title ?? `Section ${activeIndex + 1}`}
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#245A1F] text-xs font-bold tabular-nums text-white dark:bg-[#3F7A2E]"
+          >
+            {String(activeIndex + 1).padStart(2, "0")}
+          </span>
+        </div>
+      )}
+    </aside>
+  );
+}

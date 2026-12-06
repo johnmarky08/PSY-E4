@@ -10,11 +10,18 @@ export function nextReview(currentBox: number, result: ReviewResult, now = new D
   return { box, nextReviewAt: new Date(now.getTime() + days * DAY_MS) };
 }
 
+export type FlashcardType = "term" | "basic" | "multiple_choice" | "fill_blank";
+export type UserFlashcardType = Exclude<FlashcardType, "term">;
+
 export type DeckCard = {
-  key: string; // "t:<key_term_id>" | "m:<manual_flashcard_id>"
+  key: string; // "t:<key_term_id>" | "m:<manual_flashcard_id>" | "u:<personal_flashcard_id>"
   key_term_id: string | null;
   manual_flashcard_id: string | null;
-  module_id: string;
+  personal_flashcard_id: string | null;
+  module_id: string | null;
+  card_type: FlashcardType;
+  choices: string[];
+  explanation: string | null;
   front: string;
   back: string;
   front_image_path: string | null;

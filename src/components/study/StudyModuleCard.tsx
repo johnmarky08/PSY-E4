@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, BookOpen, CheckCircle2 } from "lucide-react";
 import type { StudyLibraryItem } from "@/lib/data/study";
@@ -13,6 +16,7 @@ export function StudyModuleCard({ module }: { module: StudyLibraryItem }) {
   const isResuming = percent > 0 && percent < 100;
   const isCompleted = percent >= 100;
   const coverUrl = moduleImageUrl(module.cover_path);
+  const [coverFailed, setCoverFailed] = useState(false);
   const resumeHref = module.progress?.last_section_id
     ? `/study/${module.slug}?s=${module.progress.last_section_id}`
     : `/study/${module.slug}`;
@@ -26,37 +30,35 @@ export function StudyModuleCard({ module }: { module: StudyLibraryItem }) {
   return (
     <article
       data-sr-item=""
-      className="group flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-[#ddead1] bg-white shadow-news transition-all duration-220 hover:-translate-y-0.5 hover:border-[#87ab69]"
+      className="group flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-[#ddead1] bg-white shadow-news transition-all duration-300 ease-out hover:-translate-y-1 hover:border-[#87ab69] hover:shadow-card motion-reduce:transform-none motion-reduce:transition-none"
     >
       <div>
         {/* Top Botanical Visual Banner with Pattern 5: Zoom on Scroll inside overflow-hidden */}
         <Link
           href={resumeHref}
           aria-label={`Open ${module.title}`}
-          className="relative block h-24 w-full overflow-hidden bg-[#2F6823] sm:h-28"
+          className="relative block h-24 w-full overflow-hidden bg-[#2F6823] cursor-pointer"
         >
-          {coverUrl ? (
+          {coverUrl && !coverFailed ? (
             /* eslint-disable-next-line @next/next/no-img-element -- Supabase CDN path */
             <img
               src={coverUrl}
               alt=""
               loading="lazy"
               decoding="async"
+              onError={() => setCoverFailed(true)}
               data-sr-zoom=""
               data-sr-zoom-min="0.96"
               data-sr-zoom-max="1.05"
-              className="h-full w-full object-cover"
+              className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.06] motion-reduce:transition-none"
             />
           ) : (
             <div
               data-sr-zoom=""
               data-sr-zoom-min="0.96"
               data-sr-zoom-max="1.05"
-              className="h-full w-full"
-              style={{
-                backgroundImage:
-                  "radial-gradient(circle at 92% 8%, rgba(207, 225, 185, 0.28) 0%, rgba(207, 225, 185, 0.28) 28%, rgba(169, 199, 139, 0.18) 29%, rgba(169, 199, 139, 0.18) 48%, transparent 49%), linear-gradient(135deg, #245A1F 0%, #3F7A2E 58%, #578F42 100%)",
-              }}
+              data-pq-theme-gradient="accent"
+              className="h-full w-full transition-transform duration-500 ease-out group-hover:scale-[1.06] motion-reduce:transition-none"
             />
           )}
 
@@ -81,7 +83,10 @@ export function StudyModuleCard({ module }: { module: StudyLibraryItem }) {
           <p className="text-xs font-semibold text-[#245A1F]">{subjectLabel}</p>
 
           <h3 className="mt-1.5 text-lg font-bold leading-snug text-[#0F2E12] transition-colors group-hover:text-[#245A1F]">
-            <Link href={resumeHref} className="focus-visible:outline-none focus-visible:underline">
+            <Link
+              href={resumeHref}
+              className="cursor-pointer focus-visible:outline-none focus-visible:underline"
+            >
               {module.title}
             </Link>
           </h3>
@@ -131,7 +136,7 @@ export function StudyModuleCard({ module }: { module: StudyLibraryItem }) {
 
           <Link
             href={resumeHref}
-            className={`mt-3.5 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 active:scale-[0.99] ${
+            className={`mt-3.5 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 active:scale-[0.99] cursor-pointer ${
               isResuming
                 ? "bg-[#245A1F] text-white hover:bg-[#3F7A2E]"
                 : "border border-[#c7ddb5] bg-white text-[#0F2E12] hover:border-[#3F7A2E] hover:bg-[#EEF3E9]"

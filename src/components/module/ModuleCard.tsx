@@ -54,16 +54,18 @@ export function ModuleCard({ module }: { module: LibraryModule }) {
     <Link
       href={resumeHref}
       data-sr-item=""
-      className="group flex flex-col justify-between rounded-2xl border border-[#ddead1] bg-white p-4 shadow-news transition-all duration-220 hover:-translate-y-0.5 hover:border-[#87ab69] active:scale-[0.99] sm:p-5"
+      className="group flex min-w-0 w-full max-w-full flex-col justify-between rounded-2xl border border-[#ddead1] bg-white p-4 shadow-news transition-all duration-220 hover:-translate-y-0.5 hover:border-[#87ab69] active:scale-[0.99] sm:p-5 cursor-pointer"
     >
-      <div>
-        <div className="flex items-start justify-between gap-2.5">
-          <div className="flex flex-wrap items-center gap-1.5">
+      <div className="min-w-0">
+        <div className="flex min-w-0 items-start justify-between gap-2.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             {module.subject && (
-              <Badge tone="leaf">{module.subject.name}</Badge>
+              <Badge tone="leaf" className="max-w-full break-words [overflow-wrap:anywhere]">
+                {module.subject.name}
+              </Badge>
             )}
             {module.difficulty && (
-              <Badge tone="sage" className="capitalize">
+              <Badge tone="sage" className="max-w-full capitalize break-words [overflow-wrap:anywhere]">
                 {module.difficulty}
               </Badge>
             )}
@@ -71,12 +73,12 @@ export function ModuleCard({ module }: { module: LibraryModule }) {
           <ProgressRing percent={percent} size={40} />
         </div>
 
-        <h4 className="mt-3 text-base font-bold text-[#0F2E12] transition-colors group-hover:text-[#245A1F]">
+        <h4 className="mt-3 min-w-0 break-words text-base font-bold leading-snug text-[#0F2E12] [overflow-wrap:anywhere] transition-colors group-hover:text-[#245A1F]">
           {displayTitle}
         </h4>
 
         {displaySubtitle && (
-          <p className="mt-1 text-xs leading-relaxed text-[#606F49]">
+          <p className="mt-1 min-w-0 break-words text-xs leading-relaxed text-[#606F49] [overflow-wrap:anywhere]">
             {displaySubtitle}
           </p>
         )}
@@ -86,7 +88,7 @@ export function ModuleCard({ module }: { module: LibraryModule }) {
             {module.tags.slice(0, 3).map((tag) => (
               <span
                 key={tag.id}
-                className="rounded-md bg-[#EEF3E9] px-2 py-0.5 text-[10.5px] font-medium text-[#4b6043]"
+                className="max-w-full break-words rounded-md bg-[#EEF3E9] px-2 py-0.5 text-[10.5px] font-medium text-[#4b6043] [overflow-wrap:anywhere]"
               >
                 {tag.name}
               </span>

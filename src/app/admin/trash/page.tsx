@@ -14,6 +14,7 @@ async function TrashAdminContent() {
     <AdminTrashClient
       isPreviewMode={data.isPreviewMode}
       modules={data.modules}
+      previewModuleCatalog={data.previewModuleCatalog}
       sections={data.sections}
     />
   );

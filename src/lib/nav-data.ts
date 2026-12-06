@@ -61,7 +61,8 @@ export const ADMIN_SIDEBAR_LINKS = [
   { num: "05", name: "Users", href: "/admin/users", exact: false },
   { num: "06", name: "Trash", href: "/admin/trash", exact: false },
   { num: "07", name: "Settings", href: "/admin/settings", exact: false },
-  { num: "08", name: "Audit Log", href: "/admin/audit", exact: false },
+  { num: "08", name: "Site Themes", href: "/admin/customize", exact: false },
+  { num: "09", name: "Audit Log", href: "/admin/audit", exact: false },
 ] as const;
 
 /** Contextual sub-tabs inside an Admin Module Editor workspace (`/admin/modules/[id]/*`). */

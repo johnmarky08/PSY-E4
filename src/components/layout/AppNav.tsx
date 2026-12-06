@@ -4,8 +4,8 @@ import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Bell,
   BookOpen,
+  GalleryVerticalEnd,
   Layers,
   LayoutGrid,
   Loader2,
@@ -35,7 +35,7 @@ function MobileTabIcon({
     return (
       <Loader2
         className={`h-[18px] w-[18px] animate-spin ${
-          active ? "pq-nav-active-icon text-[#163F18]" : "text-[#9BE086]"
+          active ? "pq-nav-active-icon pq-nav-active-accent-icon text-[#163F18]" : "text-[#9BE086]"
         }`}
         strokeWidth={2.1}
         aria-hidden="true"
@@ -44,7 +44,7 @@ function MobileTabIcon({
   }
   const iconProps = {
     className: `h-[18px] w-[18px] shrink-0 ${
-      active ? "pq-nav-active-icon text-[#163F18]" : ""
+      active ? "pq-nav-active-icon pq-nav-active-accent-icon text-[#163F18]" : ""
     }`,
     strokeWidth: active ? 2.15 : 1.9,
     "aria-hidden": true as const,
@@ -81,7 +81,7 @@ function MainNavThemeToggle() {
     >
       {dark ? (
         <Sun
-          className="pq-nav-active-icon h-[18px] w-[18px] shrink-0 text-[#163F18]"
+          className="pq-nav-active-icon pq-nav-active-accent-icon h-[18px] w-[18px] shrink-0 text-[#163F18]"
           strokeWidth={2.1}
           aria-hidden="true"
         />
@@ -108,7 +108,9 @@ function AppNavInner({
   dueFlashcardsCount?: number;
   isPreviewMode?: boolean;
 }) {
-  const { effectivePathname, pendingPath } = useOptimisticPathname(pathname);
+  const { effectivePathname, pendingPath, pendingRouteKey } = useOptimisticPathname(pathname);
+  const loadingRoutePath =
+    pendingPath ?? (pendingRouteKey ? pendingRouteKey.split("?")[0] : null);
   const [hiddenOnPath, setHiddenOnPath] = useState<string | null>(null);
   const mobileNavShown = hiddenOnPath !== pathname;
 
@@ -116,35 +118,33 @@ function AppNavInner({
     if (!profile || typeof window === "undefined") return;
 
     let lastY = window.scrollY || 0;
-    let ticking = false;
+    let frame = 0;
 
     const updateNavVisibility = () => {
-      ticking = false;
+      frame = 0;
       const currentY = window.scrollY || 0;
       const vh = window.innerHeight || 1;
       const docH = document.documentElement.scrollHeight || 1;
       const delta = currentY - lastY;
 
-      if (currentY < 72 || currentY + vh >= docH - 96) {
-        setHiddenOnPath(null);
-      } else if (delta < -6) {
-        setHiddenOnPath(null);
+      if (currentY < 72 || currentY + vh >= docH - 96 || delta < -6) {
+        setHiddenOnPath((current) => current === null ? current : null);
       } else if (delta > 12 && currentY > 128) {
-        setHiddenOnPath(pathname);
+        setHiddenOnPath((current) => current === pathname ? current : pathname);
       }
 
       lastY = currentY;
     };
 
     const onScroll = () => {
-      if (!ticking) {
-        ticking = true;
-        window.requestAnimationFrame(updateNavVisibility);
-      }
+      if (!frame) frame = window.requestAnimationFrame(updateNavVisibility);
     };
 
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
   }, [profile, pathname]);
 
   const isSearchActive = effectivePathname === "/search";
@@ -158,13 +158,14 @@ function AppNavInner({
       {/* Mobile-First Top App Bar */}
       <header
         data-pq-header=""
+        data-pq-page-header=""
         className="pq-mobile-header-enter sticky top-0 z-50 w-full max-w-full border-b border-white/10 bg-[#0F2E12] pt-[env(safe-area-inset-top)] text-white"
       >
         <div className="mx-auto flex min-h-14 w-full max-w-7xl items-center justify-between gap-2.5 px-3.5 py-1.5 sm:gap-4 sm:px-6 md:h-16 md:py-0 lg:px-8">
           {/* Brand Identity: Official logo + PSY E4 name (safe mobile truncation prevents collisions) */}
           <Link
             href={profile ? "/" : "/login"}
-            className="group flex min-h-11 min-w-0 shrink items-center gap-2 rounded-xl outline-none focus:outline-none focus-visible:outline-none sm:gap-2.5"
+            className="group flex min-h-11 min-w-0 shrink items-center gap-2 rounded-xl outline-none focus:outline-none focus-visible:outline-none sm:gap-2.5 cursor-pointer"
           >
             <PsyE4LogoMark size="sm" priority />
             <span className="min-w-0 leading-tight">
@@ -172,7 +173,7 @@ function AppNavInner({
                 PSY E4
               </span>
               <span className="mt-0.5 hidden min-[400px]:block truncate text-[8.5px] font-medium uppercase leading-tight tracking-[0.05em] text-[#B5C99A] sm:text-[9px] sm:tracking-[0.12em]">
-                College of Arts &amp; Sciences
+                Bachelor of Science in Psychology
               </span>
             </span>
           </Link>
@@ -190,7 +191,7 @@ function AppNavInner({
                     key={tab.href}
                     href={tab.href}
                     aria-current={active ? "page" : undefined}
-                    className={`group relative inline-flex min-h-9 items-center justify-center rounded-xl outline-none focus:outline-none focus-visible:outline-none ${
+                    className={`cursor-pointer group relative inline-flex min-h-9 items-center justify-center rounded-xl outline-none focus:outline-none focus-visible:outline-none ${
                       active
                         ? "after:absolute after:inset-x-0 after:-bottom-1 after:h-0.5 after:rounded-full after:bg-[#A9C78B]"
                         : ""
@@ -220,17 +221,18 @@ function AppNavInner({
                 href="/search"
                 aria-label="Search modules and key terms"
                 aria-current={isSearchActive ? "page" : undefined}
-                className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-center transition-colors duration-150 active:scale-95 outline-none focus:outline-none focus-visible:outline-none sm:h-10 sm:w-10 ${
+                aria-busy={loadingRoutePath === "/search" && pathname !== "/search"}
+                className={`cursor-pointer inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-center transition-colors duration-150 active:scale-95 outline-none focus:outline-none focus-visible:outline-none sm:h-10 sm:w-10 ${
                   isSearchActive
                     ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] text-[#0F2E12]"
                     : "text-[#CFE1B9] hover:bg-white/10 hover:text-white"
                 }`}
               >
-                {pendingPath === "/search" && pathname !== "/search" ? (
+                {loadingRoutePath === "/search" && pathname !== "/search" ? (
                   <Loader2
                     className={`h-[18px] w-[18px] animate-spin ${
                       isSearchActive
-                        ? "pq-nav-active-icon text-[#163F18]"
+                        ? "pq-nav-active-icon pq-nav-active-accent-icon text-[#163F18]"
                         : "text-[#9BE086]"
                     }`}
                     strokeWidth={2}
@@ -240,7 +242,7 @@ function AppNavInner({
                   <Search
                     className={`h-[18px] w-[18px] ${
                       isSearchActive
-                        ? "pq-nav-active-icon text-[#163F18]"
+                        ? "pq-nav-active-icon pq-nav-active-accent-icon text-[#163F18]"
                         : ""
                     }`}
                     strokeWidth={isSearchActive ? 2.15 : 1.9}
@@ -257,28 +259,29 @@ function AppNavInner({
                     : "Flashcards"
                 }
                 aria-current={isFlashcardsActive ? "page" : undefined}
-                className={`relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-center transition-colors duration-150 active:scale-95 outline-none focus:outline-none focus-visible:outline-none sm:h-10 sm:w-10 ${
+                aria-busy={loadingRoutePath === "/practice/flashcards" && pathname !== "/practice/flashcards"}
+                className={`cursor-pointer relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-center transition-colors duration-150 active:scale-95 outline-none focus:outline-none focus-visible:outline-none sm:h-10 sm:w-10 ${
                   isFlashcardsActive
                     ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] text-[#0F2E12]"
                     : "text-[#CFE1B9] hover:bg-white/10 hover:text-white"
                 }`}
               >
-                {pendingPath === "/practice/flashcards" &&
+                {loadingRoutePath === "/practice/flashcards" &&
                 pathname !== "/practice/flashcards" ? (
                   <Loader2
                     className={`h-[18px] w-[18px] animate-spin ${
                       isFlashcardsActive
-                        ? "pq-nav-active-icon text-[#163F18]"
+                        ? "pq-nav-active-icon pq-nav-active-accent-icon text-[#163F18]"
                         : "text-[#9BE086]"
                     }`}
                     strokeWidth={2}
                     aria-hidden="true"
                   />
                 ) : (
-                  <Bell
+                  <GalleryVerticalEnd
                     className={`h-[18px] w-[18px] ${
                       isFlashcardsActive
-                        ? "pq-nav-active-icon text-[#163F18]"
+                        ? "pq-nav-active-icon pq-nav-active-accent-icon text-[#163F18]"
                         : ""
                     }`}
                     strokeWidth={isFlashcardsActive ? 2.15 : 1.9}
@@ -311,7 +314,7 @@ function AppNavInner({
               <Link
                 href="/login"
                 aria-current={effectivePathname === "/login" ? "page" : undefined}
-                className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-center text-xs font-semibold transition-colors outline-none focus:outline-none focus-visible:outline-none sm:px-4 sm:text-sm ${
+                className={`cursor-pointer inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-center text-xs font-semibold transition-colors outline-none focus:outline-none focus-visible:outline-none sm:px-4 sm:text-sm ${
                   effectivePathname === "/login"
                     ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] text-[#0F2E12]"
                     : "text-[#DCEBCA] hover:bg-white/10 hover:text-white"
@@ -329,7 +332,7 @@ function AppNavInner({
               <Link
                 href="/signup"
                 aria-current={effectivePathname === "/signup" ? "page" : undefined}
-                className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-center text-xs font-semibold transition-colors outline-none focus:outline-none focus-visible:outline-none sm:px-4 sm:text-sm ${
+                className={`cursor-pointer inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-center text-xs font-semibold transition-colors outline-none focus:outline-none focus-visible:outline-none sm:px-4 sm:text-sm ${
                   effectivePathname === "/signup"
                     ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] text-[#0F2E12]"
                     : "bg-[#1B431E] text-[#DCEBCA] hover:bg-[#245A1F] hover:text-white"
@@ -361,13 +364,13 @@ function AppNavInner({
               <div className="flex shrink-0 items-center gap-1.5">
                 <Link
                   href="/login"
-                  className="inline-flex items-center justify-center rounded-lg bg-[#0F2E12]/70 px-2.5 py-0.5 text-center font-semibold text-[#DCEBCA] transition-colors outline-none focus:outline-none hover:bg-[#DCEBCA] hover:text-[#0F2E12]"
+                  className="inline-flex items-center justify-center rounded-lg bg-[#0F2E12]/70 px-2.5 py-0.5 text-center font-semibold text-[#DCEBCA] transition-colors outline-none focus:outline-none hover:bg-[#DCEBCA] hover:text-[#0F2E12] cursor-pointer"
                 >
                   Sign In
                 </Link>
                 <Link
                   href="/signup"
-                  className="inline-flex items-center justify-center rounded-lg bg-[#DCEBCA] px-2.5 py-0.5 text-center font-bold text-[#0F2E12] pq-nav-active-text transition-colors outline-none focus:outline-none hover:bg-[#D0E5BA]"
+                  className="inline-flex items-center justify-center rounded-lg bg-[#DCEBCA] px-2.5 py-0.5 text-center font-bold text-[#0F2E12] pq-nav-active-text transition-colors outline-none focus:outline-none hover:bg-[#D0E5BA] cursor-pointer"
                 >
                   Register
                 </Link>
@@ -401,9 +404,7 @@ function AppNavInner({
             {STUDENT_NAV_TABS.map((tab, index) => {
               const active = tab.activeMatch(effectivePathname);
               const isLoadingTab =
-                pendingPath !== null &&
-                pendingPath !== pathname &&
-                tab.activeMatch(pendingPath);
+                loadingRoutePath !== null && tab.activeMatch(loadingRoutePath);
               return (
                 <li
                   key={tab.href}
@@ -417,7 +418,8 @@ function AppNavInner({
                   <Link
                     href={tab.href}
                     aria-current={active ? "page" : undefined}
-                    className={`relative flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-center text-[10px] tracking-[-0.01em] transition-colors duration-200 active:scale-95 outline-none focus:outline-none focus-visible:outline-none ${
+                    aria-busy={isLoadingTab}
+                    className={`cursor-pointer relative flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-center text-[10px] tracking-[-0.01em] transition-colors duration-200 active:scale-95 outline-none focus:outline-none focus-visible:outline-none ${
                       active
                         ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] font-semibold text-[#0F2E12]"
                         : "font-medium text-[#B5C99A]/90 hover:text-white"

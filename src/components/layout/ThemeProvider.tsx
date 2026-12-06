@@ -5,8 +5,19 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useSyncExternalStore,
 } from "react";
+import {
+  DEFAULT_SITE_THEME,
+  normalizeThemePalette,
+  siteThemeCssVariables,
+  type SiteThemeRecord,
+} from "@/lib/site-theme";
+import {
+  getPreviewActiveSiteThemeJson,
+  SITE_THEME_CHANGE_EVENT,
+} from "@/lib/site-theme-storage";
 
 type ThemeContextValue = {
   dark: boolean;
@@ -28,9 +39,11 @@ const THEME_EVENT = "psy-e4-theme-change";
 function subscribeTheme(callback: () => void) {
   window.addEventListener("storage", callback);
   window.addEventListener(THEME_EVENT, callback);
+  window.addEventListener(SITE_THEME_CHANGE_EVENT, callback);
   return () => {
     window.removeEventListener("storage", callback);
     window.removeEventListener(THEME_EVENT, callback);
+    window.removeEventListener(SITE_THEME_CHANGE_EVENT, callback);
   };
 }
 
@@ -49,17 +62,66 @@ function getServerThemeSnapshot(): boolean {
   return false;
 }
 
+function parseActiveSiteTheme(
+  json: string,
+  fallback: SiteThemeRecord,
+): SiteThemeRecord {
+  try {
+    const value = JSON.parse(json) as Partial<SiteThemeRecord>;
+    if (!value || typeof value !== "object") return fallback;
+    return {
+      ...fallback,
+      ...value,
+      id: typeof value.id === "string" ? value.id : fallback.id,
+      name: typeof value.name === "string" ? value.name : fallback.name,
+      light: normalizeThemePalette(value.light, fallback.light),
+      dark: normalizeThemePalette(value.dark, fallback.dark),
+    };
+  } catch {
+    return fallback;
+  }
+}
+
 type DocumentWithViewTransition = Document & {
   startViewTransition?: (updateCallback: () => void) => {
     finished: Promise<void>;
   };
 };
 
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
+export function ThemeProvider({
+  children,
+  initialSiteTheme = DEFAULT_SITE_THEME,
+  allowLocalThemeOverride = false,
+}: {
+  children: React.ReactNode;
+  initialSiteTheme?: SiteThemeRecord;
+  allowLocalThemeOverride?: boolean;
+}) {
   const dark = useSyncExternalStore(
     subscribeTheme,
     getThemeSnapshot,
     getServerThemeSnapshot,
+  );
+
+  const getSiteThemeSnapshot = useCallback(() => {
+    if (allowLocalThemeOverride) {
+      const previewTheme = getPreviewActiveSiteThemeJson();
+      if (previewTheme) return previewTheme;
+    }
+    return JSON.stringify(initialSiteTheme);
+  }, [allowLocalThemeOverride, initialSiteTheme]);
+  const getServerSiteThemeSnapshot = useCallback(
+    () => JSON.stringify(initialSiteTheme),
+    [initialSiteTheme],
+  );
+  const activeSiteThemeJson = useSyncExternalStore(
+    subscribeTheme,
+    getSiteThemeSnapshot,
+    getServerSiteThemeSnapshot,
+  );
+  const activeSiteTheme = useMemo(
+    () => parseActiveSiteTheme(activeSiteThemeJson, initialSiteTheme),
+    [activeSiteThemeJson, initialSiteTheme],
   );
 
   useEffect(() => {
@@ -67,6 +129,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     root.classList.toggle("dark", dark);
     root.style.colorScheme = dark ? "dark" : "light";
   }, [dark]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.pqSiteTheme = "active";
+    for (const [property, value] of Object.entries(siteThemeCssVariables(activeSiteTheme))) {
+      root.style.setProperty(property, value as string);
+    }
+  }, [activeSiteTheme]);
 
   const setDark = useCallback((next: boolean) => {
     const root = document.documentElement;

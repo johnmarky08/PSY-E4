@@ -13,13 +13,19 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowRight,
   BookOpen,
+  ChevronDown,
   FileText,
   Loader2,
   RotateCcw,
   Search,
+  SlidersHorizontal,
   X,
 } from "lucide-react";
 import { AnimatedSelect } from "@/components/ui/AnimatedSelect";
+import {
+  SkeletonBlock,
+  SkeletonTrackRunner,
+} from "@/components/ui/AnimatedSkeleton";
 import {
   AnimatedContentSwap,
   BlurText,
@@ -67,6 +73,36 @@ function useHydrated() {
   );
 }
 
+function ModuleResultsSkeleton() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      aria-label="Loading module results"
+      className="grid grid-cols-1 gap-5 pt-1 sm:gap-6 md:grid-cols-2 xl:grid-cols-3"
+    >
+      {[0, 1, 2].map((index) => (
+        <div
+          key={index}
+          className="pq-skeleton-idle-card overflow-hidden rounded-3xl border border-[#ddead1] bg-white shadow-news"
+          style={{ "--sk-delay": `${index * 120}ms` } as React.CSSProperties}
+        >
+          <SkeletonBlock delayMs={index * 80} className="h-24 w-full sm:h-28" />
+          <div className="space-y-3 p-5">
+            <SkeletonBlock delayMs={index * 80 + 40} className="h-3.5 w-28 rounded" />
+            <SkeletonBlock delayMs={index * 80 + 70} motion="stretch" className="h-6 w-4/5 rounded-lg" />
+            <SkeletonBlock delayMs={index * 80 + 100} className="h-4 w-full rounded" />
+            <SkeletonBlock delayMs={index * 80 + 130} className="h-4 w-3/4 rounded" />
+            <SkeletonTrackRunner delayMs={index * 100} />
+          </div>
+        </div>
+      ))}
+      <span className="sr-only">Loading modules…</span>
+    </div>
+  );
+}
+
 export function StudyLibraryClient({
   data,
   initialFilters,
@@ -82,6 +118,18 @@ export function StudyLibraryClient({
   const [optimisticPatch, setOptimisticPatch] =
     useState<Partial<StudyFilterState> | null>(null);
   const [searchPinned, setSearchPinned] = useState(false);
+  const [mobileSearchExpanded, setMobileSearchExpanded] = useState(() =>
+    Boolean(initialFilters.q.trim()),
+  );
+  const [mobileFiltersExpanded, setMobileFiltersExpanded] = useState(() =>
+    Boolean(
+      initialFilters.category ||
+        initialFilters.subject ||
+        initialFilters.tag ||
+        initialFilters.difficulty ||
+        initialFilters.sort !== "newest",
+    ),
+  );
 
   const activeFilters = useMemo<StudyFilterState>(
     () =>
@@ -90,13 +138,34 @@ export function StudyLibraryClient({
         : initialFilters,
     [initialFilters, isPending, optimisticPatch],
   );
+  const isSearchResultsPending = isPending && optimisticPatch?.q !== undefined;
+  const isModuleResultsPending =
+    isPending &&
+    (optimisticPatch?.q !== undefined ||
+      optimisticPatch?.category !== undefined ||
+      optimisticPatch?.subject !== undefined ||
+      optimisticPatch?.tag !== undefined ||
+      optimisticPatch?.difficulty !== undefined);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const onScroll = () => setSearchPinned(window.scrollY > 140);
-    onScroll();
+
+    let frame = 0;
+    const syncPinnedState = () => {
+      frame = 0;
+      const nextPinned = window.scrollY > 140;
+      setSearchPinned((current) => current === nextPinned ? current : nextPinned);
+    };
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(syncPinnedState);
+    };
+
+    syncPinnedState();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
   }, []);
 
   const applyFilters = useCallback(
@@ -222,6 +291,13 @@ export function StudyLibraryClient({
   const visibleSubjects = selectedCategoryObj
     ? data.subjects.filter((s) => s.category_id === selectedCategoryObj.id)
     : data.subjects;
+  const activeTaxonomyFilterCount =
+    [
+      activeFilters.category,
+      activeFilters.subject,
+      activeFilters.tag,
+      activeFilters.difficulty,
+    ].filter(Boolean).length + (activeFilters.sort !== "newest" ? 1 : 0);
 
   const hasActiveFilters = Boolean(
     searchText.trim() ||
@@ -270,155 +346,223 @@ export function StudyLibraryClient({
             : "border-[#ddead1] bg-[#F8FAF6]/95 shadow-news"
         }`}
       >
-        {/* Row 1: Search Input */}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            applyFilters({ q: searchText });
-          }}
-          className="relative flex h-11 w-full items-center gap-2 rounded-xl border border-[#c7ddb5] bg-white px-3.5 transition-all duration-150 hover:border-[#97A97C] focus-within:border-[#3F7A2E] focus-within:ring-2 focus-within:ring-[#A9C78B]/50"
+        {/* Mobile-only accordions keep search and filters compact until needed. */}
+        <div className="grid grid-cols-2 gap-2 md:hidden">
+          <button
+            type="button"
+            aria-expanded={mobileSearchExpanded}
+            aria-controls="study-library-search-panel"
+            aria-label="Toggle module search"
+            onClick={() => setMobileSearchExpanded((expanded) => !expanded)}
+            className={`inline-flex min-h-10 min-w-0 items-center justify-between gap-2 rounded-xl border px-3 text-xs font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E] ${
+              mobileSearchExpanded
+                ? "border-[#87ab69] bg-[#EEF3E9] text-[#245A1F]"
+                : "border-[#ddead1] bg-white text-[#245A1F]"
+            }`}
+          >
+            <span className="inline-flex min-w-0 items-center gap-2">
+              <Search className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+              <span className="truncate">
+                {searchText.trim() ? "Search active" : "Search"}
+              </span>
+            </span>
+            <ChevronDown
+              className={`h-4 w-4 shrink-0 transition-transform motion-reduce:transition-none ${
+                mobileSearchExpanded ? "rotate-180" : "rotate-0"
+              }`}
+              aria-hidden="true"
+            />
+          </button>
+
+          <button
+            type="button"
+            aria-expanded={mobileFiltersExpanded}
+            aria-controls="study-library-filters-panel"
+            aria-label="Toggle category and other filters"
+            onClick={() => setMobileFiltersExpanded((expanded) => !expanded)}
+            className={`inline-flex min-h-10 min-w-0 items-center justify-between gap-2 rounded-xl border px-3 text-xs font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E] ${
+              mobileFiltersExpanded
+                ? "border-[#87ab69] bg-[#EEF3E9] text-[#245A1F]"
+                : "border-[#ddead1] bg-white text-[#245A1F]"
+            }`}
+          >
+            <span className="inline-flex min-w-0 items-center gap-2">
+              <SlidersHorizontal className="h-4 w-4 shrink-0" strokeWidth={1.9} aria-hidden="true" />
+              <span>Filters</span>
+              {activeTaxonomyFilterCount > 0 && (
+                <span className="grid h-4 min-w-4 place-items-center rounded-full bg-[#DCEBCA] px-1 text-[10px] leading-none text-[#245A1F]">
+                  {activeTaxonomyFilterCount}
+                </span>
+              )}
+            </span>
+            <ChevronDown
+              className={`h-4 w-4 shrink-0 transition-transform motion-reduce:transition-none ${
+                mobileFiltersExpanded ? "rotate-180" : "rotate-0"
+              }`}
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+
+        <div
+          id="study-library-search-panel"
+          className={`${mobileSearchExpanded ? "mt-3 block" : "hidden"} md:mt-0 md:block`}
         >
-          <Search
-            className="h-4 w-4 shrink-0 text-[#245A1F]"
-            strokeWidth={2}
-            aria-hidden="true"
-          />
-          <label htmlFor="study-library-search" className="sr-only">
-            Search Titles or Module Text
-          </label>
-          <input
-            id="study-library-search"
-            type="search"
-            enterKeyHint="search"
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
-            placeholder="Search titles, topics, or module text..."
-            className="w-0 min-w-0 flex-1 bg-transparent text-base text-[#0F2E12] placeholder:text-[#606F49] focus:outline-none sm:text-sm"
-          />
-          {isPending && (
-            <Loader2
-              className="h-4 w-4 shrink-0 animate-spin text-[#3F7A2E]"
+          {/* Row 1: Search Input */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              applyFilters({ q: searchText });
+            }}
+            className="relative flex h-11 w-full items-center gap-2 rounded-xl border border-[#c7ddb5] bg-white px-3.5 transition-all duration-150 hover:border-[#97A97C] focus-within:border-[#3F7A2E] focus-within:ring-2 focus-within:ring-[#A9C78B]/50"
+          >
+            <Search
+              className="h-4 w-4 shrink-0 text-[#245A1F]"
               strokeWidth={2}
               aria-hidden="true"
             />
-          )}
-          {searchText && (
-            <button
-              type="button"
-              onClick={() => {
-                setSearchText("");
-                applyFilters({ q: "" });
-              }}
-              aria-label="Clear search query"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#606F49] transition-colors hover:bg-[#EEF3E9] hover:text-[#0F2E12] cursor-pointer"
-            >
-              <X className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-            </button>
-          )}
-        </form>
-
-        {/* Row 2: Sticky Categories, Subjects, Tags, and Levels Selectors */}
-        <div
-          aria-label="Taxonomy filters"
-          className="mt-2.5 grid grid-cols-2 gap-2 lg:grid-cols-4"
-        >
-          <AnimatedSelect
-            id="study-filter-category"
-            size="sm"
-            ariaLabel="Filter by category"
-            value={activeFilters.category}
-            onChange={(category) =>
-              applyFilters({ category, subject: "" }, "Filtering category…")
-            }
-            options={[
-              { value: "", label: "All Categories" },
-              ...data.categories.map((c) => ({ value: c.slug, label: c.name })),
-            ]}
-          />
-
-          <AnimatedSelect
-            id="study-filter-subject"
-            size="sm"
-            ariaLabel="Filter by subject"
-            value={activeFilters.subject}
-            onChange={(subject) =>
-              applyFilters({ subject }, "Filtering subject…")
-            }
-            options={[
-              { value: "", label: "All Subjects" },
-              ...visibleSubjects.map((s) => ({ value: s.id, label: s.name })),
-            ]}
-          />
-
-          <AnimatedSelect
-            id="study-filter-tag"
-            size="sm"
-            ariaLabel="Filter by tag"
-            value={activeFilters.tag}
-            onChange={(tag) => applyFilters({ tag }, "Filtering tag…")}
-            options={[
-              { value: "", label: "All Tags" },
-              ...data.tags.map((t) => ({ value: t.slug, label: t.name })),
-            ]}
-          />
-
-          <AnimatedSelect
-            id="study-filter-level"
-            size="sm"
-            ariaLabel="Filter by difficulty level"
-            value={activeFilters.difficulty}
-            onChange={(difficulty) =>
-              applyFilters({ difficulty }, "Filtering difficulty…")
-            }
-            options={[{ value: "", label: "All Levels" }, ...LEVEL_OPTIONS]}
-          />
-        </div>
-
-        {/* Row 3: Reset + Gliding Sort Switcher */}
-        <div className="mt-2.5 flex flex-wrap items-center justify-end gap-2">
-          <div className="flex items-center gap-2">
-            {hasActiveFilters && (
+            <label htmlFor="study-library-search" className="sr-only">
+              Search Titles or Module Text
+            </label>
+            <input
+              id="study-library-search"
+              type="search"
+              enterKeyHint="search"
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              placeholder="Search titles, topics, or module text..."
+              className="w-0 min-w-0 flex-1 bg-transparent text-base text-[#0F2E12] placeholder:text-[#606F49] focus:outline-none sm:text-sm"
+            />
+            {isPending && (
+              <Loader2
+                className="h-4 w-4 shrink-0 animate-spin text-[#3F7A2E]"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
+            )}
+            {searchText && (
               <button
                 type="button"
-                onClick={handleClearFilters}
-                className="inline-flex min-h-8 items-center gap-1 rounded-full border border-[#c7ddb5] bg-white px-2.5 py-1 text-xs font-semibold text-[#245A1F] transition-all active:scale-[0.97] hover:bg-[#EEF3E9] cursor-pointer"
+                onClick={() => {
+                  setSearchText("");
+                  applyFilters({ q: "" });
+                }}
+                aria-label="Clear search query"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#606F49] transition-colors hover:bg-[#EEF3E9] hover:text-[#0F2E12] cursor-pointer"
               >
-                {isPending ? (
-                  <Loader2
-                    className="h-3 w-3 animate-spin"
-                    strokeWidth={2.2}
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <RotateCcw
-                    className="h-3 w-3"
-                    strokeWidth={2.1}
-                    aria-hidden="true"
-                  />
-                )}
-                <span>Reset</span>
+                <X className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
               </button>
             )}
+          </form>
+        </div>
 
-            <GlidingTabs
-              ariaLabel="Sort modules"
+        <div
+          id="study-library-filters-panel"
+          className={`${mobileFiltersExpanded ? "mt-2.5 block" : "hidden"} md:mt-2.5 md:block`}
+        >
+          {/* Row 2: Sticky Categories, Subjects, Tags, and Levels Selectors */}
+          <div
+            aria-label="Taxonomy filters"
+            className="grid grid-cols-2 gap-2 lg:grid-cols-4"
+          >
+            <AnimatedSelect
+              id="study-filter-category"
               size="sm"
-              variant="moss"
-              items={SORT_TABS}
-              value={activeFilters.sort}
-              onChange={(sort) =>
-                applyFilters(
-                  { sort },
-                  `Sorting ${sort === "az" ? "A to Z" : "Newest"}…`,
-                )
+              ariaLabel="Filter by category"
+              value={activeFilters.category}
+              onChange={(category) =>
+                applyFilters({ category, subject: "" }, "Filtering category…")
               }
+              options={[
+                { value: "", label: "All Categories" },
+                ...data.categories.map((c) => ({ value: c.slug, label: c.name })),
+              ]}
             />
+
+            <AnimatedSelect
+              id="study-filter-subject"
+              size="sm"
+              ariaLabel="Filter by subject"
+              value={activeFilters.subject}
+              onChange={(subject) =>
+                applyFilters({ subject }, "Filtering subject…")
+              }
+              options={[
+                { value: "", label: "All Subjects" },
+                ...visibleSubjects.map((s) => ({ value: s.id, label: s.name })),
+              ]}
+            />
+
+            <AnimatedSelect
+              id="study-filter-tag"
+              size="sm"
+              ariaLabel="Filter by tag"
+              value={activeFilters.tag}
+              onChange={(tag) => applyFilters({ tag }, "Filtering tag…")}
+              options={[
+                { value: "", label: "All Tags" },
+                ...data.tags.map((t) => ({ value: t.slug, label: t.name })),
+              ]}
+            />
+
+            <AnimatedSelect
+              id="study-filter-level"
+              size="sm"
+              ariaLabel="Filter by difficulty level"
+              value={activeFilters.difficulty}
+              onChange={(difficulty) =>
+                applyFilters({ difficulty }, "Filtering difficulty…")
+              }
+              options={[{ value: "", label: "All Levels" }, ...LEVEL_OPTIONS]}
+            />
+          </div>
+
+          {/* Row 3: Reset + Gliding Sort Switcher */}
+          <div className="mt-2.5 flex flex-wrap items-center justify-end gap-2">
+            <div className="flex items-center gap-2">
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={handleClearFilters}
+                  className="inline-flex min-h-8 items-center gap-1 rounded-full border border-[#c7ddb5] bg-white px-2.5 py-1 text-xs font-semibold text-[#245A1F] transition-all active:scale-[0.97] hover:bg-[#EEF3E9] cursor-pointer"
+                >
+                  {isPending ? (
+                    <Loader2
+                      className="h-3 w-3 animate-spin"
+                      strokeWidth={2.2}
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <RotateCcw
+                      className="h-3 w-3"
+                      strokeWidth={2.1}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span>Reset</span>
+                </button>
+              )}
+
+              <GlidingTabs
+                ariaLabel="Sort modules"
+                size="sm"
+                variant="moss"
+                items={SORT_TABS}
+                value={activeFilters.sort}
+                onChange={(sort) =>
+                  applyFilters(
+                    { sort },
+                    `Sorting ${sort === "az" ? "A to Z" : "Newest"}…`,
+                  )
+                }
+              />
+            </div>
           </div>
         </div>
       </div>
 
       {/* DEEP SECTION & KEY-TERM MATCHES */}
-      {initialFilters.q.trim() && data.searchGroups.length > 0 && (
+      {!isSearchResultsPending && initialFilters.q.trim() && data.searchGroups.length > 0 && (
         <section
           data-sr="up"
           aria-label="Matching module sections"
@@ -437,7 +581,7 @@ export function StudyLibraryClient({
             </div>
             <Link
               href={`/search?q=${encodeURIComponent(initialFilters.q.trim())}`}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#245A1F] hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#245A1F] hover:underline cursor-pointer"
             >
               <span>Open Full Search</span>
               <ArrowRight
@@ -456,7 +600,7 @@ export function StudyLibraryClient({
                 <Link
                   key={`${group.slug}-${firstHit.section_id}`}
                   href={`/study/${group.slug}?s=${firstHit.section_id}`}
-                  className="group flex flex-col justify-between rounded-2xl border border-[#ddead1] bg-white p-3.5 transition-colors hover:border-[#87ab69]"
+                  className="group flex flex-col justify-between rounded-2xl border border-[#ddead1] bg-white p-3.5 transition-colors hover:border-[#87ab69] cursor-pointer"
                 >
                   <div>
                     <p className="text-xs font-bold text-[#245A1F]">
@@ -498,9 +642,15 @@ export function StudyLibraryClient({
               triggerKey={initialFilters.category || "all"}
               className="text-lg font-bold text-[#0F2E12] sm:text-xl"
             />
-            <p className="mt-0.5 text-xs font-medium text-[#606F49]">
-              <CountUp value={combinedModules.length} />{" "}
-              {combinedModules.length === 1 ? "module" : "modules"} found
+            <p className="mt-0.5 text-xs font-medium text-[#606F49]" aria-live="polite">
+              {isModuleResultsPending ? (
+                isSearchResultsPending ? "Searching modules…" : "Loading modules…"
+              ) : (
+                <>
+                  <CountUp value={combinedModules.length} />{" "}
+                  {combinedModules.length === 1 ? "module" : "modules"} found
+                </>
+              )}
             </p>
           </div>
 
@@ -521,7 +671,9 @@ export function StudyLibraryClient({
         </div>
 
         <AnimatedContentSwap swapKey={filterSignature} direction="fade">
-          {combinedModules.length === 0 ? (
+          {isModuleResultsPending ? (
+            <ModuleResultsSkeleton />
+          ) : combinedModules.length === 0 ? (
             <div className="rounded-3xl border border-[#ddead1] bg-[#F8FAF6] px-5 py-12 text-center">
               <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#c7ddb5] bg-[#EEF3E9] text-[#245A1F]">
                 <BookOpen

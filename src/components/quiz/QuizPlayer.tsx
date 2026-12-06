@@ -4,6 +4,7 @@ import React, {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   useTransition,
@@ -21,11 +22,14 @@ import {
   Loader2,
   Target,
   Trophy,
+  Volume2,
+  VolumeX,
   XCircle,
 } from "lucide-react";
 import { finishAttempt, submitAnswer } from "@/actions/quiz";
 import { AnimatedContentSwap, BlurText } from "@/components/ui/MotionPrimitives";
 import type { PreviewTermWithModule } from "@/lib/data/practice";
+import { hasPassedAssessment } from "@/lib/quiz/score";
 import { moduleImageUrl } from "@/lib/images/url";
 import {
   createPreviewAttempt,
@@ -34,6 +38,14 @@ import {
   submitPreviewAnswer,
 } from "@/lib/preview-store";
 import type { PublicAttemptItem, QuestionType } from "@/types/db";
+
+type QuizSound =
+  | "quiz-start"
+  | "question-turn"
+  | "challenge-complete"
+  | "assessment-not-passed"
+  | "answer-correct"
+  | "answer-incorrect";
 
 type Feedback = {
   isCorrect: boolean;
@@ -62,6 +74,56 @@ function formatClock(seconds: number | null) {
   const mins = Math.floor(seconds / 60);
   const secs = seconds % 60;
   return `${mins}:${String(secs).padStart(2, "0")}`;
+}
+
+const quizAudioPlayers = new Map<QuizSound, HTMLAudioElement>();
+const finalizingQuizAttempts = new Set<string>();
+
+function playQuizAudio(sound: QuizSound, enabled: boolean) {
+  if (!enabled || typeof window === "undefined") return;
+  let player = quizAudioPlayers.get(sound);
+  if (!player) {
+    player = new Audio(`/sounds/challenge/${sound}.ogg`);
+    player.preload = "auto";
+    player.volume = sound === "question-turn"
+      ? 0.22
+      : sound === "challenge-complete"
+        ? 0.38
+        : sound === "assessment-not-passed"
+          ? 0.32
+          : sound === "quiz-start"
+            ? 0.28
+            : 0.22;
+    quizAudioPlayers.set(sound, player);
+  }
+  try {
+    player.currentTime = 0;
+  } catch {
+    // Some browsers wait for metadata before seeking; play() will load the clip.
+  }
+  void player.play().catch(() => {
+    // Autoplay policies may reject the initial cue. The sound toggle can retry
+    // playback from a user gesture without interrupting the quiz.
+  });
+}
+
+function stopQuizAudio() {
+  quizAudioPlayers.forEach((player) => {
+    player.pause();
+    try {
+      player.currentTime = 0;
+    } catch {
+      // Ignore clips whose media metadata has not loaded yet.
+    }
+  });
+}
+
+function playAssessmentResultCue(passed: boolean, enabled: boolean) {
+  playQuizAudio(passed ? "challenge-complete" : "assessment-not-passed", enabled);
+}
+
+function playPracticeAnswerCue(isCorrect: boolean, enabled: boolean) {
+  playQuizAudio(isCorrect ? "answer-correct" : "answer-incorrect", enabled);
 }
 
 function useCountdown(deadline: string | null): number | null {
@@ -122,24 +184,83 @@ export function QuizPlayer({
   );
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [soundsEnabled, setSoundsEnabled] = useState(true);
+  const quizStartSoundPlayedRef = useRef(false);
+  const previousQuestionIndexRef = useRef(index);
 
   const item = items[index];
   const remaining = useCountdown(deadline);
 
+  useEffect(() => () => {
+    finalizingQuizAttempts.delete(attemptId);
+  }, [attemptId]);
+
+  const toggleSounds = () => {
+    const enabled = !soundsEnabled;
+    setSoundsEnabled(enabled);
+    if (enabled) {
+      // The toggle is a user gesture, so it can unlock audio when autoplay was blocked.
+      playQuizAudio("quiz-start", true);
+    } else {
+      stopQuizAudio();
+    }
+  };
+
+  useEffect(() => {
+    if (quizStartSoundPlayedRef.current) return;
+    quizStartSoundPlayedRef.current = true;
+    playQuizAudio("quiz-start", soundsEnabled);
+  }, [soundsEnabled]);
+
+  useEffect(() => {
+    if (previousQuestionIndexRef.current === index) return;
+    previousQuestionIndexRef.current = index;
+    playQuizAudio("question-turn", soundsEnabled);
+  }, [index, soundsEnabled]);
+
+  const finishAttemptAndNavigate = useCallback(async () => {
+    if (finalizingQuizAttempts.has(attemptId)) return;
+    finalizingQuizAttempts.add(attemptId);
+    setError(null);
+
+    try {
+      if (isPreviewMode) {
+        const finished = finishPreviewAttempt(attemptId);
+        if (!finished) {
+          finalizingQuizAttempts.delete(attemptId);
+          setError("Quiz results could not be saved. Please try again.");
+          return;
+        }
+        playAssessmentResultCue(
+          hasPassedAssessment(finished.correct_count, finished.question_count),
+          soundsEnabled,
+        );
+      } else {
+        const result = await finishAttempt(attemptId);
+        if (!result.ok) {
+          finalizingQuizAttempts.delete(attemptId);
+          setError(result.message);
+          return;
+        }
+        playAssessmentResultCue(result.data.passed, soundsEnabled);
+      }
+
+      router.push(
+        isChallenge
+          ? `/challenge/${attemptId}/results`
+          : `/practice/${attemptId}/results`,
+      );
+    } catch {
+      finalizingQuizAttempts.delete(attemptId);
+      setError("Quiz could not be finished just now. Please try again.");
+    }
+  }, [attemptId, isChallenge, isPreviewMode, router, soundsEnabled]);
+
   const finalizeAndRedirect = useCallback(() => {
     startTransition(async () => {
-      if (isPreviewMode) {
-        finishPreviewAttempt(attemptId);
-        router.push(
-          isChallenge
-            ? `/challenge/${attemptId}/results`
-            : `/practice/${attemptId}/results`,
-        );
-        return;
-      }
-      await finishAttempt(attemptId);
+      await finishAttemptAndNavigate();
     });
-  }, [attemptId, isChallenge, isPreviewMode, router]);
+  }, [finishAttemptAndNavigate]);
 
   // Auto-finalize timed challenge when countdown hits 0
   useEffect(() => {
@@ -177,14 +298,14 @@ export function QuizPlayer({
           }
           setAnsweredIds((prev) => new Set(prev).add(item.id));
           if (res.mode === "practice" && res.feedback) {
+            playPracticeAnswerCue(res.feedback.isCorrect, soundsEnabled);
             setFeedbackByItem((prev) => ({
               ...prev,
               [item.id]: res.feedback!,
             }));
           } else if (isChallenge) {
             if (index >= items.length - 1) {
-              finishPreviewAttempt(attemptId);
-              router.push(`/challenge/${attemptId}/results`);
+              await finishAttemptAndNavigate();
             } else {
               setTypedAnswer("");
               setIndex((prev) => Math.min(prev + 1, items.length - 1));
@@ -201,20 +322,21 @@ export function QuizPlayer({
         if (!res.ok) {
           setError(res.message);
           if (res.code === "TIME_UP" || res.code === "NOT_IN_PROGRESS") {
-            await finishAttempt(attemptId);
+            await finishAttemptAndNavigate();
           }
           return;
         }
         setAnsweredIds((prev) => new Set(prev).add(item.id));
         if (res.data.mode === "practice") {
           const fb = res.data.feedback;
+          playPracticeAnswerCue(fb.isCorrect, soundsEnabled);
           setFeedbackByItem((prev) => ({
             ...prev,
             [item.id]: fb,
           }));
         } else {
           if (index >= items.length - 1) {
-            await finishAttempt(attemptId);
+            await finishAttemptAndNavigate();
           } else {
             setTypedAnswer("");
             setIndex((prev) => Math.min(prev + 1, items.length - 1));
@@ -230,7 +352,8 @@ export function QuizPlayer({
       isPreviewMode,
       item,
       items.length,
-      router,
+      finishAttemptAndNavigate,
+      soundsEnabled,
     ],
   );
 
@@ -240,7 +363,7 @@ export function QuizPlayer({
         <p className="text-sm text-[#606F49]">No questions found for this attempt.</p>
         <Link
           href={isChallenge ? "/challenge" : "/practice"}
-          className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white"
+          className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white cursor-pointer"
         >
           <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
           <span>Back</span>
@@ -323,6 +446,22 @@ export function QuizPlayer({
                 Take your time
               </span>
             )}
+
+            <button
+              type="button"
+              onClick={toggleSounds}
+              aria-label={`${soundsEnabled ? "Mute" : "Enable"} quiz sounds`}
+              aria-pressed={soundsEnabled}
+              title={`${soundsEnabled ? "Mute" : "Enable"} quiz sounds`}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/15 bg-[#163B19] px-2.5 text-xs font-semibold text-[#DCEBCA] transition-colors hover:border-[#A9C78B]/50 hover:bg-[#1C4720] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9C78B]"
+            >
+              {soundsEnabled ? (
+                <Volume2 className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <VolumeX className="h-4 w-4" aria-hidden="true" />
+              )}
+              <span className="hidden sm:inline">Sound {soundsEnabled ? "on" : "off"}</span>
+            </button>
 
             {answeredIds.size > 0 && !isLastQuestion && (
               <button
@@ -710,7 +849,7 @@ export function QuizPlayHost({
         <p className="text-base font-semibold">This quiz session was not found.</p>
         <Link
           href={expectedMode === "challenge" ? "/challenge" : "/practice"}
-          className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white"
+          className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white cursor-pointer"
         >
           <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
           <span>Start a New Quiz</span>

@@ -301,6 +301,8 @@ export async function loadFlashcardsPageData(opts: {
   moduleSlugOrId?: string;
   stillLearningOnly?: boolean;
 }): Promise<FlashcardsPagePayload> {
+  const personalOnly = opts.moduleSlugOrId === "mine";
+
   if (!IS_PRODUCTION && !IS_SUPABASE_CONFIGURED) {
     const snap = getPreviewCatalogSnapshot();
     const modules = snap.modules.map((m) => ({
@@ -308,18 +310,18 @@ export async function loadFlashcardsPageData(opts: {
       slug: m.slug,
       title: m.title,
     }));
-    const target = opts.moduleSlugOrId
-      ? snap.modules.find(
-          (m) => m.slug === opts.moduleSlugOrId || m.id === opts.moduleSlugOrId,
-        )
-      : snap.modules[0];
+    const target =
+      opts.moduleSlugOrId && opts.moduleSlugOrId !== "all" && !personalOnly
+        ? snap.modules.find(
+            (m) => m.slug === opts.moduleSlugOrId || m.id === opts.moduleSlugOrId,
+          )
+        : undefined;
 
-    const selectedList =
-      opts.moduleSlugOrId === "all"
-        ? snap.modules
-        : target
-          ? [target]
-          : snap.modules.slice(0, 1);
+    const selectedList = personalOnly
+      ? []
+      : target
+        ? [target]
+        : snap.modules;
 
     const cards: (DeckCard & { moduleTitle: string })[] = selectedList.flatMap(
       (mod) =>
@@ -327,7 +329,11 @@ export async function loadFlashcardsPageData(opts: {
           key: `t:${t.id}`,
           key_term_id: t.id,
           manual_flashcard_id: null,
+          personal_flashcard_id: null,
           module_id: mod.id,
+          card_type: "term" as const,
+          choices: [],
+          explanation: null,
           front: t.term,
           back: t.definition || t.sentence || "",
           front_image_path: null,
@@ -341,11 +347,10 @@ export async function loadFlashcardsPageData(opts: {
     return {
       isPreviewMode: true,
       modules,
-      selectedModuleId: opts.moduleSlugOrId === "all" ? null : (target?.id ?? null),
-      selectedTitle:
-        opts.moduleSlugOrId === "all"
-          ? "All Modules"
-          : (target?.title ?? "Flashcards"),
+      selectedModuleId: target?.id ?? null,
+      selectedTitle: personalOnly
+        ? "My Flashcards"
+        : target?.title ?? "All Modules",
       stillLearningOnly: Boolean(opts.stillLearningOnly),
       cards,
     };
@@ -360,16 +365,22 @@ export async function loadFlashcardsPageData(opts: {
   }));
 
   const target =
-    opts.moduleSlugOrId && opts.moduleSlugOrId !== "all"
+    opts.moduleSlugOrId && opts.moduleSlugOrId !== "all" && !personalOnly
       ? library.find(
           (m) => m.slug === opts.moduleSlugOrId || m.id === opts.moduleSlugOrId,
         )
       : undefined;
 
-  const selectedIds = target ? [target.id] : library.map((m) => m.id);
+  const selectedIds = personalOnly
+    ? []
+    : target
+      ? [target.id]
+      : library.map((m) => m.id);
   const deck = await getDeck(ctx, selectedIds, {
     reviewAll: !opts.stillLearningOnly,
     stillLearningOnly: Boolean(opts.stillLearningOnly),
+    personalOnly,
+    includeAllPersonal: personalOnly || !target,
   });
   const titleById = new Map(library.map((m) => [m.id, m.title]));
 
@@ -377,11 +388,13 @@ export async function loadFlashcardsPageData(opts: {
     isPreviewMode: false,
     modules,
     selectedModuleId: target?.id ?? null,
-    selectedTitle: target ? target.title : "All Modules",
+    selectedTitle: personalOnly ? "My Flashcards" : target?.title ?? "All Modules",
     stillLearningOnly: Boolean(opts.stillLearningOnly),
     cards: deck.map((c) => ({
       ...c,
-      moduleTitle: titleById.get(c.module_id) ?? "Psychology Module",
+      moduleTitle: c.module_id
+        ? titleById.get(c.module_id) ?? "Psychology Module"
+        : "My Cards",
     })),
   };
 }

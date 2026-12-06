@@ -24,7 +24,7 @@ export function AvatarUpload({ userId }: { userId: string }) {
           } catch (err) {
             setMsg(err instanceof Error ? err.message : "Upload failed.");
           }
-        }}
+        }} className="cursor-pointer"
       />
       {msg && <small> {msg}</small>}
     </label>

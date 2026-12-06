@@ -48,7 +48,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
-  allowedDevOrigins: ["*.e2b.app"],
+  allowedDevOrigins: ["*.e2b.app", "10.122.118.35"],
   turbopack: {
     rules: {
       "*.css": {
@@ -61,7 +61,7 @@ const nextConfig: NextConfig = {
     serverActions: {
       // Supports full module uploads & conversions up to 30 MB
       bodySizeLimit: "32mb",
-      ...(isDev ? { allowedOrigins: ["*.e2b.app", "localhost:3000"] } : {}),
+      ...(isDev ? { allowedOrigins: ["*.e2b.app", "localhost:3000", "10.122.118.35:3000"] } : {}),
     },
   },
   async headers() {

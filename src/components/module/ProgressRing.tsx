@@ -5,11 +5,13 @@ export function ProgressRing({
   size = 44,
   strokeWidth = 4,
   tone = "light",
+  ariaLabel,
 }: {
   percent: number;
   size?: number;
   strokeWidth?: number;
   tone?: "light" | "dark";
+  ariaLabel?: string;
 }) {
   const clamped = Math.max(0, Math.min(100, Math.round(percent)));
   const activeColor = tone === "dark" ? "#A9C78B" : "#3F7A2E";
@@ -21,16 +23,19 @@ export function ProgressRing({
     <div
       className="relative inline-flex shrink-0 items-center justify-center"
       style={{ width: size, height: size }}
-      aria-label={`${clamped}% complete`}
+      aria-label={ariaLabel ?? `${clamped}% complete`}
     >
       <span
         aria-hidden="true"
+        data-pq-theme-progress-ring=""
+        data-pq-theme-progress-ring-tone={tone}
         className="absolute inset-0 rounded-full transition-all duration-500"
         style={{
+          "--pq-progress-angle": `${clamped * 3.6}deg`,
           background: `conic-gradient(${activeColor} ${clamped}%, ${trackColor} ${clamped}% 100%)`,
           WebkitMaskImage: ringMask,
           maskImage: ringMask,
-        }}
+        } as React.CSSProperties}
       />
       <span
         className={`relative text-[10px] font-bold ${

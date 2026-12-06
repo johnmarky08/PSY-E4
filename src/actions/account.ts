@@ -1,7 +1,13 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { isMissingTutorialPromptColumn } from "@/lib/auth/profile-db-error";
+import {
+  TUTORIAL_PROMPT_COMPLETED_COOKIE,
+  TUTORIAL_PROMPT_COOKIE_MAX_AGE,
+} from "@/lib/auth/tutorial-onboarding";
 import { requireUser } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ActionError, check, runAction } from "@/lib/server/action";
@@ -35,6 +41,34 @@ export async function updateProfile(input: unknown): Promise<ActionResult<null>>
     revalidatePath("/account");
     revalidatePath("/", "layout");
     revalidatePath("/admin", "layout");
+    return null;
+  });
+}
+
+/** Mark the first-login tutorial invitation as handled for this account. */
+export async function completeTutorialOnboarding(): Promise<ActionResult<null>> {
+  return runAction("completeTutorialOnboarding", async () => {
+    const { supabase, user, profile } = await requireUser();
+    if (!profile.tutorial_prompt_completed) {
+      const result = await supabase
+        .from("profiles")
+        .update({ tutorial_prompt_completed: true })
+        .eq("id", user.id);
+      if (isMissingTutorialPromptColumn(result.error)) {
+        // During a rolling deployment, keep the user's choice durable until
+        // migration 0024 is applied. The cookie is scoped to this account ID.
+        const cookieStore = await cookies();
+        cookieStore.set(TUTORIAL_PROMPT_COMPLETED_COOKIE, user.id, {
+          path: "/",
+          maxAge: TUTORIAL_PROMPT_COOKIE_MAX_AGE,
+          sameSite: "lax",
+          httpOnly: true,
+          secure: process.env.NODE_ENV === "production",
+        });
+      } else {
+        check(result);
+      }
+    }
     return null;
   });
 }

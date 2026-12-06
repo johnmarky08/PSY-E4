@@ -27,6 +27,7 @@ export type Profile = {
   role: AppRole;
   is_active: boolean;
   onboarded: boolean;
+  tutorial_prompt_completed: boolean;
   username_changed_at: string | null;
   created_at: string;
 };

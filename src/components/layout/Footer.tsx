@@ -29,7 +29,7 @@ export function Footer({
           </p>
         </div>
         <p className="text-[11px] text-[#728359]">
-          &copy; 2026 College of Arts and Sciences
+          &copy; 2026 Bachelor of Science in Psychology
         </p>
       </div>
     </footer>

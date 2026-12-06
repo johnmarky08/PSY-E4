@@ -82,12 +82,23 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
   // Detect scroll depth so sticky search surface elevates cleanly when pinned
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const onScroll = () => {
-      setIsPinned(window.scrollY > 130);
+
+    let frame = 0;
+    const syncPinnedState = () => {
+      frame = 0;
+      const nextPinned = window.scrollY > 130;
+      setIsPinned((current) => current === nextPinned ? current : nextPinned);
     };
-    onScroll();
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(syncPinnedState);
+    };
+
+    syncPinnedState();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
   }, []);
 
   const totalHits = data.searchGroups.reduce(
@@ -180,7 +191,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
             aria-label={
               hasResults ? "Jump to search result group" : "Suggested search terms"
             }
-            className="pq-scroll-x flex max-w-full min-w-0 flex-1 items-center gap-1.5 pb-2.5"
+            className="pq-scroll-x flex max-w-full min-w-0 flex-1 items-center gap-1.5 pb-1"
           >
             {hasResults &&
               data.searchGroups.map((group, idx) => (
@@ -189,7 +200,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
                   href={`#search-group-${group.slug}`}
                   data-sr-spy-link={`search-group-${group.slug}`}
                   data-active={idx === 0 ? "true" : "false"}
-                  className="inline-flex min-h-7 shrink-0 items-center gap-1.5 rounded-full border border-[#c7ddb5] bg-white px-3 py-1 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] data-[active=true]:border-[#0F2E12] data-[active=true]:bg-[#0F2E12] data-[active=true]:text-white"
+                  className="inline-flex min-h-7 shrink-0 items-center gap-1.5 rounded-full border border-[#c7ddb5] bg-white px-3 py-1 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] data-[active=true]:border-[#0F2E12] data-[active=true]:bg-[#0F2E12] data-[active=true]:text-white cursor-pointer"
                 >
                   <BookOpen className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
                   <span>{group.title}</span>
@@ -201,7 +212,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
               <a
                 href="#search-matching-modules"
                 data-sr-spy-link="search-matching-modules"
-                className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full border border-[#c7ddb5] bg-white px-3 py-1 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] data-[active=true]:border-[#0F2E12] data-[active=true]:bg-[#0F2E12] data-[active=true]:text-white"
+                className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full border border-[#c7ddb5] bg-white px-3 py-1 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] data-[active=true]:border-[#0F2E12] data-[active=true]:bg-[#0F2E12] data-[active=true]:text-white cursor-pointer"
               >
                 <Layers className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
                 <span>Modules ({data.matchingModules.length})</span>
@@ -246,11 +257,8 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
                 data-sr-zoom=""
                 data-sr-zoom-min="0.96"
                 data-sr-zoom-max="1.02"
+                data-pq-theme-gradient="surface"
                 className="pq-search-spotlight px-5 py-10 text-center sm:px-8 sm:py-12"
-                style={{
-                  backgroundImage:
-                    "radial-gradient(circle at 85% 18%, rgba(169,199,139,0.22) 0%, transparent 45%), linear-gradient(180deg, #FAFDF8 0%, #EFF5EA 100%)",
-                }}
               >
                 <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#c7ddb5] bg-white text-[#245A1F] shadow-2xs">
                   <Search
@@ -271,7 +279,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
                 <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
                   <Link
                     href="/study"
-                    className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E]"
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E] cursor-pointer"
                   >
                     <BookOpen
                       className="h-4 w-4"
@@ -282,7 +290,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
                   </Link>
                   <Link
                     href="/practice/flashcards"
-                    className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-white px-4 py-2 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9]"
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-white px-4 py-2 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] cursor-pointer"
                   >
                     <BookMarked
                       className="h-4 w-4"
@@ -399,7 +407,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
                         </div>
                         <Link
                           href={`/study/${group.slug}`}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#245A1F] hover:underline"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#245A1F] hover:underline cursor-pointer"
                         >
                           <span>Open Module</span>
                           <ArrowRight
@@ -415,7 +423,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
                           <Link
                             key={`${hit.module_id}-${hit.section_id}`}
                             href={`/study/${hit.slug}?s=${hit.section_id}`}
-                            className="group block px-4 py-3.5 transition-colors hover:bg-[#FAFDF8] sm:px-5 sm:py-4"
+                            className="group block px-4 py-3.5 transition-colors hover:bg-[#FAFDF8] sm:px-5 sm:py-4 cursor-pointer"
                           >
                             <div className="flex items-center justify-between gap-2">
                               <p className="text-xs font-bold uppercase tracking-wider text-[#3F7A2E]">

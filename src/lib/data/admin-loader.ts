@@ -5,6 +5,10 @@ import { requireAdminPage } from "@/lib/auth/guards";
 import { splitSections } from "@/lib/content/split-sections";
 import {
   getAdminOverview,
+  getAdminUserById,
+  getAdminUserLearningProgress,
+  getAdminUsersLearningProgress,
+  MODULE_CHALLENGE_PASS_PERCENT,
   getModuleForEditor,
   getMostMissedTerms,
   getSettings,
@@ -24,6 +28,15 @@ import {
   type ReaderKeyTerm,
 } from "@/lib/data/study";
 import { IS_PRODUCTION, IS_SUPABASE_CONFIGURED } from "@/lib/env";
+import {
+  normalizeCourseName,
+  PSYCHOLOGY_COURSE_NAME,
+} from "@/lib/course";
+import { DEFAULT_SITE_THEME, SITE_THEME_PRESETS, siteThemeFromDatabaseRow } from "@/lib/site-theme";
+import { isMissingSiteThemeConnectionColumn } from "@/lib/site-theme-db-error";
+import { averageModuleReadingPercent } from "@/lib/admin/module-progress";
+import { uuid } from "@/lib/validation/common";
+import type { AdminUserLearningProgress } from "@/types/admin-progress";
 import type { Choice, DifficultyLevel, ExamPeriod, QuestionType } from "@/types/db";
 
 export type AdminModuleCardItem = {
@@ -547,47 +560,100 @@ export async function loadAdminChallengesData() {
   };
 }
 
+function getPreviewAdminLearningProgress(userId: string): AdminUserLearningProgress {
+  const catalog = getPreviewCatalogSnapshot().modules;
+  const isKai = userId === "00000000-0000-4000-8000-000000009010";
+  const percentByIndex = isKai ? [100, 60, 0, 0] : [65, 40, 25, 100];
+  const passedIndexes = isKai ? new Set([0]) : new Set([0, 3]);
+  let startedModules = 0;
+  let completedModules = 0;
+  const modules = catalog.map((module, index) => {
+    const readingPercent = percentByIndex[index] ?? (index < 2 ? 10 : 0);
+    const hasReadingProgress = readingPercent > 0;
+    const challengeAttempts = isKai ? (index === 0 ? 1 : 0) : (index < 2 ? 1 : 0);
+    const challengeStarted = challengeAttempts > 0;
+    const challengePassed = passedIndexes.has(index);
+    const started = hasReadingProgress || challengeStarted;
+    const completed = readingPercent >= 100 && challengePassed;
+    if (started) startedModules += 1;
+    if (completed) completedModules += 1;
+    return {
+      moduleId: module.id,
+      slug: module.slug,
+      title: module.title,
+      readingPercent,
+      hasReadingProgress,
+      challengeStarted,
+      challengePassed,
+      challengeBestPercent: challengePassed ? 100 : (challengeAttempts > 0 ? 50 : null),
+      completed,
+      challengeAttempts,
+    };
+  });
+  return {
+    summary: {
+      totalModules: modules.length,
+      startedModules,
+      completedModules,
+      progressPercent: averageModuleReadingPercent(modules.map((module) => module.readingPercent)),
+      challengePoints: isKai ? 785 : 2135,
+      completedChallengeAttempts: isKai ? 3 : 8,
+    },
+    modules,
+  };
+}
+
 export async function loadAdminUsersData(search?: string) {
   const viewer = await requireAdminViewer();
 
   if (!IS_PRODUCTION && !IS_SUPABASE_CONFIGURED && viewer.isPreviewMode) {
+    const previewUsers = [
+      {
+        id: viewer.profile.id,
+        username: viewer.profile.username,
+        display_name: viewer.profile.display_name,
+        email: "admin@psy-e4.example",
+        role: "admin" as const,
+        is_active: true,
+        course: PSYCHOLOGY_COURSE_NAME,
+        year_level: 4,
+        section: "A",
+        created_at: "2026-08-15T08:00:00.000Z",
+      },
+      {
+        id: "00000000-0000-4000-8000-000000009010",
+        username: "kai.r",
+        display_name: "Kai Reyes",
+        email: "kai.r@psy-e4.example",
+        role: "student" as const,
+        is_active: true,
+        course: PSYCHOLOGY_COURSE_NAME,
+        year_level: 2,
+        section: "A",
+        created_at: "2026-09-01T08:00:00.000Z",
+      },
+    ].filter((user) => {
+      const query = search?.trim().toLowerCase();
+      return !query || [user.username, user.display_name, user.email].some((value) => value.toLowerCase().includes(query));
+    });
     return {
       isPreviewMode: true,
       currentUserId: viewer.profile.id,
-      users: [
-        {
-          id: viewer.profile.id,
-          username: viewer.profile.username,
-          display_name: viewer.profile.display_name,
-          email: "admin@psy-e4.example",
-          role: "admin" as const,
-          is_active: true,
-          course: "BS Psychology",
-          year_level: 4,
-          section: "A",
-          created_at: "2026-08-15T08:00:00.000Z",
-        },
-        {
-          id: "00000000-0000-4000-8000-000000009010",
-          username: "kai.r",
-          display_name: "Kai Reyes",
-          email: "kai.r@psy-e4.example",
-          role: "student" as const,
-          is_active: true,
-          course: "BS Psychology",
-          year_level: 2,
-          section: "A",
-          created_at: "2026-09-01T08:00:00.000Z",
-        },
-      ],
+      passPercent: MODULE_CHALLENGE_PASS_PERCENT,
+      users: previewUsers.map((user) => ({
+        ...user,
+        progress: getPreviewAdminLearningProgress(user.id),
+      })),
     };
   }
 
   const ctx = await requireAdminPage();
   const users = await listUsers(search);
+  const progressByUser = await getAdminUsersLearningProgress(users.map((user) => user.id as string));
   return {
     isPreviewMode: false,
     currentUserId: ctx.user.id,
+    passPercent: MODULE_CHALLENGE_PASS_PERCENT,
     users: users.map((u) => ({
       id: u.id as string,
       username: u.username as string,
@@ -595,11 +661,55 @@ export async function loadAdminUsersData(search?: string) {
       email: u.email,
       role: (u.role === "admin" ? "admin" : "student") as "admin" | "student",
       is_active: Boolean(u.is_active),
-      course: (u.course as string | null) ?? null,
+      course: normalizeCourseName(u.course as string | null) || null,
       year_level: (u.year_level as number | null) ?? null,
       section: (u.section as string | null) ?? null,
       created_at: u.created_at as string,
+      progress: progressByUser.get(u.id as string)!,
     })),
+  };
+}
+
+export async function loadAdminUserDetailsData(userId: string) {
+  const viewer = await requireAdminViewer();
+  const parsedUserId = uuid.safeParse(userId);
+  if (!parsedUserId.success) notFound();
+
+  if (!IS_PRODUCTION && !IS_SUPABASE_CONFIGURED && viewer.isPreviewMode) {
+    const usersData = await loadAdminUsersData();
+    const user = usersData.users.find((candidate) => candidate.id === parsedUserId.data);
+    if (!user) notFound();
+    return {
+      isPreviewMode: true,
+      currentUserId: viewer.profile.id,
+      passPercent: MODULE_CHALLENGE_PASS_PERCENT,
+      user,
+      progress: user.progress,
+    };
+  }
+
+  const [user, progress] = await Promise.all([
+    getAdminUserById(parsedUserId.data),
+    getAdminUserLearningProgress(parsedUserId.data),
+  ]);
+  if (!user || !progress) notFound();
+  return {
+    isPreviewMode: false,
+    currentUserId: viewer.profile.id,
+    passPercent: MODULE_CHALLENGE_PASS_PERCENT,
+    user: {
+      id: user.id as string,
+      username: user.username as string,
+      display_name: user.display_name as string,
+      email: user.email,
+      role: (user.role === "admin" ? "admin" : "student") as "admin" | "student",
+      is_active: Boolean(user.is_active),
+      course: normalizeCourseName(user.course as string | null) || null,
+      year_level: (user.year_level as number | null) ?? null,
+      section: (user.section as string | null) ?? null,
+      created_at: user.created_at as string,
+    },
+    progress,
   };
 }
 
@@ -610,6 +720,7 @@ export async function loadAdminTrashData() {
     return {
       isPreviewMode: true,
       modules: [] as { id: string; title: string; deleted_at: string }[],
+      previewModuleCatalog: getPreviewCatalogSnapshot().modules.map(({ id, title }) => ({ id, title })),
       sections: [] as {
         id: string;
         title: string | null;
@@ -624,6 +735,7 @@ export async function loadAdminTrashData() {
   return {
     isPreviewMode: false,
     modules: trash.modules as { id: string; title: string; deleted_at: string }[],
+    previewModuleCatalog: [] as { id: string; title: string }[],
     sections: trash.sections.map((s) => {
       const mod = Array.isArray(s.module) ? s.module[0] : s.module;
       return {
@@ -679,5 +791,51 @@ export async function loadAdminSettingsAndAuditData() {
       target: string | null;
       created_at: string;
     }[],
+  };
+}
+
+
+export async function loadAdminSiteThemesData() {
+  const viewer = await requireAdminViewer();
+  if (!IS_PRODUCTION && !IS_SUPABASE_CONFIGURED && viewer.isPreviewMode) {
+    return {
+      isPreviewMode: true,
+      siteThemeConnectionsReady: true,
+      activeTheme: DEFAULT_SITE_THEME,
+      savedThemes: [],
+      presets: SITE_THEME_PRESETS,
+    };
+  }
+
+  const ctx = await requireAdminPage();
+  const result = await ctx.supabase
+    .from("site_themes")
+    .select("id, name, description, preset_key, source_preset_key, light_source_theme_id, dark_source_theme_id, light_source_mode, dark_source_mode, is_preset, is_active, light_palette, dark_palette, created_at")
+    .order("is_preset", { ascending: false })
+    .order("name", { ascending: true });
+
+  let siteThemeConnectionsReady = true;
+  let data: Record<string, unknown>[];
+  if (isMissingSiteThemeConnectionColumn(result.error)) {
+    const legacyResult = await ctx.supabase
+      .from("site_themes")
+      .select("id, name, description, preset_key, source_preset_key, light_source_theme_id, dark_source_theme_id, is_preset, is_active, light_palette, dark_palette, created_at")
+      .order("is_preset", { ascending: false })
+      .order("name", { ascending: true });
+    if (legacyResult.error) throw legacyResult.error;
+    data = (legacyResult.data ?? []) as Record<string, unknown>[];
+    siteThemeConnectionsReady = false;
+  } else {
+    if (result.error) throw result.error;
+    data = (result.data ?? []) as Record<string, unknown>[];
+  }
+
+  const themes = data.map((row) => siteThemeFromDatabaseRow(row));
+  return {
+    isPreviewMode: false,
+    siteThemeConnectionsReady,
+    activeTheme: themes.find((theme) => theme.isActive) ?? DEFAULT_SITE_THEME,
+    savedThemes: themes.filter((theme) => !theme.isPreset),
+    presets: themes.filter((theme) => theme.isPreset),
   };
 }

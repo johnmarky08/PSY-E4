@@ -25,6 +25,10 @@ import { ProgressRing } from "@/components/module/ProgressRing";
 import { DashboardPageSkeleton } from "@/components/ui/AnimatedSkeleton";
 import { Badge } from "@/components/ui/Badge";
 import { loadDashboardData } from "@/lib/data/dashboard";
+import {
+  normalizeCourseName,
+  PSYCHOLOGY_COURSE_NAME,
+} from "@/lib/course";
 
 function formatQuestionType(qt: string) {
   switch (qt) {
@@ -107,8 +111,11 @@ async function DashboardContent() {
     },
   ];
 
+  const profileCourse =
+    normalizeCourseName(data.profile.course) || PSYCHOLOGY_COURSE_NAME;
+
   const profileSubline = [
-    data.profile.course || "College of Arts & Sciences",
+    profileCourse,
     data.profile.year_level ? `Year ${data.profile.year_level}` : null,
     data.profile.section ? `Section ${data.profile.section}` : null,
   ]
@@ -122,7 +129,7 @@ async function DashboardContent() {
         <div
           aria-hidden="true"
           data-sr-parallax="0.28"
-          className="pointer-events-none absolute -inset-y-10 inset-x-0"
+          className="pq-page-header-glow pointer-events-none absolute -inset-y-10 inset-x-0"
           style={{
             backgroundImage:
               "radial-gradient(circle at 82% 30%, rgba(169,199,139,0.16) 0%, transparent 44%), linear-gradient(135deg, #0F2E12 0%, #153818 56%, #245A1F 100%)",
@@ -130,9 +137,9 @@ async function DashboardContent() {
         />
 
         <div className="relative mx-auto flex max-w-7xl items-center justify-between gap-4">
-          <div className="min-w-0 flex-1">
+          <div data-sr="left" className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1 text-[11px] font-medium text-[#CFE1B9] sm:text-xs">
-              <span>{data.profile.course || "BS Psychology"}</span>
+              <span>{profileCourse}</span>
               <ChevronRight className="h-3.5 w-3.5 opacity-75" strokeWidth={2} aria-hidden="true" />
               <span className="text-[#DCEBCA]">Dashboard</span>
             </div>
@@ -146,7 +153,7 @@ async function DashboardContent() {
           </div>
 
           {/* Mobile compact progress ring (< sm); Desktop Zoom-on-Scroll Badge (sm+) */}
-          <div className="shrink-0 sm:hidden">
+          <div data-sr="right" className="shrink-0 sm:hidden">
             <div className="flex flex-col items-center rounded-2xl border border-white/10 bg-[#153818] px-2.5 py-2">
               <ProgressRing
                 percent={overallProgress}
@@ -160,7 +167,7 @@ async function DashboardContent() {
             </div>
           </div>
 
-          <div className="hidden shrink-0 sm:block">
+          <div data-sr="right" className="hidden shrink-0 sm:block">
             <HeroCrestMedallion />
           </div>
         </div>
@@ -216,7 +223,7 @@ async function DashboardContent() {
               <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
                 <Link
                   href={primaryHref}
-                  className="group inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl bg-[#245A1F] px-3 py-2.5 text-center text-xs font-semibold leading-tight text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] sm:px-5 sm:text-sm"
+                  className="group inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl bg-[#245A1F] px-3 py-2.5 text-center text-xs font-semibold leading-tight text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] sm:px-5 sm:text-sm cursor-pointer"
                 >
                   <span>
                     {primaryReading ? "Resume Module" : "Study Library"}
@@ -229,7 +236,7 @@ async function DashboardContent() {
                 </Link>
                 <Link
                   href="/practice/flashcards"
-                  className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-[#F4F7F1] px-3 py-2.5 text-center text-xs font-semibold leading-tight text-[#245A1F] transition-all duration-200 active:scale-[0.98] hover:border-[#87ab69] hover:bg-[#EEF3E9] sm:px-5 sm:text-sm"
+                  className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-[#F4F7F1] px-3 py-2.5 text-center text-xs font-semibold leading-tight text-[#245A1F] transition-all duration-200 active:scale-[0.98] hover:border-[#87ab69] hover:bg-[#EEF3E9] sm:px-5 sm:text-sm cursor-pointer"
                 >
                   <Layers className="h-4 w-4 shrink-0" strokeWidth={1.9} aria-hidden="true" />
                   <span>
@@ -248,7 +255,7 @@ async function DashboardContent() {
                 <Link
                   href="/study"
                   data-sr-item=""
-                  className="min-w-0 rounded-xl border border-[#EEF3E9] bg-[#F8FAF6] px-2 py-2.5 text-center transition-colors active:bg-[#EEF3E9] hover:border-[#c7ddb5] sm:p-3 sm:text-left"
+                  className="min-w-0 rounded-xl border border-[#EEF3E9] bg-[#F8FAF6] px-2 py-2.5 text-center transition-colors active:bg-[#EEF3E9] hover:border-[#c7ddb5] sm:p-3 sm:text-left cursor-pointer"
                 >
                   <p className="text-[10px] font-medium text-[#606F49] sm:text-xs">
                     Reading
@@ -264,7 +271,7 @@ async function DashboardContent() {
                 <Link
                   href="/practice/flashcards"
                   data-sr-item=""
-                  className="min-w-0 rounded-xl border border-[#EEF3E9] bg-[#F8FAF6] px-2 py-2.5 text-center transition-colors active:bg-[#EEF3E9] hover:border-[#c7ddb5] sm:p-3 sm:text-left"
+                  className="min-w-0 rounded-xl border border-[#EEF3E9] bg-[#F8FAF6] px-2 py-2.5 text-center transition-colors active:bg-[#EEF3E9] hover:border-[#c7ddb5] sm:p-3 sm:text-left cursor-pointer"
                 >
                   <p className="text-[10px] font-medium text-[#606F49] sm:text-xs">
                     Due
@@ -280,7 +287,7 @@ async function DashboardContent() {
                 <Link
                   href="/challenge/leaderboard"
                   data-sr-item=""
-                  className="min-w-0 rounded-xl border border-[#EEF3E9] bg-[#F8FAF6] px-2 py-2.5 text-center transition-colors active:bg-[#EEF3E9] hover:border-[#c7ddb5] sm:p-3 sm:text-left"
+                  className="min-w-0 rounded-xl border border-[#EEF3E9] bg-[#F8FAF6] px-2 py-2.5 text-center transition-colors active:bg-[#EEF3E9] hover:border-[#c7ddb5] sm:p-3 sm:text-left cursor-pointer"
                 >
                   <p className="text-[10px] font-medium text-[#606F49] sm:text-xs">
                     Rank
@@ -296,7 +303,7 @@ async function DashboardContent() {
                 <Link
                   href="/challenge"
                   data-sr-item=""
-                  className="min-w-0 rounded-xl border border-[#EEF3E9] bg-[#F8FAF6] px-2 py-2.5 text-center transition-colors active:bg-[#EEF3E9] hover:border-[#c7ddb5] sm:p-3 sm:text-left"
+                  className="min-w-0 rounded-xl border border-[#EEF3E9] bg-[#F8FAF6] px-2 py-2.5 text-center transition-colors active:bg-[#EEF3E9] hover:border-[#c7ddb5] sm:p-3 sm:text-left cursor-pointer"
                 >
                   <p className="text-[10px] font-medium text-[#606F49] sm:text-xs">
                     Live
@@ -377,14 +384,14 @@ async function DashboardContent() {
                 {/* Pattern 4: Scroll-Spy Jump Rail (< lg) */}
                 <nav
                   aria-label="Dashboard sections"
-                  className="pq-scroll-x mt-2.5 flex w-full max-w-full min-w-0 items-center gap-1.5 pb-2.5 lg:hidden"
+                  className="pq-scroll-x mt-2.5 flex w-full max-w-full min-w-0 items-center gap-1.5 pb-0.5 lg:hidden"
                 >
                   {directoryItems.map((item) => (
                     <a
                       key={item.num}
                       href={item.href}
                       data-sr-spy-link={item.id}
-                      className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-xl border border-[#ddead1] bg-white px-3 py-1 text-xs font-semibold text-[#245A1F] transition-colors active:bg-[#ddead1] data-[active=true]:border-[#245A1F] data-[active=true]:bg-[#245A1F] data-[active=true]:text-white"
+                      className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-xl border border-[#ddead1] bg-white px-3 py-1 text-xs font-semibold text-[#245A1F] transition-colors active:bg-[#ddead1] data-[active=true]:border-[#245A1F] data-[active=true]:bg-[#245A1F] data-[active=true]:text-white cursor-pointer"
                     >
                       <span className="font-bold opacity-85">{item.num}</span>
                       <span>{item.shortTitle}</span>
@@ -396,7 +403,6 @@ async function DashboardContent() {
               {/* SECTION 01: Continue Reading - Pattern 1: Sticky Positioning ("Headers pin, then hand off") */}
               <section
                 id="section-reading"
-                data-sr-spy-section=""
                 className="relative min-w-0 scroll-mt-20 space-y-4"
               >
                 <div className="pq-sticky-handoff flex items-center justify-between gap-2 border-b border-[#EEF3E9] bg-white/95 py-2.5 backdrop-blur-md">
@@ -410,7 +416,7 @@ async function DashboardContent() {
                   </div>
                   <Link
                     href="/study"
-                    className="group inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9]"
+                    className="group inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] cursor-pointer"
                   >
                     <span>All Modules</span>
                     <ArrowRight
@@ -428,7 +434,7 @@ async function DashboardContent() {
                     </p>
                     <p className="mt-1">
                       Open the{" "}
-                      <Link href="/study" className="font-semibold text-[#245A1F] underline">
+                      <Link href="/study" className="font-semibold text-[#245A1F] underline cursor-pointer">
                         Study Library
                       </Link>{" "}
                       to start reading your first psychology module.
@@ -450,7 +456,7 @@ async function DashboardContent() {
                           key={mod.id}
                           href={href}
                           data-sr-item=""
-                          className="group flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-[#ddead1] bg-white p-4 shadow-news active:scale-[0.99] hover:border-[#87ab69]"
+                          className="group flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-[#ddead1] bg-white p-4 shadow-news active:scale-[0.99] hover:border-[#87ab69] cursor-pointer"
                         >
                           <div className="flex min-w-0 flex-1 items-center gap-3.5">
                             <ProgressRing percent={mod.percent} size={42} />
@@ -472,7 +478,7 @@ async function DashboardContent() {
                             </div>
                           </div>
 
-                          <span className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-3 text-xs font-semibold text-[#245A1F] transition-colors group-hover:border-[#245A1F] group-hover:bg-[#245A1F] group-hover:text-white">
+                          <span className="pq-group-hover-accent-foreground inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-3 text-xs font-semibold text-[#245A1F] transition-colors group-hover:border-[#245A1F] group-hover:bg-[#245A1F] group-hover:text-white">
                             <span className="hidden sm:inline">Continue</span>
                             <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
                           </span>
@@ -486,7 +492,6 @@ async function DashboardContent() {
               {/* SECTION 02: Flashcards & Practice - Pattern 1 (Sticky Handoff) + Pattern 8 (Scrollytelling) */}
               <section
                 id="section-practice"
-                data-sr-spy-section=""
                 className="relative min-w-0 scroll-mt-20 space-y-4"
               >
                 <div className="pq-sticky-handoff flex items-center justify-between gap-2 border-b border-[#EEF3E9] bg-white/95 py-2.5 backdrop-blur-md">
@@ -500,7 +505,7 @@ async function DashboardContent() {
                   </div>
                   <Link
                     href="/practice"
-                    className="group inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9]"
+                    className="group inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] cursor-pointer"
                   >
                     <span>Practice Hub</span>
                     <ArrowRight
@@ -517,7 +522,6 @@ async function DashboardContent() {
               {/* SECTION 03: Timed Challenges - Pattern 1 (Sticky Handoff) */}
               <section
                 id="section-challenges"
-                data-sr-spy-section=""
                 className="relative min-w-0 scroll-mt-20 space-y-4"
               >
                 <div className="pq-sticky-handoff flex items-center justify-between gap-2 border-b border-[#EEF3E9] bg-white/95 py-2.5 backdrop-blur-md">
@@ -531,7 +535,7 @@ async function DashboardContent() {
                   </div>
                   <Link
                     href="/challenge"
-                    className="group inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9]"
+                    className="group inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] cursor-pointer"
                   >
                     <span>All Challenges</span>
                     <ArrowRight
@@ -612,7 +616,7 @@ async function DashboardContent() {
                             </span>
                             <Link
                               href="/challenge"
-                              className="group inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#245A1F] px-3.5 py-1.5 text-xs font-semibold text-white transition-all duration-200 active:scale-95 hover:bg-[#3F7A2E]"
+                              className="group inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#245A1F] px-3.5 py-1.5 text-xs font-semibold text-white transition-all duration-200 active:scale-95 hover:bg-[#3F7A2E] cursor-pointer"
                             >
                               <span>Enter</span>
                               <ArrowRight
@@ -632,7 +636,6 @@ async function DashboardContent() {
               {/* SECTION 04: Weekly Standing - Pattern 1 (Sticky Handoff) + Pattern 3 (Scroll Triggered) */}
               <section
                 id="section-leaderboard"
-                data-sr-spy-section=""
                 className="relative min-w-0 scroll-mt-20 space-y-4"
               >
                 <div className="pq-sticky-handoff flex flex-wrap items-center justify-between gap-2 border-b border-[#EEF3E9] bg-white/95 py-2.5 backdrop-blur-md">
@@ -660,7 +663,6 @@ async function DashboardContent() {
               {/* SECTION 05: Module Library - Pattern 1 (Sticky Handoff) + Pattern 7 (Horizontal Scroll) */}
               <section
                 id="section-library"
-                data-sr-spy-section=""
                 className="relative min-w-0 scroll-mt-20 space-y-4"
               >
                 <div className="pq-sticky-handoff flex items-center justify-between gap-2 border-b border-[#EEF3E9] bg-white/95 py-2.5 backdrop-blur-md">
@@ -674,7 +676,7 @@ async function DashboardContent() {
                   </div>
                   <Link
                     href="/study"
-                    className="group inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9]"
+                    className="group inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] cursor-pointer"
                   >
                     <span>Browse All</span>
                     <ArrowRight
@@ -693,7 +695,12 @@ async function DashboardContent() {
                 ) : data.libraryModules.length > 1 ? (
                   <ModuleHorizontalTrack modules={data.libraryModules.slice(0, 5)} />
                 ) : (
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <div
+                    data-sr-group=""
+                    data-sr="up"
+                    data-sr-stagger="60"
+                    className="grid grid-cols-1 gap-4 md:grid-cols-2"
+                  >
                     {data.libraryModules.map((module) => (
                       <ModuleCard key={module.id} module={module} />
                     ))}

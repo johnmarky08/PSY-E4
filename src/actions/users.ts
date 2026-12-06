@@ -9,10 +9,42 @@ import { RESERVED_USERNAMES, countOtherActiveAdmins, isUsernameTaken } from "@/l
 import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { audit } from "@/lib/security/audit";
 import { uuid } from "@/lib/validation/common";
-import { createUserSchema, setActiveSchema, setRoleSchema } from "@/lib/validation/schemas";
-import type { ActionResult } from "@/lib/result";
+import { createUserSchema, deleteUsersSchema, setActiveSchema, setRoleSchema } from "@/lib/validation/schemas";
+import { ERROR_MESSAGES, type ActionResult } from "@/lib/result";
 
 const BAN_FOREVER = "876000h"; // ~100 years
+
+type AdminClient = ReturnType<typeof createAdminClient>;
+
+async function permanentlyDeleteUser(
+  admin: AdminClient,
+  actorId: string,
+  userId: string,
+): Promise<void> {
+  const { data: profile, error: profileError } = await admin
+    .from("profiles")
+    .select("role, is_active")
+    .eq("id", userId)
+    .maybeSingle();
+  if (profileError) throw fromDbError(profileError);
+  if (!profile) throw new ActionError("NOT_FOUND");
+  if (
+    profile.role === "admin" &&
+    profile.is_active &&
+    (await countOtherActiveAdmins(userId)) === 0
+  ) {
+    throw new ActionError("LAST_ADMIN");
+  }
+
+  const { data: files } = await admin.storage.from("avatars").list(userId, { limit: 100 });
+  if (files?.length) {
+    await admin.storage.from("avatars").remove(files.map((file) => `${userId}/${file.name}`));
+  }
+
+  const { error } = await admin.auth.admin.deleteUser(userId);
+  if (error) throw new ActionError(error.message.includes("LAST_ADMIN") ? "LAST_ADMIN" : "INTERNAL");
+  await audit({ actorId, action: "user_deleted", target: userId });
+}
 
 /** Create an email/password user (the email-domain allow list still applies via the DB trigger). */
 export async function createUser(input: unknown): Promise<ActionResult<{ id: string }>> {
@@ -103,18 +135,57 @@ export async function deleteUser(userId: unknown): Promise<ActionResult<null>> {
     const ctx = await requireAdmin();
     await enforceRateLimit("adminUserOps", ctx.user.id);
     const id = uuid.parse(userId);
-    const admin = createAdminClient();
-    const { data: profile } = await admin.from("profiles").select("role, is_active").eq("id", id).maybeSingle();
-    if (!profile) throw new ActionError("NOT_FOUND");
-    if (profile.role === "admin" && profile.is_active && (await countOtherActiveAdmins(id)) === 0) {
-      throw new ActionError("LAST_ADMIN");
+    if (id === ctx.user.id) {
+      throw new ActionError("NOT_ALLOWED", "You can't delete your own account.");
     }
-    const { data: files } = await admin.storage.from("avatars").list(id, { limit: 100 });
-    if (files?.length) await admin.storage.from("avatars").remove(files.map((f) => `${id}/${f.name}`));
-    const { error } = await admin.auth.admin.deleteUser(id);
-    if (error) throw new ActionError(error.message.includes("LAST_ADMIN") ? "LAST_ADMIN" : "INTERNAL");
-    await audit({ actorId: ctx.user.id, action: "user_deleted", target: id });
+    await permanentlyDeleteUser(createAdminClient(), ctx.user.id, id);
     revalidatePath("/admin/users");
     return null;
+  });
+}
+
+export async function deleteUsers(
+  input: unknown,
+): Promise<ActionResult<{ deletedIds: string[]; failures: { userId: string; message: string }[] }>> {
+  return runAction("deleteUsers", async () => {
+    const ctx = await requireAdmin();
+    await enforceRateLimit("adminUserOps", ctx.user.id);
+    const { userIds } = deleteUsersSchema.parse(input);
+    if (userIds.includes(ctx.user.id)) {
+      throw new ActionError("NOT_ALLOWED", "You can't delete your own account.");
+    }
+
+    const admin = createAdminClient();
+    const { data: profiles, error: profilesError } = await admin
+      .from("profiles")
+      .select("id")
+      .in("id", userIds);
+    if (profilesError) throw fromDbError(profilesError);
+    if ((profiles?.length ?? 0) !== userIds.length) throw new ActionError("NOT_FOUND");
+
+    const outcomes = await Promise.all(
+      userIds.map(async (userId) => {
+        try {
+          await permanentlyDeleteUser(admin, ctx.user.id, userId);
+          return { userId, deleted: true as const };
+        } catch (error) {
+          if (!(error instanceof ActionError)) {
+            console.error("[deleteUsers] account deletion failed:", error);
+          }
+          return {
+            userId,
+            deleted: false as const,
+            message: error instanceof ActionError ? error.message : ERROR_MESSAGES.INTERNAL,
+          };
+        }
+      }),
+    );
+
+    const deletedIds = outcomes.flatMap((outcome) => outcome.deleted ? [outcome.userId] : []);
+    const failures = outcomes.flatMap((outcome) => outcome.deleted
+      ? []
+      : [{ userId: outcome.userId, message: outcome.message }]);
+    if (deletedIds.length > 0) revalidatePath("/admin/users");
+    return { deletedIds, failures };
   });
 }

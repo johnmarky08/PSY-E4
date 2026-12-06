@@ -27,11 +27,13 @@ async function FlashcardsContent({
 
   return (
     <Deck
-      key={`${activeModule?.slug ?? "all"}-${stillLearningOnly ? "learning" : "all"}`}
+      key={`${params.module === "mine" ? "mine" : activeModule?.slug ?? "all"}-${stillLearningOnly ? "learning" : "all"}`}
       cards={data.cards}
       deckTitle={data.selectedTitle}
       modules={data.modules}
-      selectedModuleSlugOrAll={activeModule?.slug ?? "all"}
+      selectedModuleSlugOrAll={
+        params.module === "mine" ? "mine" : activeModule?.slug ?? "all"
+      }
       stillLearningOnly={data.stillLearningOnly}
       isPreviewMode={data.isPreviewMode}
     />

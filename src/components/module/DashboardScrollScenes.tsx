@@ -6,6 +6,7 @@ import { ArrowRight, Check } from "lucide-react";
 import type { LibraryModule } from "@/lib/data/modules";
 import { ProgressRing } from "@/components/module/ProgressRing";
 import { Badge } from "@/components/ui/Badge";
+import { getPreferredScrollBehavior } from "@/lib/scroll-behavior";
 
 type StageDefinition = {
   idx: number;
@@ -37,6 +38,14 @@ export function MasteryScrollytelling({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const sceneCardRef = useRef<HTMLDivElement | null>(null);
   const stepRefs = useRef<(HTMLDivElement | null)[]>([]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.pqDashboardPracticeSnap = "true";
+    return () => {
+      delete root.dataset.pqDashboardPracticeSnap;
+    };
+  }, []);
 
   const steps: StageDefinition[] = [
     {
@@ -181,8 +190,11 @@ export function MasteryScrollytelling({
     };
 
     const onScroll = () => {
-      if (rafId) window.cancelAnimationFrame(rafId);
-      rafId = window.requestAnimationFrame(syncActiveStageFromScroll);
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        syncActiveStageFromScroll();
+      });
     };
 
     syncActiveStageFromScroll();
@@ -219,11 +231,17 @@ export function MasteryScrollytelling({
       const pinnedTotal = headerH + handoffH + sceneCardRef.current.offsetHeight + 12;
       const targetY =
         window.scrollY + el.getBoundingClientRect().top - pinnedTotal;
-      window.scrollTo({ top: Math.max(0, targetY), behavior: "smooth" });
+      window.scrollTo({
+        top: Math.max(0, targetY),
+        behavior: getPreferredScrollBehavior(),
+      });
       return;
     }
 
-    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    el.scrollIntoView({
+      behavior: getPreferredScrollBehavior(),
+      block: "start",
+    });
   }, []);
 
   return (
@@ -257,7 +275,7 @@ export function MasteryScrollytelling({
             </div>
 
             <div
-              className="flex shrink-0 items-center gap-1.5"
+              className="flex shrink-0 items-center gap-1.5 cursor-pointer"
               role="tablist"
               aria-label="Practice modes"
             >
@@ -373,7 +391,7 @@ export function MasteryScrollytelling({
                     className="pq-stage-el flex items-center justify-between rounded-lg border border-white/10 bg-[#1C4520] px-2.5 py-1.5 text-[11px]"
                   >
                     <span className="inline-flex items-center gap-1.5 font-medium text-[#DCEBCA]">
-                      <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#6E9A47] text-[#0F2E12]">
+                      <span className="pq-contrast-check flex h-4 w-4 items-center justify-center rounded-full bg-[#6E9A47]">
                         <Check className="h-2.5 w-2.5" strokeWidth={2.8} aria-hidden="true" />
                       </span>
                       <span>{q.label}</span>
@@ -473,15 +491,11 @@ export function MasteryScrollytelling({
                 if ((e.target as HTMLElement).closest("a")) return;
                 jumpToStage(i);
               }}
-              className="pq-scrolly-step pq-scrolly-panel rounded-2xl border p-4 sm:p-5"
+              className="pq-scrolly-step pq-scrolly-panel rounded-2xl border p-4 sm:p-5 cursor-pointer"
             >
               <div
                 aria-hidden="true"
                 className="pq-panel-glow pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full"
-                style={{
-                  background:
-                    "radial-gradient(circle, rgba(169, 199, 139, 0.25) 0%, transparent 70%)",
-                }}
               />
 
               <div
@@ -529,7 +543,7 @@ export function MasteryScrollytelling({
               >
                 <Link
                   href={step.href}
-                  className="pq-panel-cta inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold active:scale-95"
+                  className="pq-panel-cta inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold active:scale-95 cursor-pointer"
                 >
                   <span>{step.cta}</span>
                   <span aria-hidden="true" className="pq-panel-cta-arrow">
@@ -546,9 +560,8 @@ export function MasteryScrollytelling({
 }
 
 /**
- * Pattern 7 - Horizontal Scroll ("Vertical -> sideways track")
- * Vertical page scrolling smoothly translates the module cards sideways inside
- * an `overflow-hidden` sticky stage so horizontal page scroll NEVER opens.
+ * Pattern 7 - Native horizontal module rail. Mobile touch gestures move the
+ * cards directly, while vertical page scrolling stays reserved for sections.
  */
 export function ModuleHorizontalTrack({
   modules,
@@ -560,91 +573,81 @@ export function ModuleHorizontalTrack({
   }
 
   return (
-    <div
-      data-sr-hscroll=""
-      className="relative min-h-[155vh] w-full max-w-full sm:min-h-[175vh]"
-    >
+    <div className="min-w-0 w-full max-w-full rounded-2xl border border-[#ddead1] bg-[#EEF3E9]/65 p-4 shadow-card sm:p-5">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#245A1F]">
+          Browse {modules.length} modules
+        </span>
+        <span className="text-[11px] text-[#606F49]">Swipe or scroll sideways</span>
+      </div>
+
       <div
-        data-sr-hscroll-pin=""
-        className="sticky top-[calc(var(--pq-header-h,56px)+2.85rem)] w-full max-w-full overflow-hidden rounded-2xl border border-[#ddead1] bg-[#EEF3E9]/65 p-4 shadow-card sm:top-[calc(var(--pq-header-h,64px)+3.25rem)] sm:p-5"
+        role="region"
+        aria-label="Module library. Scroll horizontally to browse."
+        tabIndex={0}
+        className="pq-scroll-x flex w-full max-w-full min-w-0 snap-x snap-proximity gap-3 pb-3 pt-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3F7A2E] sm:gap-4"
       >
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#245A1F]">
-            Scroll to browse {modules.length} modules
-          </span>
-          <div className="h-1.5 w-20 overflow-hidden rounded-full bg-[#ddead1] sm:w-28">
-            <div
-              data-sr-hscroll-progress=""
-              className="h-full w-full origin-left scale-x-0 rounded-full bg-[#245A1F]"
-            />
-          </div>
-        </div>
+        {modules.map((module) => {
+          const percent = module.progress?.percent ?? 0;
+          const resumeHref = module.progress?.last_section_id
+            ? `/study/${module.slug}?s=${module.progress.last_section_id}`
+            : `/study/${module.slug}`;
 
-        {/* Sideways translated track - strictly clipped inside overflow-hidden pin */}
-        <div
-          data-sr-hscroll-track=""
-          className="flex w-max gap-3 py-1 sm:gap-4"
-        >
-          {modules.map((module) => {
-            const percent = module.progress?.percent ?? 0;
-            const resumeHref = module.progress?.last_section_id
-              ? `/study/${module.slug}?s=${module.progress.last_section_id}`
-              : `/study/${module.slug}`;
-
-            return (
-              <Link
-                key={module.id}
-                href={resumeHref}
-                className="group flex w-[256px] shrink-0 flex-col justify-between rounded-2xl border border-[#ddead1] bg-white p-4 shadow-news active:scale-[0.99] hover:border-[#87ab69] sm:w-[296px] sm:p-5"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {module.subject ? (
-                        <Badge tone="leaf">{module.subject.name}</Badge>
-                      ) : (
-                        <Badge tone="sage">Core Module</Badge>
-                      )}
-                    </div>
-                    <ProgressRing percent={percent} size={38} />
+          return (
+            <Link
+              key={module.id}
+              href={resumeHref}
+              className="group flex min-w-0 w-[calc(100vw-4.125rem)] max-w-[256px] shrink-0 snap-start flex-col justify-between rounded-2xl border border-[#ddead1] bg-white p-4 shadow-news transition-[transform,border-color,box-shadow] duration-200 ease-out active:scale-[0.99] hover:-translate-y-0.5 hover:border-[#87ab69] hover:shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E] sm:w-[296px] sm:max-w-none sm:p-5 cursor-pointer"
+            >
+              <div className="min-w-0">
+                <div className="flex min-w-0 items-start justify-between gap-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                    {module.subject ? (
+                      <Badge tone="leaf" className="max-w-full break-words [overflow-wrap:anywhere]">
+                        {module.subject.name}
+                      </Badge>
+                    ) : (
+                      <Badge tone="sage">Core Module</Badge>
+                    )}
                   </div>
-
-                  <h4 className="mt-3 text-base font-bold leading-snug text-[#0F2E12] transition-colors group-hover:text-[#245A1F]">
-                    {module.title}
-                  </h4>
-
-                  {module.subtitle && (
-                    <p className="mt-1 text-xs leading-relaxed text-[#606F49]">
-                      {module.subtitle}
-                    </p>
-                  )}
+                  <ProgressRing percent={percent} size={38} />
                 </div>
 
-                <div className="mt-4 border-t border-[#EEF3E9] pt-3">
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EEF3E9]">
-                    <div
-                      className="h-full rounded-full bg-[#3F7A2E]"
-                      style={{ width: `${Math.max(0, Math.min(100, percent))}%` }}
+                <h4 className="mt-3 min-w-0 break-words text-base font-bold leading-snug text-[#0F2E12] [overflow-wrap:anywhere] transition-colors group-hover:text-[#245A1F]">
+                  {module.title}
+                </h4>
+
+                {module.subtitle && (
+                  <p className="mt-1 min-w-0 break-words text-xs leading-relaxed text-[#606F49] [overflow-wrap:anywhere]">
+                    {module.subtitle}
+                  </p>
+                )}
+              </div>
+
+              <div className="mt-4 border-t border-[#EEF3E9] pt-3">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EEF3E9]">
+                  <div
+                    className="h-full rounded-full bg-[#3F7A2E]"
+                    style={{ width: `${Math.max(0, Math.min(100, percent))}%` }}
+                  />
+                </div>
+                <div className="mt-2.5 flex items-center justify-between text-xs">
+                  <span className="text-[11px] font-medium text-[#606F49]">
+                    {module.difficulty ? module.difficulty : "Core"}
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-semibold text-[#245A1F]">
+                    <span>{percent > 0 && percent < 100 ? "Resume" : "Open"}</span>
+                    <ArrowRight
+                      className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                      strokeWidth={2}
+                      aria-hidden="true"
                     />
-                  </div>
-                  <div className="mt-2.5 flex items-center justify-between text-xs">
-                    <span className="text-[11px] font-medium text-[#606F49]">
-                      {module.difficulty ? module.difficulty : "Core"}
-                    </span>
-                    <span className="inline-flex items-center gap-1 font-semibold text-[#245A1F]">
-                      <span>{percent > 0 && percent < 100 ? "Resume" : "Open"}</span>
-                      <ArrowRight
-                        className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
-                        strokeWidth={2}
-                        aria-hidden="true"
-                      />
-                    </span>
-                  </div>
+                  </span>
                 </div>
-              </Link>
-            );
-          })}
-        </div>
+              </div>
+            </Link>
+          );
+        })}
       </div>
     </div>
   );

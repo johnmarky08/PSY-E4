@@ -192,7 +192,7 @@ export function ModuleAssessmentClient({
         >
           <Link
             href={`/admin/modules/${data.moduleId}/edit`}
-            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm"
+            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm cursor-pointer"
           >
             Module Content
           </Link>
@@ -201,13 +201,13 @@ export function ModuleAssessmentClient({
           </span>
           <Link
             href={`/admin/modules/${data.moduleId}/preview`}
-            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm"
+            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm cursor-pointer"
           >
             Student Preview
           </Link>
           <Link
             href={`/admin/modules/${data.moduleId}/report`}
-            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm"
+            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm cursor-pointer"
           >
             Missed Terms
           </Link>
@@ -389,7 +389,7 @@ export function ModuleAssessmentClient({
                         name="correct-choice"
                         checked={correctChoiceId === c.id}
                         onChange={() => setCorrectChoiceId(c.id)}
-                        className="accent-[#245A1F]"
+                        className="accent-[#245A1F] cursor-pointer"
                       />
                       <span className="text-xs font-bold uppercase text-[#0F2E12]">
                         {c.id}.
@@ -429,7 +429,7 @@ export function ModuleAssessmentClient({
                       type="radio"
                       checked={tfAnswer === true}
                       onChange={() => setTfAnswer(true)}
-                      className="accent-[#245A1F]"
+                      className="accent-[#245A1F] cursor-pointer"
                     />
                     <span>True</span>
                   </label>
@@ -438,7 +438,7 @@ export function ModuleAssessmentClient({
                       type="radio"
                       checked={tfAnswer === false}
                       onChange={() => setTfAnswer(false)}
-                      className="accent-[#245A1F]"
+                      className="accent-[#245A1F] cursor-pointer"
                     />
                     <span>False</span>
                   </label>
@@ -657,19 +657,19 @@ export function ModuleReportClient({
         >
           <Link
             href={`/admin/modules/${moduleId}/edit`}
-            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm"
+            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm cursor-pointer"
           >
             Module Content
           </Link>
           <Link
             href={`/admin/modules/${moduleId}/questions`}
-            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm"
+            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm cursor-pointer"
           >
             Questions &amp; Flashcards
           </Link>
           <Link
             href={`/admin/modules/${moduleId}/preview`}
-            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm"
+            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm cursor-pointer"
           >
             Student Preview
           </Link>

@@ -69,7 +69,7 @@ function layout(opts: { preheader: string; heading: string; subheading: string; 
                 </td>
               </tr>
             </table>
-            <div style="margin-top:20px;font-size:11px;font-weight:500;color:${C.mist};">College of Arts &amp; Sciences &nbsp;&rsaquo;&nbsp; <span style="color:#DCEBCA;">Student Access</span></div>
+            <div style="margin-top:20px;font-size:11px;font-weight:500;color:${C.mist};">Bachelor of Science in Psychology &nbsp;&rsaquo;&nbsp; <span style="color:#DCEBCA;">Student Access</span></div>
             <h1 style="margin:6px 0 0;font-size:26px;font-weight:700;letter-spacing:-0.025em;line-height:1.16;color:#ffffff;">${escapeHtml(opts.heading)}</h1>
             <p style="margin:6px 0 0;font-size:13px;line-height:1.6;color:${C.mist};">${escapeHtml(opts.subheading)}</p>
           </td>
@@ -85,7 +85,7 @@ function layout(opts: { preheader: string; heading: string; subheading: string; 
         <!-- Footer -->
         <tr>
           <td align="center" style="padding:22px 16px 0;font-size:11px;line-height:1.6;color:${C.sage};">
-            <div style="font-weight:600;color:${C.olive};">PSY E4 &middot; College of Arts &amp; Sciences</div>
+            <div style="font-weight:600;color:${C.olive};">PSY E4 &middot; Bachelor of Science in Psychology</div>
             <div style="margin-top:4px;">Read, practice, and master core psychology.</div>
             <div style="margin-top:4px;">This is an automated message &mdash; replies are not monitored.</div>
           </td>
@@ -155,7 +155,7 @@ export function passwordResetEmail(opts: {
     "",
     "Didn't ask for this? Ignore this email. Your password stays the same.",
     "",
-    "PSY E4 · College of Arts & Sciences",
+    "PSY E4 · Bachelor of Science in Psychology",
   ].join("\n");
 
   return {

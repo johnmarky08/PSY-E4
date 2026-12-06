@@ -1,10 +1,99 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth/guards";
 import { ActionError, check, runAction } from "@/lib/server/action";
-import { nextReview } from "@/lib/flashcards/leitner";
-import { readingProgressSchema, reviewFlashcardSchema } from "@/lib/validation/schemas";
+import { nextReview, type UserFlashcardType } from "@/lib/flashcards/leitner";
+import {
+  createUserFlashcardSchema,
+  deleteUserFlashcardSchema,
+  readingProgressSchema,
+  reviewFlashcardSchema,
+} from "@/lib/validation/schemas";
 import type { ActionResult } from "@/lib/result";
+
+/** Create a private student flashcard; optional module assignment only organizes the owner's deck. */
+export async function createUserFlashcard(
+  input: unknown,
+): Promise<
+  ActionResult<{
+    id: string;
+    module_id: string | null;
+    card_type: UserFlashcardType;
+    front: string;
+    back: string;
+    choices: string[];
+    explanation: string | null;
+    box: null;
+    next_review_at: null;
+    created_at: string;
+  }>
+> {
+  return runAction("createUserFlashcard", async () => {
+    const { supabase, user } = await requireUser();
+    const value = createUserFlashcardSchema.parse(input);
+
+    if (value.moduleId) {
+      const { data: visibleModule } = await supabase
+        .from("modules")
+        .select("id")
+        .eq("id", value.moduleId)
+        .eq("status", "published")
+        .is("deleted_at", null)
+        .maybeSingle();
+      if (!visibleModule) throw new ActionError("NOT_FOUND");
+    }
+
+    const row = check(
+      await supabase
+        .from("user_flashcards")
+        .insert({
+          user_id: user.id,
+          module_id: value.moduleId,
+          card_type: value.cardType,
+          front: value.front,
+          back: value.back,
+          choices: value.choices,
+          explanation: value.explanation,
+        })
+        .select("id, module_id, card_type, front, back, choices, explanation, box, next_review_at, created_at")
+        .single(),
+    );
+    if (!row) throw new ActionError("INTERNAL");
+
+    revalidatePath("/practice/flashcards");
+    return {
+      id: row.id,
+      module_id: row.module_id,
+      card_type: row.card_type as UserFlashcardType,
+      front: row.front,
+      back: row.back,
+      choices: row.choices,
+      explanation: row.explanation,
+      box: null,
+      next_review_at: null,
+      created_at: row.created_at,
+    };
+  });
+}
+
+/** Delete one private card, scoped to its owner even when called outside the UI. */
+export async function deleteUserFlashcard(input: unknown): Promise<ActionResult<{ id: string }>> {
+  return runAction("deleteUserFlashcard", async () => {
+    const { supabase, user } = await requireUser();
+    const { id } = deleteUserFlashcardSchema.parse(input);
+    const { data: deleted } = await supabase
+      .from("user_flashcards")
+      .delete()
+      .eq("id", id)
+      .eq("user_id", user.id)
+      .select("id")
+      .maybeSingle();
+    if (!deleted) throw new ActionError("NOT_FOUND");
+    revalidatePath("/practice/flashcards");
+    return { id: deleted.id };
+  });
+}
 
 /**
  * Upsert reading progress. The section's index and the total are recomputed
@@ -24,14 +113,17 @@ export async function saveReadingProgress(input: unknown): Promise<ActionResult<
     const ids = (sections ?? []).map((s) => s.id as string);
     const index = ids.indexOf(sectionId);
     if (index === -1) throw new ActionError("NOT_FOUND"); // not visible to this user
-    const percent = Math.min(100, Math.round(((index + 1) / ids.length) * 100));
+    const reachedPercent = Math.min(100, Math.round(((index + 1) / ids.length) * 100));
 
     const { data: existing } = await supabase
       .from("reading_progress")
-      .select("completed_at")
+      .select("percent, completed_at")
       .eq("user_id", user.id)
       .eq("module_id", moduleId)
       .maybeSingle();
+    // Progress is a high-water mark: reading or navigating backward should not
+    // erase sections the learner already reached.
+    const percent = Math.max(reachedPercent, existing?.percent ?? 0);
     const completed_at = existing?.completed_at ?? (percent === 100 ? new Date().toISOString() : null);
 
     check(
@@ -48,11 +140,40 @@ export async function saveReadingProgress(input: unknown): Promise<ActionResult<
 export async function reviewFlashcard(input: unknown): Promise<ActionResult<{ box: number; nextReviewAt: string }>> {
   return runAction("reviewFlashcard", async () => {
     const { supabase, user } = await requireUser();
-    const { keyTermId, manualFlashcardId, result } = reviewFlashcardSchema.parse(input);
+    const { keyTermId, manualFlashcardId, personalFlashcardId, result } =
+      reviewFlashcardSchema.parse(input);
+
+    if (personalFlashcardId) {
+      const { data: card } = await supabase
+        .from("user_flashcards")
+        .select("id, box, review_count")
+        .eq("id", personalFlashcardId)
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (!card) throw new ActionError("NOT_FOUND");
+
+      const { box, nextReviewAt } = nextReview(card.box ?? 1, result);
+      const nextReviewIso = nextReviewAt.toISOString();
+      check(
+        await supabase
+          .from("user_flashcards")
+          .update({
+            box,
+            next_review_at: nextReviewIso,
+            last_reviewed_at: new Date().toISOString(),
+            review_count: (card.review_count ?? 0) + 1,
+          })
+          .eq("id", personalFlashcardId)
+          .eq("user_id", user.id),
+      );
+      revalidatePath("/", "layout");
+      return { box, nextReviewAt: nextReviewIso };
+    }
+
     const column = keyTermId ? "key_term_id" : "manual_flashcard_id";
     const cardId = (keyTermId ?? manualFlashcardId) as string;
 
-    // The card must be visible to this user (RLS filters disabled terms and unpublished modules).
+    // RLS filters disabled terms and unpublished modules from the public card set.
     const { data: card } = await supabase
       .from(keyTermId ? "key_terms" : "manual_flashcards")
       .select("id")
@@ -86,6 +207,7 @@ export async function reviewFlashcard(input: unknown): Promise<ActionResult<{ bo
         throw new ActionError("INTERNAL");
       }
     }
+    revalidatePath("/", "layout");
     return { box, nextReviewAt: values.next_review_at };
   });
 }

@@ -47,6 +47,10 @@ import {
   getPreviewProfileOverrides,
   savePreviewProfileOverrides,
 } from "@/lib/preview-store";
+import {
+  normalizeCourseName,
+  PSYCHOLOGY_COURSE_NAME,
+} from "@/lib/course";
 
 const YEAR_OPTIONS = [
   { value: "", label: "Not Specified" },
@@ -115,9 +119,10 @@ export function AccountClient({
     [data.profile, previewOverrides],
   );
 
+  const initialCourse = normalizeCourseName(data.profile.course);
   const [displayName, setDisplayName] = useState(data.profile.display_name);
   const [username, setUsername] = useState(data.profile.username);
-  const [course, setCourse] = useState(data.profile.course ?? "");
+  const [course, setCourse] = useState(initialCourse);
   const [yearLevel, setYearLevel] = useState(
     data.profile.year_level ? String(data.profile.year_level) : "",
   );
@@ -126,7 +131,7 @@ export function AccountClient({
   const [savedProfile, setSavedProfile] = useState(() => ({
     displayName: data.profile.display_name,
     username: data.profile.username,
-    course: data.profile.course ?? "",
+    course: initialCourse,
     yearLevel: data.profile.year_level ? String(data.profile.year_level) : "",
     section: data.profile.section ?? "",
   }));
@@ -408,7 +413,7 @@ export function AccountClient({
         <div
           aria-hidden="true"
           data-sr-parallax="0.24"
-          className="pointer-events-none absolute -inset-y-10 inset-x-0"
+          className="pq-page-header-glow pointer-events-none absolute -inset-y-10 inset-x-0"
           style={{
             backgroundImage:
               "radial-gradient(circle at 82% 24%, rgba(169,199,139,0.18) 0%, transparent 45%), linear-gradient(135deg, #0F2E12 0%, #173F1A 60%, #245A1F 100%)",
@@ -428,7 +433,7 @@ export function AccountClient({
           {/* Sub-route Navigation Pills */}
           <nav
             aria-label="Account sections"
-            className="pq-scroll-x mt-5 flex items-center gap-2 pb-2.5"
+            className="pq-scroll-x mt-5 flex items-center gap-2 pb-1"
           >
             {(
               [
@@ -448,7 +453,7 @@ export function AccountClient({
                   key={tab.id}
                   href={tab.href}
                   aria-current={active ? "page" : undefined}
-                  className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-200 ${
+                  className={`cursor-pointer inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-200 ${
                     active
                       ? "bg-[#E6F0DF] text-[#0F2E12] shadow-2xs"
                       : "border border-[#3F7A2E]/70 bg-[#163B19]/80 text-[#DCEBCA] hover:bg-[#245A1F]"
@@ -470,7 +475,7 @@ export function AccountClient({
       </section>
 
       {/* ELEVATED WORKSPACE SHEET */}
-      <div className="relative z-10 -mt-5 w-full max-w-full rounded-t-[26px] border-t border-[#ddead1] bg-[#FCFDFB] px-4 pb-12 pt-5 shadow-sheet sm:mx-auto sm:-mt-10 sm:max-w-7xl sm:rounded-none sm:border-0 sm:bg-transparent sm:px-6 sm:pt-0 sm:shadow-none lg:px-8">
+      <div className="relative z-10 -mt-5 w-full max-w-full rounded-t-[26px] border-t border-[#ddead1] bg-[#FCFDFB] px-4 pb-12 pt-5 shadow-sheet sm:mx-auto sm:-mt-10 sm:max-w-7xl sm:rounded-[30px] sm:border-0 sm:bg-transparent sm:px-6 sm:pt-10 sm:shadow-none lg:px-8">
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12 lg:gap-6">
           {/* LEFT COLUMN: EDIT PROFILE & SECURITY */}
           <div className="min-w-0 space-y-5 lg:col-span-7">
@@ -591,7 +596,7 @@ export function AccountClient({
                           id="acc-course"
                           type="text"
                           maxLength={80}
-                          placeholder="BS Psychology"
+                          placeholder={PSYCHOLOGY_COURSE_NAME}
                           value={course}
                           onChange={(e) => setCourse(e.target.value)}
                           className="mt-1.5 min-h-11 w-full rounded-xl border border-[#c7ddb5] bg-white px-3.5 py-2.5 text-sm text-[#0F2E12] focus:border-[#245A1F] focus:outline-none focus:ring-2 focus:ring-[#245A1F]/15"
@@ -886,7 +891,7 @@ export function AccountClient({
                         <li key={att.id} className="py-3.5">
                           <Link
                             href={href}
-                            className="flex items-center justify-between gap-3 rounded-xl px-2 py-1 transition-colors hover:bg-[#F8FAF6]"
+                            className="flex items-center justify-between gap-3 rounded-xl px-2 py-1 transition-colors hover:bg-[#F8FAF6] cursor-pointer"
                           >
                             <div className="min-w-0">
                               <p className="text-sm font-semibold text-[#0F2E12]">
@@ -944,7 +949,7 @@ export function AccountClient({
                 {activeView !== "progress" && (
                   <Link
                     href="/account/progress"
-                    className="shrink-0 whitespace-nowrap text-xs font-semibold text-[#245A1F] hover:underline"
+                    className="shrink-0 whitespace-nowrap text-xs font-semibold text-[#245A1F] hover:underline cursor-pointer"
                   >
                     Full History
                   </Link>
@@ -993,7 +998,7 @@ export function AccountClient({
                         <li key={att.id} className="py-2.5">
                           <Link
                             href={href}
-                            className="flex items-center justify-between gap-3 transition-colors hover:text-[#245A1F]"
+                            className="flex items-center justify-between gap-3 transition-colors hover:text-[#245A1F] cursor-pointer"
                           >
                             <div className="min-w-0">
                               <p className="text-sm font-medium text-[#0F2E12]">

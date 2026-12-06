@@ -49,11 +49,11 @@ export function AuthShell({
   return (
     <div className="w-full max-w-full overflow-x-clip sm:pb-12">
       {/* Mobile-First Compact Deep Moss Header with Pattern 6 - Parallax backdrop */}
-      <section className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
+      <section data-pq-page-header="" className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
           data-sr-parallax="0.26"
-          className="pointer-events-none absolute -inset-y-8 inset-x-0"
+          className="pq-page-header-glow pointer-events-none absolute -inset-y-8 inset-x-0"
           style={{
             backgroundImage:
               "radial-gradient(circle at 82% 30%, rgba(169,199,139,0.16) 0%, transparent 45%), linear-gradient(135deg, #0F2E12 0%, #163B19 58%, #245A1F 100%)",
@@ -115,7 +115,7 @@ export function AuthShell({
       <div className="relative z-10 -mt-5 w-full max-w-full sm:mx-auto sm:-mt-10 sm:max-w-lg sm:px-6 lg:max-w-5xl lg:px-8">
         <div className="min-w-0 w-full max-w-full overflow-hidden rounded-t-[26px] border-t border-[#ddead1] bg-white shadow-sheet sm:rounded-3xl sm:border sm:shadow-card lg:grid lg:grid-cols-12">
           {/* Left Institutional Highlights Panel (Desktop lg+) */}
-          <aside className="hidden min-w-0 flex-col justify-between bg-[#0F2E12] p-8 text-white lg:col-span-5 lg:flex">
+          <aside data-pq-page-header="" className="hidden min-w-0 flex-col justify-between bg-[#0F2E12] p-8 text-white lg:col-span-5 lg:flex">
             <div className="space-y-6">
               <div>
                 <div className="flex items-center gap-3">
@@ -185,7 +185,7 @@ export function AuthShell({
               <div
                 role="tablist"
                 aria-label="Authentication mode"
-                className="relative mb-6 grid grid-cols-2 gap-1 rounded-xl border border-[#ddead1] bg-[#EEF3E9] p-1"
+                className="relative mb-6 grid grid-cols-2 gap-1 rounded-xl border border-[#ddead1] bg-[#EEF3E9] p-1 cursor-pointer"
               >
                 {/* Gliding light-green active tab indicator */}
                 <span
@@ -200,9 +200,9 @@ export function AuthShell({
                   href={loginHref}
                   role="tab"
                   aria-selected={activeTab === "login"}
-                  className={`relative z-10 flex min-h-10 min-w-0 items-center justify-center rounded-lg text-center text-[13px] font-semibold sm:text-sm transition-colors duration-200 outline-none ${
+                  className={`cursor-pointer relative z-10 flex min-h-10 min-w-0 items-center justify-center rounded-lg text-center text-[13px] font-semibold sm:text-sm transition-colors duration-200 outline-none ${
                     activeTab === "login"
-                      ? "pq-nav-active-text text-[#0F2E12]"
+                      ? "pq-nav-active-text pq-nav-active-accent-text text-[#0F2E12]"
                       : "text-[#4b6043] hover:text-[#0F2E12]"
                   }`}
                 >
@@ -212,9 +212,9 @@ export function AuthShell({
                   href={signupHref}
                   role="tab"
                   aria-selected={activeTab === "signup"}
-                  className={`relative z-10 flex min-h-10 min-w-0 items-center justify-center rounded-lg text-center text-[13px] font-semibold sm:text-sm transition-colors duration-200 outline-none ${
+                  className={`cursor-pointer relative z-10 flex min-h-10 min-w-0 items-center justify-center rounded-lg text-center text-[13px] font-semibold sm:text-sm transition-colors duration-200 outline-none ${
                     activeTab === "signup"
-                      ? "pq-nav-active-text text-[#0F2E12]"
+                      ? "pq-nav-active-text pq-nav-active-accent-text text-[#0F2E12]"
                       : "text-[#4b6043] hover:text-[#0F2E12]"
                   }`}
                 >

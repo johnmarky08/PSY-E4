@@ -1,10 +1,16 @@
 import "server-only";
 
 import { cache } from "react";
+import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ActionError } from "@/lib/server/action";
+import { isMissingTutorialPromptColumn } from "@/lib/auth/profile-db-error";
+import {
+  isTutorialPromptCompletedForUser,
+  TUTORIAL_PROMPT_COMPLETED_COOKIE,
+} from "@/lib/auth/tutorial-onboarding";
 import type { Profile } from "@/types/db";
 
 /** The signed-in user, taken from the verified JWT (only what the app reads). */
@@ -16,8 +22,9 @@ export type AuthContext = {
   profile: Profile;
 };
 
-const PROFILE_COLUMNS =
+const PROFILE_COLUMNS_BASE =
   "id, username, display_name, avatar_url, course, year_level, section, role, is_active, onboarded, username_changed_at, created_at";
+const PROFILE_COLUMNS = `${PROFILE_COLUMNS_BASE}, tutorial_prompt_completed`;
 
 /**
  * Loads the verified user and their profile. Memoized per request.
@@ -41,12 +48,45 @@ export const getAuthContext = cache(async (): Promise<AuthContext | null> => {
   const { data, error } = await supabase.auth.getClaims();
   const claims = data?.claims;
   if (error || !claims?.sub) return null;
-  const { data: profile } = await supabase
+  const cookieStore = await cookies();
+  const tutorialCookieUserId = cookieStore.get(TUTORIAL_PROMPT_COMPLETED_COOKIE)?.value;
+  let { data: profile, error: profileError } = await supabase
     .from("profiles")
     .select(PROFILE_COLUMNS)
     .eq("id", claims.sub)
     .maybeSingle<Profile>();
-  if (!profile) return null;
+
+  // Keep the app usable while a deployment's Supabase migrations are catching up.
+  // Migration 0024 adds this field; without it, load the profile without the new
+  // column and let a user-scoped cookie remember the tutorial choice until the
+  // database migration is available. Default to pending so new accounts are not
+  // silently skipped during that rollout window.
+  if (isMissingTutorialPromptColumn(profileError)) {
+    const legacy = await supabase
+      .from("profiles")
+      .select(PROFILE_COLUMNS_BASE)
+      .eq("id", claims.sub)
+      .maybeSingle();
+    profileError = legacy.error;
+    if (legacy.data) {
+      profile = {
+        ...legacy.data,
+        tutorial_prompt_completed: isTutorialPromptCompletedForUser(tutorialCookieUserId, claims.sub),
+      } as Profile;
+    } else {
+      profile = null;
+    }
+  }
+  if (
+    profile &&
+    !profile.tutorial_prompt_completed &&
+    isTutorialPromptCompletedForUser(tutorialCookieUserId, claims.sub)
+  ) {
+    // A stale PostgREST schema cache can report the column missing even after it
+    // was added; keep honoring the account-scoped choice until the DB write lands.
+    profile = { ...profile, tutorial_prompt_completed: true };
+  }
+  if (profileError || !profile) return null;
   const email = typeof claims.email === "string" && claims.email ? claims.email : null;
   return { supabase, user: { id: claims.sub, email }, profile };
 });

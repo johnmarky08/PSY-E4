@@ -26,6 +26,15 @@ const SIZE_MAP: Record<LogoSize, string> = {
   "2xl": "h-28 w-28 sm:h-32 sm:w-32",
 };
 
+function logoThemeTone(color?: string): "deep" | "accent" | "light" | "sage" | "ink" {
+  const normalized = color?.toUpperCase();
+  if (["#143D17", "#163418", "#1C471E"].includes(normalized ?? "")) return "deep";
+  if (["#407737", "#437939", "#58883C", "#5E9545"].includes(normalized ?? "")) return "accent";
+  if (["#7FAA4D", "#AAD569"].includes(normalized ?? "")) return "light";
+  if (normalized === "#909A72") return "sage";
+  return "ink";
+}
+
 export const POST_LOGIN_LOGO_GATE_FINISHED_EVENT = "pq:logo-gate-finished";
 
 const POST_LOGIN_SESSION_KEY = "pq_post_login_logo";
@@ -54,6 +63,7 @@ export function markPostLoginLogoPending() {
   try {
     window.sessionStorage.setItem(POST_LOGIN_SESSION_KEY, "pending");
     window.sessionStorage.removeItem(SESSION_ANIMATED_KEY);
+    document.documentElement.removeAttribute("data-pq-logo-gate-finished");
     document.cookie = `${POST_LOGIN_COOKIE}=1; Path=/; Max-Age=120; SameSite=Lax`;
   } catch {
     // ignore storage errors
@@ -81,6 +91,7 @@ export function markSignedOutForRelogin() {
   try {
     window.sessionStorage.removeItem(POST_LOGIN_SESSION_KEY);
     window.sessionStorage.removeItem(SESSION_ANIMATED_KEY);
+    document.documentElement.removeAttribute("data-pq-logo-gate-finished");
     clearCookieFlag(POST_LOGIN_COOKIE);
   } catch {
     // ignore storage errors
@@ -134,6 +145,8 @@ export function PsyE4LogoMark({
           <path
             key={p.index}
             d={p.d}
+            data-pq-logo-fill={p.fill ? logoThemeTone(p.fill) : undefined}
+            data-pq-logo-stroke={p.stroke ? logoThemeTone(p.stroke) : undefined}
             fill={p.fill}
             stroke={p.stroke}
             strokeWidth={p.strokeWidth}
@@ -207,6 +220,7 @@ export function PsyE4StructuralBuild({
 }) {
   return (
     <div
+      data-pq-logo-mark=""
       className={`relative inline-flex items-center justify-center select-none ${className}`}
     >
       {/* Stage 6 (1960ms - 2560ms): Official White Rounded-Square Background appears behind the built structure */}
@@ -257,6 +271,8 @@ export function PsyE4StructuralBuild({
               <path
                 key={p.index}
                 d={p.d}
+                data-pq-logo-fill={p.fill ? logoThemeTone(p.fill) : undefined}
+                data-pq-logo-stroke={p.stroke ? logoThemeTone(p.stroke) : undefined}
                 fill={p.fill}
                 stroke={p.stroke}
                 strokeWidth={p.strokeWidth}
@@ -279,6 +295,8 @@ export function PsyE4StructuralBuild({
           <path
             key={p.index}
             d={p.d}
+            data-pq-logo-fill={p.fill ? logoThemeTone(p.fill) : undefined}
+            data-pq-logo-stroke={p.stroke ? logoThemeTone(p.stroke) : undefined}
             fill={p.fill}
             stroke={p.stroke}
             strokeWidth={p.strokeWidth}
@@ -304,6 +322,7 @@ export function PsyE4StructuralBuild({
               pathLength={1}
               d={pathDef.d}
               fill="none"
+              data-pq-logo-stroke={logoThemeTone(trace.stroke)}
               stroke={trace.stroke}
               strokeWidth={trace.strokeWidth}
               strokeLinecap="round"
@@ -367,6 +386,11 @@ function PostLoginLogoGateInner() {
     }
   }, []);
 
+  const signalGateFinished = useCallback(() => {
+    document.documentElement.dataset.pqLogoGateFinished = "1";
+    window.dispatchEvent(new Event(POST_LOGIN_LOGO_GATE_FINISHED_EVENT));
+  }, []);
+
   const finishAndDismiss = useCallback(() => {
     clearGateTimers();
     consumeStorageFlags();
@@ -375,10 +399,10 @@ function PostLoginLogoGateInner() {
     setPhase("exiting");
     const hideId = window.setTimeout(() => {
       setPhase("hidden");
-      window.dispatchEvent(new Event(POST_LOGIN_LOGO_GATE_FINISHED_EVENT));
+      signalGateFinished();
     }, 340);
     activeTimersRef.current.push(hideId);
-  }, [clearGateTimers, consumeStorageFlags, releaseAppShell]);
+  }, [clearGateTimers, consumeStorageFlags, releaseAppShell, signalGateFinished]);
 
   useLayoutEffect(() => {
     if (typeof window === "undefined") return;
@@ -388,6 +412,7 @@ function PostLoginLogoGateInner() {
     if (isAuthRoute) {
       clearGateTimers();
       wasOnAuthRouteRef.current = true;
+      document.documentElement.removeAttribute("data-pq-logo-gate-finished");
       releaseAppShell();
       try {
         window.sessionStorage.removeItem(SESSION_ANIMATED_KEY);
@@ -431,12 +456,14 @@ function PostLoginLogoGateInner() {
       wasOnAuthRouteRef.current = false;
       consumeStorageFlags();
       releaseAppShell();
+      signalGateFinished();
       const hideImmediateId = window.setTimeout(() => setPhase("hidden"), 0);
       activeTimersRef.current = [hideImmediateId];
       return;
     }
 
     // Hide underlying web landing BEFORE browser paint so the logo animation appears FIRST
+    document.documentElement.removeAttribute("data-pq-logo-gate-finished");
     document.documentElement.dataset.pqLogoGate = "1";
     clearGateTimers();
 
@@ -462,7 +489,7 @@ function PostLoginLogoGateInner() {
     const hideId = window.setTimeout(() => {
       releaseAppShell();
       setPhase("hidden");
-      window.dispatchEvent(new Event(POST_LOGIN_LOGO_GATE_FINISHED_EVENT));
+      signalGateFinished();
     }, 3240);
 
     activeTimersRef.current = [startId, completeId, exitId, hideId];
@@ -476,6 +503,7 @@ function PostLoginLogoGateInner() {
     isAuthRoute,
     pathname,
     releaseAppShell,
+    signalGateFinished,
   ]);
 
   useEffect(() => {

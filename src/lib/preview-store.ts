@@ -9,6 +9,7 @@ import { challengeScore, practiceScore, type ChallengeBreakdown } from "@/lib/qu
 import { selectAndGenerate } from "@/lib/quiz/select";
 import type { PoolTerm } from "@/lib/quiz/types";
 import type { Choice, DifficultyLevel, ExamPeriod, QuestionType } from "@/types/db";
+import type { UserFlashcardType } from "@/lib/flashcards/leitner";
 
 export type PreviewStoredItem = {
   id: string;
@@ -62,8 +63,11 @@ export type PreviewProfileOverrides = {
 
 const ATTEMPTS_KEY = "pq:preview:attempts:v1";
 const FLASHCARDS_KEY = "pq:preview:flashcards:v1";
+const USER_FLASHCARDS_KEY = "pq:preview:user-flashcards:v1";
 const PROFILE_KEY = "pq:preview:profile:v1";
 const UPLOADED_MODULES_KEY = "pq:preview:uploaded-modules:v1";
+
+export const PREVIEW_USER_FLASHCARDS_MUTATED_EVENT = "pq-preview-user-flashcards-mutated";
 
 export type PreviewUploadedModule = {
   id: string;
@@ -411,6 +415,47 @@ export function getPreviewFlashcardState(): PreviewFlashcardState {
   return safeReadJson<PreviewFlashcardState>(FLASHCARDS_KEY, {});
 }
 
+export type PreviewUserFlashcard = {
+  id: string;
+  module_id: string | null;
+  card_type: UserFlashcardType;
+  front: string;
+  back: string;
+  choices: string[];
+  explanation: string | null;
+  created_at: string;
+};
+
+export function getPreviewUserFlashcards(): PreviewUserFlashcard[] {
+  return safeReadJson<PreviewUserFlashcard[]>(USER_FLASHCARDS_KEY, []);
+}
+
+export function createPreviewUserFlashcard(
+  input: Omit<PreviewUserFlashcard, "id" | "created_at">,
+): PreviewUserFlashcard {
+  const card: PreviewUserFlashcard = {
+    ...input,
+    id: crypto.randomUUID(),
+    created_at: new Date().toISOString(),
+  };
+  safeWriteJson(USER_FLASHCARDS_KEY, [card, ...getPreviewUserFlashcards()]);
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(PREVIEW_USER_FLASHCARDS_MUTATED_EVENT));
+  }
+  return card;
+}
+
+export function deletePreviewUserFlashcard(id: string): boolean {
+  const current = getPreviewUserFlashcards();
+  const next = current.filter((card) => card.id !== id);
+  if (next.length === current.length) return false;
+  safeWriteJson(USER_FLASHCARDS_KEY, next);
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(PREVIEW_USER_FLASHCARDS_MUTATED_EVENT));
+  }
+  return true;
+}
+
 export function recordPreviewFlashcardReview(
   key: string,
   result: "know" | "learning",
@@ -585,7 +630,6 @@ export function trashPreviewCatalogModule(id: string) {
     trashedIds: Array.from(new Set([...cur.trashedIds, id])),
   };
   safeWriteJson(MODULE_MUTATIONS_KEY, next);
-  deletePreviewUploadedModule(id);
   emitModulesMutated();
 }
 

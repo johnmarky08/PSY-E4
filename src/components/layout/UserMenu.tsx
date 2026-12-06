@@ -1,6 +1,6 @@
 "use client";
 
-import React, {
+import {
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -14,15 +14,20 @@ import { usePathname } from "next/navigation";
 import {
   ArrowRight,
   BarChart3,
+  BookOpenCheck,
   ChevronDown,
   ChevronRight,
   CircleUser,
   KeyRound,
+  Maximize2,
+  Minimize2,
   ShieldCheck,
   User,
   X,
 } from "lucide-react";
 import { useOptimisticPathname } from "@/components/ui/NavigationFeedback";
+import { TutorialAccessModal } from "@/components/tutorial/TutorialExperience";
+import { toast } from "@/components/ui/Toaster";
 import { avatarUrl } from "@/lib/images/url";
 import { STUDENT_ACCOUNT_LINKS } from "@/lib/nav-data";
 import {
@@ -32,6 +37,15 @@ import {
 } from "@/lib/preview-store";
 import type { Profile } from "@/types/db";
 import { SignOutButton } from "./SignOutButton";
+
+type FullscreenDocument = Document & {
+  webkitFullscreenElement?: Element | null;
+  webkitExitFullscreen?: () => Promise<void> | void;
+};
+
+type FullscreenElement = HTMLElement & {
+  webkitRequestFullscreen?: () => Promise<void> | void;
+};
 
 function resolveAvatarSrc(raw?: string | null): string | null {
   // No picture: the menu shows the user's initial instead.
@@ -51,7 +65,7 @@ function resolveAvatarSrc(raw?: string | null): string | null {
 function AccountLinkIcon({ href, active }: { href: string; active?: boolean }) {
   const iconProps = {
     className: `h-4 w-4 shrink-0 ${
-      active ? "pq-nav-active-icon text-[#163F18]" : "text-[#3F7A2E]"
+      active ? "pq-nav-active-icon pq-nav-active-accent-icon text-[#163F18]" : "text-[#3F7A2E]"
     }`,
     strokeWidth: active ? 2.1 : 1.9,
     "aria-hidden": true as const,
@@ -76,7 +90,9 @@ export function UserMenu({
 
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
   const [livePatch, setLivePatch] = useState<PreviewProfileOverrides>({});
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
@@ -112,6 +128,24 @@ export function UserMenu({
     };
   }, [isPreviewMode]);
 
+  useEffect(() => {
+    const syncFullscreen = () => {
+      const fullscreenDocument = document as FullscreenDocument;
+      setIsFullscreen(Boolean(
+        fullscreenDocument.fullscreenElement ??
+          fullscreenDocument.webkitFullscreenElement,
+      ));
+    };
+
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    document.addEventListener("webkitfullscreenchange", syncFullscreen);
+    syncFullscreen();
+    return () => {
+      document.removeEventListener("fullscreenchange", syncFullscreen);
+      document.removeEventListener("webkitfullscreenchange", syncFullscreen);
+    };
+  }, []);
+
   const effectiveDisplayName =
     livePatch.display_name ?? profile.display_name;
   const effectiveUsername = livePatch.username ?? profile.username;
@@ -132,7 +166,7 @@ export function UserMenu({
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
   const glidePillRef = useRef<HTMLSpanElement | null>(null);
-  const itemRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const itemRefs = useRef<(HTMLElement | null)[]>([]);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const openMenu = useCallback(() => {
@@ -163,6 +197,62 @@ export function UserMenu({
       openMenu();
     }
   }, [mounted, visible, closeMenu, openMenu]);
+
+  const openTutorial = useCallback(() => {
+    closeMenu();
+    setTutorialOpen(true);
+  }, [closeMenu]);
+
+  const closeTutorial = useCallback(() => {
+    setTutorialOpen(false);
+    window.requestAnimationFrame(() => {
+      triggerRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    });
+  }, []);
+
+  const toggleMobileFullscreen = useCallback(async () => {
+    const fullscreenDocument = document as FullscreenDocument;
+    const activeFullscreenElement =
+      fullscreenDocument.fullscreenElement ??
+      fullscreenDocument.webkitFullscreenElement ??
+      null;
+
+    if (activeFullscreenElement) {
+      const exitFullscreen =
+        fullscreenDocument.exitFullscreen?.bind(fullscreenDocument) ??
+        fullscreenDocument.webkitExitFullscreen?.bind(fullscreenDocument);
+      if (!exitFullscreen) {
+        toast.info("Use your browser's fullscreen control to exit fullscreen.");
+        return;
+      }
+
+      try {
+        await exitFullscreen();
+        setIsFullscreen(false);
+        closeMenu();
+      } catch {
+        toast.error("The browser could not exit fullscreen mode.");
+      }
+      return;
+    }
+
+    const root = document.documentElement as FullscreenElement;
+    const enterFullscreen =
+      root.requestFullscreen?.bind(root) ??
+      root.webkitRequestFullscreen?.bind(root);
+    if (!enterFullscreen) {
+      toast.info("Fullscreen is not supported by this mobile browser.");
+      return;
+    }
+
+    try {
+      await enterFullscreen();
+      setIsFullscreen(true);
+      closeMenu();
+    } catch {
+      toast.info("The browser could not open fullscreen. Try its Add to Home Screen option.");
+    }
+  }, [closeMenu]);
 
   useEffect(() => {
     return () => {
@@ -216,6 +306,8 @@ export function UserMenu({
 
   const isAdmin = profile.role === "admin";
   const roleLabel = isAdmin ? "Admin" : "Student";
+  const tutorialItemIdx = STUDENT_ACCOUNT_LINKS.length + (isAdmin ? 1 : 0);
+  const mobileTutorialItemIdx = tutorialItemIdx + 1;
 
   const isActiveHighlight = isInsideAccountOrAdmin || visible;
 
@@ -226,7 +318,7 @@ export function UserMenu({
             <div
               aria-hidden="true"
               onClick={closeMenu}
-              className={`pq-overlay-scrim fixed inset-0 z-[90] transition-opacity duration-200 ${
+              className={`cursor-pointer pq-overlay-scrim fixed inset-0 z-[90] transition-opacity duration-200 ${
                 visible ? "opacity-100" : "opacity-0"
               }`}
             />
@@ -296,7 +388,7 @@ export function UserMenu({
                       style={{
                         transitionDelay: visible ? `${35 + idx * 30}ms` : "0ms",
                       }}
-                      className={`pq-user-menu-option flex min-h-11 items-center justify-between rounded-xl px-3.5 py-2.5 text-sm transition-all duration-220 ease-[var(--pq-ease-out)] outline-none ${
+                      className={`cursor-pointer pq-user-menu-option flex min-h-11 items-center justify-between rounded-xl px-3.5 py-2.5 text-sm transition-all duration-220 ease-[var(--pq-ease-out)] outline-none ${
                         visible
                           ? "translate-y-0 opacity-100"
                           : "translate-y-2 opacity-0"
@@ -313,7 +405,7 @@ export function UserMenu({
                       <ChevronRight
                         className={`h-4 w-4 shrink-0 ${
                           linkActive
-                            ? "pq-nav-active-icon text-[#163F18]"
+                            ? "pq-nav-active-icon pq-nav-active-accent-icon text-[#163F18]"
                             : "text-[#728359]"
                         }`}
                         strokeWidth={1.9}
@@ -333,7 +425,7 @@ export function UserMenu({
                         ? `${35 + STUDENT_ACCOUNT_LINKS.length * 30}ms`
                         : "0ms",
                     }}
-                    className={`pq-user-menu-option flex min-h-11 items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all duration-220 ease-[var(--pq-ease-out)] outline-none ${
+                    className={`cursor-pointer pq-user-menu-option flex min-h-11 items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all duration-220 ease-[var(--pq-ease-out)] outline-none ${
                       visible
                         ? "translate-y-0 opacity-100"
                         : "translate-y-2 opacity-0"
@@ -347,7 +439,7 @@ export function UserMenu({
                       <ShieldCheck
                         className={`h-4 w-4 shrink-0 ${
                           effectivePathname.startsWith("/admin")
-                            ? "pq-nav-active-icon text-[#163F18]"
+                            ? "pq-nav-active-icon pq-nav-active-accent-icon text-[#163F18]"
                             : "text-[#3F7A2E]"
                         }`}
                         strokeWidth={2}
@@ -360,6 +452,50 @@ export function UserMenu({
                     </span>
                   </Link>
                 )}
+
+                {/* The fullscreen action is intentionally limited to the mobile account sheet. */}
+                <button
+                  type="button"
+                  onClick={() => void toggleMobileFullscreen()}
+                  aria-pressed={isFullscreen}
+                  style={{
+                    transitionDelay: visible
+                      ? `${35 + tutorialItemIdx * 30}ms`
+                      : "0ms",
+                  }}
+                  className={`cursor-pointer pq-user-menu-option flex min-h-11 w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium text-[#0F2E12] transition-all duration-220 ease-[var(--pq-ease-out)] outline-none hover:bg-[#F4F7F1] active:bg-[#ddead1] ${
+                    visible ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-2.5">
+                    {isFullscreen ? (
+                      <Minimize2 className="h-4 w-4 shrink-0 text-[#3F7A2E]" strokeWidth={1.9} aria-hidden="true" />
+                    ) : (
+                      <Maximize2 className="h-4 w-4 shrink-0 text-[#3F7A2E]" strokeWidth={1.9} aria-hidden="true" />
+                    )}
+                    <span>{isFullscreen ? "Exit fullscreen" : "Fullscreen"}</span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-[#728359]" strokeWidth={1.9} aria-hidden="true" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={openTutorial}
+                  style={{
+                    transitionDelay: visible
+                      ? `${35 + mobileTutorialItemIdx * 30}ms`
+                      : "0ms",
+                  }}
+                  className={`cursor-pointer pq-user-menu-option flex min-h-11 w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium text-[#0F2E12] transition-all duration-220 ease-[var(--pq-ease-out)] outline-none hover:bg-[#F4F7F1] active:bg-[#ddead1] ${
+                    visible ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-2.5">
+                    <BookOpenCheck className="h-4 w-4 shrink-0 text-[#3F7A2E]" strokeWidth={1.9} aria-hidden="true" />
+                    <span>Tutorial</span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-[#728359]" strokeWidth={1.9} aria-hidden="true" />
+                </button>
               </div>
 
               <div className="mt-3 space-y-2 border-t border-[#EEF3E9] pt-3">
@@ -368,14 +504,14 @@ export function UserMenu({
                     <Link
                       href="/login"
                       onClick={closeMenu}
-                      className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-[#F4F7F1] px-3 py-2 text-center text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#ddead1]"
+                      className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-[#F4F7F1] px-3 py-2 text-center text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#ddead1] cursor-pointer"
                     >
                       <span>Sign In</span>
                     </Link>
                     <Link
                       href="/signup"
                       onClick={closeMenu}
-                      className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[#245A1F] px-3 py-2 text-center text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E]"
+                      className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[#245A1F] px-3 py-2 text-center text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E] cursor-pointer"
                     >
                       <span>Register</span>
                     </Link>
@@ -424,7 +560,7 @@ export function UserMenu({
           <CircleUser
             className={`h-[18px] w-[18px] shrink-0 ${
               isActiveHighlight
-                ? "pq-nav-active-icon text-[#163F18]"
+                ? "pq-nav-active-icon pq-nav-active-accent-icon text-[#163F18]"
                 : "text-[#DCEBCA]"
             }`}
             strokeWidth={isActiveHighlight ? 2.1 : 1.9}
@@ -435,7 +571,7 @@ export function UserMenu({
           <span
             className={`block max-w-[128px] truncate text-xs font-semibold ${
               isActiveHighlight
-                ? "pq-nav-active-text text-[#0F2E12]"
+                ? "pq-nav-active-text pq-nav-active-accent-text text-[#0F2E12]"
                 : "text-white"
             }`}
           >
@@ -444,7 +580,7 @@ export function UserMenu({
           <span
             className={`block text-[10.5px] font-medium ${
               isActiveHighlight
-                ? "pq-nav-active-icon text-[#1E4D1B]"
+                ? "pq-nav-active-accent-text text-[#1E4D1B]"
                 : "text-[#B5C99A]"
             }`}
           >
@@ -456,7 +592,7 @@ export function UserMenu({
           strokeWidth={2}
           className={`h-3.5 w-3.5 shrink-0 transition-transform duration-250 ease-[var(--pq-ease-out)] ${
             isActiveHighlight
-              ? "pq-nav-active-icon text-[#163F18]"
+              ? "pq-nav-active-icon pq-nav-active-accent-icon text-[#163F18]"
               : "text-[#B5C99A]"
           } ${visible ? "rotate-180" : ""}`}
         />
@@ -512,7 +648,7 @@ export function UserMenu({
               ref={glidePillRef}
               aria-hidden="true"
               style={{ opacity: 0, height: 0 }}
-              className="pointer-events-none absolute inset-x-0 top-0 rounded-xl bg-[#EEF3E9] transition-[transform,height,opacity] duration-200 ease-[var(--pq-ease-out)]"
+              className="pq-user-menu-hover-pill pointer-events-none absolute inset-x-0 top-0 rounded-xl transition-[transform,height,opacity] duration-200 ease-[var(--pq-ease-out)]"
             />
 
             {STUDENT_ACCOUNT_LINKS.map((link, idx) => {
@@ -530,7 +666,7 @@ export function UserMenu({
                   style={{
                     transitionDelay: visible ? `${20 + idx * 24}ms` : "0ms",
                   }}
-                  className={`pq-user-menu-option relative z-10 flex min-h-10 items-center justify-between rounded-xl px-3 py-2 text-sm transition-all duration-200 outline-none ${
+                  className={`cursor-pointer pq-user-menu-option relative z-10 flex min-h-10 items-center justify-between rounded-xl px-3 py-2 text-sm transition-all duration-200 outline-none ${
                     visible
                       ? "translate-y-0 opacity-100"
                       : "translate-y-1 opacity-0"
@@ -547,7 +683,7 @@ export function UserMenu({
                   <ChevronRight
                     className={`h-4 w-4 shrink-0 ${
                       linkActive
-                        ? "pq-nav-active-icon text-[#163F18]"
+                        ? "pq-nav-active-icon pq-nav-active-accent-icon text-[#163F18]"
                         : "text-[#728359]"
                     }`}
                     strokeWidth={1.9}
@@ -571,7 +707,7 @@ export function UserMenu({
                     ? `${20 + STUDENT_ACCOUNT_LINKS.length * 24}ms`
                     : "0ms",
                 }}
-                className={`pq-user-menu-option relative z-10 flex min-h-10 items-center justify-between rounded-xl px-3 py-2 text-sm font-semibold transition-all duration-200 outline-none ${
+                className={`cursor-pointer pq-user-menu-option relative z-10 flex min-h-10 items-center justify-between rounded-xl px-3 py-2 text-sm font-semibold transition-all duration-200 outline-none ${
                   visible
                     ? "translate-y-0 opacity-100"
                     : "translate-y-1 opacity-0"
@@ -585,7 +721,7 @@ export function UserMenu({
                   <ShieldCheck
                     className={`h-4 w-4 shrink-0 ${
                       effectivePathname.startsWith("/admin")
-                        ? "pq-nav-active-icon text-[#163F18]"
+                        ? "pq-nav-active-icon pq-nav-active-accent-icon text-[#163F18]"
                         : "text-[#3F7A2E]"
                     }`}
                     strokeWidth={2}
@@ -598,6 +734,27 @@ export function UserMenu({
                 </span>
               </Link>
             )}
+
+            <button
+              ref={(el) => {
+                itemRefs.current[tutorialItemIdx] = el;
+              }}
+              type="button"
+              onMouseEnter={() => setHoverIdx(tutorialItemIdx)}
+              onClick={openTutorial}
+              style={{
+                transitionDelay: visible ? `${20 + tutorialItemIdx * 24}ms` : "0ms",
+              }}
+              className={`cursor-pointer pq-user-menu-option relative z-10 flex min-h-10 w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-medium text-[#0F2E12] transition-all duration-200 outline-none ${
+                visible ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0"
+              }`}
+            >
+              <span className="inline-flex items-center gap-2.5">
+                <BookOpenCheck className="h-4 w-4 shrink-0 text-[#3F7A2E]" strokeWidth={1.9} aria-hidden="true" />
+                <span>Tutorial</span>
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-[#728359]" strokeWidth={1.9} aria-hidden="true" />
+            </button>
           </div>
 
           <div className="mt-1 space-y-1 border-t border-[#EEF3E9] pt-1.5">
@@ -606,7 +763,7 @@ export function UserMenu({
                 <Link
                   href="/login"
                   onClick={closeMenu}
-                  className="flex min-h-9 items-center justify-between rounded-xl px-3 py-1.5 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9]"
+                  className="flex min-h-9 items-center justify-between rounded-xl px-3 py-1.5 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] cursor-pointer"
                 >
                   <span>Sign In</span>
                   <ArrowRight
@@ -618,7 +775,7 @@ export function UserMenu({
                 <Link
                   href="/signup"
                   onClick={closeMenu}
-                  className="flex min-h-9 items-center justify-between rounded-xl px-3 py-1.5 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9]"
+                  className="flex min-h-9 items-center justify-between rounded-xl px-3 py-1.5 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] cursor-pointer"
                 >
                   <span>Register</span>
                   <ArrowRight
@@ -638,6 +795,7 @@ export function UserMenu({
           </div>
         </div>
       )}
+      <TutorialAccessModal open={tutorialOpen} onClose={closeTutorial} />
     </div>
   );
 }

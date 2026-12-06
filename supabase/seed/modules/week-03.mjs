@@ -8,7 +8,7 @@ const seedModule = {
   difficulty: "intermediate",
   authors: ["Dr. Romel De Guia"],
   tags: ["Philippine labor law", "DOLE", "equal employment opportunity", "anti-discrimination", "applicant rights", "data privacy", "ethical recruitment", "selection methods"],
-  footer: "Psychology Elective 4 | College of Arts and Sciences | Dr. Romel De Guia | August 24, 2026",
+  footer: "Psychology Elective 4 | Bachelor of Science in Psychology | Dr. Romel De Guia | August 24, 2026",
   pdf: "Week 3.pdf",
   images: {
     cover: { page: 1 },

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ActionError, check, runAction } from "@/lib/server/action";
@@ -19,6 +20,14 @@ import type { BlockNode, DocNode } from "@/lib/content/schema";
 import { uuid } from "@/lib/validation/common";
 import { createModuleSchema, moduleMetaSchema, saveModuleSchema, setStatusSchema } from "@/lib/validation/schemas";
 import type { ActionResult } from "@/lib/result";
+
+const uniqueModuleIds = z.array(uuid).min(1).max(50).refine((ids) => new Set(ids).size === ids.length, {
+  message: "Module selections must be unique.",
+});
+
+const uniqueSectionIds = z.array(uuid).min(1).max(50).refine((ids) => new Set(ids).size === ids.length, {
+  message: "Section selections must be unique.",
+});
 
 function revalidateModule(slug?: string, id?: string) {
   revalidatePath("/", "layout");
@@ -244,6 +253,44 @@ export async function trashModule(moduleId: unknown): Promise<ActionResult<null>
   });
 }
 
+export async function trashModules(moduleIds: unknown): Promise<ActionResult<{ trashed: number }>> {
+  return runAction("trashModules", async () => {
+    const ctx = await requireAdmin();
+    const ids = uniqueModuleIds.parse(moduleIds);
+    const selected = check(
+      await ctx.supabase.from("modules").select("id, slug, title, deleted_at").in("id", ids),
+    ) as { id: string; slug: string; title: string; deleted_at: string | null }[];
+    if (selected.length !== ids.length) throw new ActionError("NOT_FOUND");
+    if (selected.some((item) => item.deleted_at)) {
+      throw new ActionError("CONFLICT", "One or more selected modules are already in Trash. Refresh and try again.");
+    }
+
+    const updated = check(
+      await ctx.supabase
+        .from("modules")
+        .update({
+          deleted_at: new Date().toISOString(),
+          editing_by: null,
+          editing_heartbeat_at: null,
+          updated_by: ctx.user.id,
+        })
+        .in("id", ids)
+        .is("deleted_at", null)
+        .select("id, slug"),
+    ) as { id: string; slug: string }[];
+    if (updated.length !== ids.length) throw new ActionError("CONFLICT");
+
+    await audit({
+      actorId: ctx.user.id,
+      action: "modules_trashed",
+      target: `${updated.length} module${updated.length === 1 ? "" : "s"}`,
+      details: { ids, names: selected.map((item) => item.title) },
+    });
+    for (const item of updated) revalidateModule(item.slug, item.id);
+    return { trashed: updated.length };
+  });
+}
+
 export async function restoreModule(moduleId: unknown): Promise<ActionResult<null>> {
   return runAction("restoreModule", async () => {
     const ctx = await requireAdmin();
@@ -271,6 +318,27 @@ export async function purgeModule(moduleId: unknown): Promise<ActionResult<null>
     await audit({ actorId: ctx.user.id, action: "module_purged", target: id });
     revalidateModule(existing?.slug, id);
     return null;
+  });
+}
+
+export async function purgeModules(moduleIds: unknown): Promise<ActionResult<{ purged: number }>> {
+  return runAction("purgeModules", async () => {
+    const ctx = await requireAdmin();
+    const ids = uniqueModuleIds.parse(moduleIds);
+    const selected = check(
+      await ctx.supabase.from("modules").select("id, slug, title, deleted_at").in("id", ids),
+    ) as { id: string; slug: string; title: string; deleted_at: string | null }[];
+    if (selected.length !== ids.length) throw new ActionError("NOT_FOUND");
+    if (selected.some((item) => !item.deleted_at)) {
+      throw new ActionError("VALIDATION", "Move every selected module to Trash before deleting it forever.");
+    }
+
+    for (const item of selected) {
+      await purgeModuleById(item.id);
+      await audit({ actorId: ctx.user.id, action: "module_purged", target: item.id });
+      revalidateModule(item.slug, item.id);
+    }
+    return { purged: selected.length };
   });
 }
 
@@ -329,5 +397,59 @@ export async function purgeSection(sectionId: unknown): Promise<ActionResult<nul
     await deleteImages([...mine].filter((p) => !stillUsed.has(p)));
     revalidateModule(undefined, section.module_id);
     return null;
+  });
+}
+
+export async function purgeSections(sectionIds: unknown): Promise<ActionResult<{ purged: number }>> {
+  return runAction("purgeSections", async () => {
+    const ctx = await requireAdmin();
+    const ids = uniqueSectionIds.parse(sectionIds);
+    const selected = check(
+      await ctx.supabase
+        .from("sections")
+        .select("id, module_id, content, deleted_at")
+        .in("id", ids),
+    ) as { id: string; module_id: string; content: unknown; deleted_at: string | null }[];
+    if (selected.length !== ids.length) throw new ActionError("NOT_FOUND");
+    if (selected.some((section) => !section.deleted_at)) {
+      throw new ActionError("VALIDATION", "Only trashed sections can be deleted permanently.");
+    }
+
+    const selectedIds = new Set(ids);
+    const moduleIds = Array.from(new Set(selected.map((section) => section.module_id)));
+    const imagePaths = new Set<string>();
+    for (const section of selected) collectImagePaths(section.content as DocNode, imagePaths);
+
+    const remainingSections = check(
+      await ctx.supabase
+        .from("sections")
+        .select("id, content")
+        .in("module_id", moduleIds),
+    ) as { id: string; content: unknown }[];
+    const stillUsed = new Set<string>();
+    for (const section of remainingSections) {
+      if (!selectedIds.has(section.id)) collectImagePaths(section.content as DocNode, stillUsed);
+    }
+
+    const deleted = check(
+      await ctx.supabase
+        .from("sections")
+        .delete()
+        .in("id", ids)
+        .not("deleted_at", "is", null)
+        .select("id"),
+    ) as { id: string }[];
+    if (deleted.length !== ids.length) throw new ActionError("CONFLICT", "One or more sections changed. Refresh Trash and try again.");
+
+    await deleteImages([...imagePaths].filter((path) => !stillUsed.has(path)));
+    await audit({
+      actorId: ctx.user.id,
+      action: "sections_purged",
+      target: `${deleted.length} section${deleted.length === 1 ? "" : "s"}`,
+      details: { ids, count: deleted.length },
+    });
+    revalidatePath("/admin/trash");
+    for (const moduleId of moduleIds) revalidateModule(undefined, moduleId);
+    return { purged: deleted.length };
   });
 }

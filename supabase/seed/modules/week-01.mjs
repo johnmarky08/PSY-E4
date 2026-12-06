@@ -8,7 +8,7 @@ const seedModule = {
   difficulty: "beginner",
   authors: ["Dr. Romel De Guia"],
   tags: ["recruitment", "placement", "DOLE", "Philippine labor law", "illegal recruitment", "selection methods", "data privacy", "anti-discrimination"],
-  footer: "Psychology Elective 4 (Recruitment and Selection) | College of Arts and Sciences | Dr. Romel De Guia\nFor DOLE resources and references: www.dole.gov.ph | DOLE Hotline: 1349",
+  footer: "Psychology Elective 4 (Recruitment and Selection) | Bachelor of Science in Psychology | Dr. Romel De Guia\nFor DOLE resources and references: www.dole.gov.ph | DOLE Hotline: 1349",
   pdf: "Psy E4 Week 1.pdf",
   images: {
     cover: { page: 1 },
