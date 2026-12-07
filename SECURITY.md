@@ -69,7 +69,7 @@ No system is "invulnerable". This document lists what defends against each OWASP
 ## A09 Security Logging & Alerting Failures
 
 - `audit_log` records role changes, deactivations, deletions, password changes and resets, setting changes, module trash/purge, challenge changes and rate-limit lockouts. Admins can read it at `/admin/audit`.
-- Unexpected server errors are logged server-side with the action name (Netlify function logs). Users see only a generic message.
+- Unexpected server errors are logged server-side with the action name (Netlify function logs / Vercel runtime logs). Users see only a generic message.
 
 ## A10 Mishandling of Exceptional Conditions
 
@@ -79,14 +79,14 @@ No system is "invulnerable". This document lists what defends against each OWASP
 
 ## Accepted residual risks
 
-- CSP allows `'unsafe-inline'` scripts (required by Next.js unless every page is rendered per request with a nonce, which costs Netlify compute). This is mitigated because no user-controlled HTML is ever rendered.
+- CSP allows `'unsafe-inline'` scripts (required by Next.js unless every page is rendered per request with a nonce, which costs serverless compute on Netlify / Vercel). This is mitigated because no user-controlled HTML is ever rendered.
 - Supabase session cookies are readable by JavaScript, because the browser client needs them for Storage uploads. The CSP and the HTML-free rendering mitigate this.
 - Anyone, signed in or not, can read published modules and the enabled key terms of published modules (sentences and definitions), the same text the module shows. Drafts, answers and student data stay private.
 - Guest scores are computed by the server, but a guest can replay their own sealed key, so guest results are only as trustworthy as an unranked practice run. They never reach the leaderboard.
 - Guests can see the top 5 of each leaderboard (initials and profile pictures, scores and times). Signed-in students see each player's name and @username.
 - A challenge's answer key is shown to each student as soon as their attempt is finished, so a student who has played can pass answers to classmates who haven't yet. Questions are drawn and shuffled per attempt, which limits but doesn't stop this.
 - Public buckets: anyone with an image's exact (random UUID) URL can open it, including images in drafts.
-- Per-IP rate limits trust Netlify's `x-nf-client-connection-ip`. On other hosts the code falls back to `X-Real-IP` / `X-Forwarded-For`, which clients can forge; per-identifier limits still apply, but set up a trusted IP header before hosting elsewhere.
-- Supabase Auth sees the Netlify IP for server-side logins. The app's own limiter covers this, but raise the Supabase per-IP limits as described in `SETUP.md`.
+- Per-IP rate limits trust the host's edge header: `x-vercel-forwarded-for` / `x-real-ip` on Vercel (detected by its `VERCEL` runtime variable; the Netlify header is ignored there because Vercel passes it through from clients) and `x-nf-client-connection-ip` on Netlify. On other hosts the code falls back to `X-Real-IP` / `X-Forwarded-For`, which clients can forge; per-identifier limits still apply, but set up a trusted IP header before hosting elsewhere (`src/lib/security/request.ts`).
+- Supabase Auth sees the Netlify or Vercel server IP for server-side logins. The app's own limiter covers this, but raise the Supabase per-IP limits as described in `SETUP.md`.
 - Pages verify the JWT locally instead of asking the Auth server each time, so a session revoked only in Auth would keep working until its access token expires (at most 1 hour, `jwt_expiry`). The app closes the common cases itself: a sign-in on another device is rejected immediately (the `active_session_id` check), and deactivation applies immediately (the database check; deactivated users are also banned in Auth). Browser-side reads with the old token (Storage uploads, progress reads) can still work for up to 30 seconds, until the session watcher signs that device out.
 - Per-IP limits are generous so a class on one shared IP is not locked out; one machine can therefore try more accounts per window, each still capped by the per-account limit.

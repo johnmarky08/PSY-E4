@@ -21,7 +21,7 @@ const devHosts = (process.env.DEV_ALLOWED_HOSTS ?? "")
  * Content Security Policy. Module content is rendered from a JSON whitelist
  * (never raw HTML), so this is defense in depth. 'unsafe-inline' for scripts
  * is required by Next.js inline bootstrapping unless every page is rendered
- * per request with a nonce (which would cost Netlify function compute).
+ * per request with a nonce (which would cost serverless function compute on Netlify / Vercel).
  */
 const csp = [
   "default-src 'self'",
@@ -72,7 +72,11 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Same as netlify.toml, so Vercel caches the vendored scripts too.
+      { source: "/vendor/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=604800" }] },
+    ];
   },
 };
 

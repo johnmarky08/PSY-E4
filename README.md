@@ -1,10 +1,10 @@
 # PSY E4
 
-Next.js 16 + Supabase academic psychology portal where admins author modules and students read, practice and compete on them. Hosted on Netlify's free plan.
+Next.js 16 + Supabase academic psychology portal where admins author modules and students read, practice and compete on them. Deployed on the free plans of both Netlify and Vercel (same repository, same Supabase project).
 
 Signing in is optional. Guests can read every published module, search, practice, review flashcards, play challenges (unranked) and see the top 5 of the leaderboard with names hidden. Their progress is saved in the browser only. Accounts add the profile and My Progress pages, weak spots, personal flashcards and a place on the leaderboard. Reading progress and flashcard boxes from the device carry over into the account at sign-in. An account can be signed in on one device at a time: signing in elsewhere signs the older device out with a notice.
 
-- **Setup (Supabase, Netlify, GitHub):** [SETUP.md](SETUP.md)
+- **Setup (Supabase, Netlify, Vercel, GitHub):** [SETUP.md](SETUP.md)
 - **Security (OWASP Top 10 mapping):** [SECURITY.md](SECURITY.md)
 
 ## Quick start

@@ -59,4 +59,6 @@ these pictures.) To load them into a Supabase project,
 run `npm run db:images` once (needs `SUPABASE_SERVICE_ROLE_KEY` in `.env.local`). Adding a
 picture means adding it to `images` in the module file, saving the file under
 `images/<path>` (the path is printed by `node scripts/build-seed.mjs --spec out.json`) with its
-size in `manifest.json`, then running `npm run db:images` again.
+size in `manifest.json`, then running `npm run db:images` again. Each successful run also sets
+`MODULE_IMAGE_VERSION` in `src/lib/images/url.ts` to the upload time; commit it and deploy so
+devices drop their cached copies (pictures are cached for a year).

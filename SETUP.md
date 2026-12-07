@@ -1,4 +1,4 @@
-# PSY E4 — Setup (Supabase, Netlify, GitHub)
+# PSY E4 — Setup (Supabase, Netlify, Vercel, GitHub)
 
 Do these once, in order. Everything is on free plans. Sign-in is **email + password only** (no Google or other OAuth), and it's **optional**: visitors can use the site as guests, with their progress saved in their browser. Steps marked **(dashboard)** happen in your browser.
 
@@ -25,12 +25,13 @@ Everything you need to do, in order. Each item links to the section with the det
 10. [ ] Run `npm run dev`, sign in as the default admin (`psye4`) and **change its password** ([§5](#5-run-the-app-and-sign-in-as-admin)).
 11. [ ] Smoke test Study, Practice and Challenges ([§5](#5-run-the-app-and-sign-in-as-admin)).
 
-**Netlify and GitHub**
+**Netlify, Vercel and GitHub** (the app is deployed on both hosts; skip the one you don't use)
 
 12. [ ] Create the Netlify site, set the **functions region** to match Supabase, add the environment variables and deploy ([§6](#6-netlify)).
-13. [ ] Change the Supabase **Site URL** and redirect URLs to the Netlify address ([§6](#6-netlify)).
-14. [ ] Add the GitHub secrets and run keep-alive and backup once ([§7](#7-github-actions-keep-alive-and-encrypted-backups)).
-15. [ ] Go through the [launch checklist](#launch-checklist).
+13. [ ] Create the Vercel project, set the **function region** to match Supabase, add the same environment variables and deploy ([§6B](#6b-vercel)).
+14. [ ] Set the Supabase **Site URL** to your main address and add both hosts' redirect URLs ([§6](#6-netlify)).
+15. [ ] Add the GitHub secrets and run keep-alive and backup once ([§7](#7-github-actions-keep-alive-and-encrypted-backups)).
+16. [ ] Go through the [launch checklist](#launch-checklist).
 
 **Later, whenever the migrations or default modules change:** run `npm run db:bundle` and run `setup.sql` again. It keeps all data.
 
@@ -73,7 +74,7 @@ Fill in (`.env` also works; both are git-ignored):
 | `GUEST_QUIZ_SECRET` | optional. Seals guest quiz answer keys. Leave it unset to derive one from the service role key. |
 | `DEV_ALLOWED_HOSTS` | optional, local development only: extra hosts (comma-separated, e.g. your LAN IP) allowed to open `next dev`, for testing on a phone. |
 
-The `DEFAULT_ADMIN_*` values are only read by `npm run db:bundle` to create the admin account in `setup.sql`. The app itself doesn't use them, so Netlify doesn't need them.
+The `DEFAULT_ADMIN_*` values are only read by `npm run db:bundle` to create the admin account in `setup.sql`. The app itself doesn't use them, so Netlify and Vercel don't need them.
 
 ## 3. Create the database
 
@@ -123,6 +124,8 @@ The full fresh start is: `reset.sql`, then `setup.sql` (both in the SQL Editor),
 
    Without it the modules still work, but their pictures and covers show as broken images. The files survive `reset.sql` and `wipe-content.sql`, so you only redo this for a new project. Editing the default modules: see `supabase/seed/README.md`.
 
+   Pictures are cached on devices for a year, and re-running replaces them at the same paths. So after a successful upload the script also sets `MODULE_IMAGE_VERSION` in `src/lib/images/url.ts` (the `?v=` on every module image URL) to the current Unix time. Commit that file and deploy, or devices keep showing the old pictures.
+
 **After `reset.sql`:** all accounts are gone; running `setup.sql` again recreates the default admin. Uploaded files stay in Storage; empty the `avatars` and `module-originals` buckets in **Storage** if you want those gone too (keep `module-images`: it holds the default modules' pictures).
 
 **Schema changes later:** edit or add files in `supabase/migrations/`, keep them re-runnable (`create table if not exists`, `alter table … add column if not exists`, `create or replace function`, `drop policy if exists` + `create policy`), then run `npm run db:bundle` and run `setup.sql` again. In RLS policies, wrap helper calls in a sub-select, `(select public.is_admin())`, so Postgres runs them once per query instead of once per row (see migration `0006_rls.sql`).
@@ -156,7 +159,7 @@ npx supabase migration repair --status applied 0001 0002 0003 0004 0005 0006 000
 The app sends password-reset emails itself; Supabase only creates the one-time token (`auth.admin.generateLink`). Links open `/auth/confirm`.
 
 1. Turn on 2-Step Verification for the Gmail account, then create an **App password** (Google Account → Security → App passwords).
-2. Set `GMAIL_USER` and `GMAIL_APP_PASSWORD` (and optionally `MAIL_FROM_NAME`) in `.env.local` and in Netlify's environment variables.
+2. Set `GMAIL_USER` and `GMAIL_APP_PASSWORD` (and optionally `MAIL_FROM_NAME`) in `.env.local` and in the Netlify and Vercel environment variables.
 3. A personal Gmail account sends about 500 emails a day. Template: `src/lib/email/templates.ts`.
 
 
@@ -173,12 +176,14 @@ The app sends password-reset emails itself; Supabase only creates the one-time t
 
 **Authentication → URL Configuration**
 
-- **Site URL:** `http://localhost:3000` for now; change it to your Netlify URL in step 6.
+- **Site URL:** `http://localhost:3000` for now; change it to your main production URL (Netlify or Vercel) in step 6.
 - **Redirect URLs** (add all of these):
   - `http://localhost:3000/auth/callback`
   - `http://localhost:3000/auth/callback?**`
   - `https://YOUR-SITE.netlify.app/auth/callback`
   - `https://YOUR-SITE.netlify.app/auth/callback?**`
+  - `https://YOUR-PROJECT.vercel.app/auth/callback`
+  - `https://YOUR-PROJECT.vercel.app/auth/callback?**`
 
   Password-reset links go to `/auth/confirm` and are built by the app from `NEXT_PUBLIC_SITE_URL`, so they don't need an entry here. The `/auth/callback` entries are only used if you turn **Confirm email** on.
 
@@ -188,7 +193,7 @@ The app sends password-reset emails itself; Supabase only creates the one-time t
 
 **Authentication → Rate Limits**
 
-- **Sign-ups and sign-ins** (per 5 min per IP): **600**. Logins go through the Netlify server, so Supabase sees the server's IP for every student; the default (30) would let only 30 students sign in per 5 minutes. The app has its own per-account limiter (8 tries per account per 15 min).
+- **Sign-ups and sign-ins** (per 5 min per IP): **600**. Logins go through the Netlify / Vercel server, so Supabase sees the server's IP for every student; the default (30) would let only 30 students sign in per 5 minutes. The app has its own per-account limiter (8 tries per account per 15 min).
 - **Token refreshes** (per 5 min per IP): **1800**. Sessions are also refreshed by the server, for the same reason.
 
 **Project Settings → JWT Keys**
@@ -230,7 +235,19 @@ Quick smoke test:
    Don't add `DEFAULT_ADMIN_*`, `DEV_ALLOWED_HOSTS` or `DISABLE_RATE_LIMIT` here: the admin values are only used to build `setup.sql` on your computer, and `DISABLE_RATE_LIMIT` is for local testing only.
 
 3. Deploy.
-4. **(dashboard)** Set **Site URL** in **Authentication → URL Configuration** to your Netlify URL, and make sure the Netlify redirect URLs from step 4 use the real site name.
+4. **(dashboard)** Set **Site URL** in **Authentication → URL Configuration** to your main production URL (Supabase has only one; pick Netlify or Vercel), and make sure the Netlify and Vercel redirect URLs from step 4 use the real site names.
+
+## 6B. Vercel
+
+The same repository also deploys to Vercel. Both sites use the same Supabase project, so accounts, modules and progress are shared.
+
+1. <https://vercel.com/new> → **Import** the repository. Vercel detects Next.js; keep the default build settings. (`netlify.toml` is ignored there; the security headers and the `/vendor` cache header come from `next.config.ts` on both hosts.)
+2. **Settings → Functions → Function Region:** choose the region of your Supabase project (e.g. Singapore, `sin1`). The default is in the US, which adds the same 150–250 ms per database call as on Netlify.
+3. **Settings → Environment Variables:** add the same keys as the Netlify table above, with `NEXT_PUBLIC_SITE_URL` set to the Vercel address, e.g. `https://YOUR-PROJECT.vercel.app` (no trailing slash). Each host builds its own password-reset links from its own `NEXT_PUBLIC_SITE_URL`. Mark the service role key, Gmail app password and guest quiz secret as **Sensitive**.
+4. Deploy. Vercel sets `VERCEL=1` at runtime (keep **Settings → Environment Variables → Automatically expose System Environment Variables** on, the default); the app uses it to read the client IP from Vercel's own header for rate limiting, so don't set `VERCEL` yourself on Netlify.
+5. **(dashboard)** Add the Vercel redirect URLs to **Authentication → URL Configuration** (step 4) if you haven't.
+
+**Redeploying without the build cache:** **Deployments → ⋯ → Redeploy** (untick the build cache option if your dashboard shows it), or run `npx vercel --prod --force`, or set the environment variable `VERCEL_FORCE_NO_BUILD_CACHE=1` for one deploy. This never refreshes module pictures: they come from Supabase Storage (see §3A, *Module pictures*).
 
 ## 7. GitHub Actions: keep-alive and encrypted backups
 
@@ -270,7 +287,7 @@ npm run db:types   # writes src/types/database.ts
 | The SQL Editor warns about "destructive operations" or "tables without RLS" | Run the query as written. See §3A step 4. |
 | The default admin can't sign in | Check the email and password in `.env`, then run `select email from auth.users;` in the SQL Editor. If the account exists with a different password, use **Forgot password**; re-running `setup.sql` never changes an existing password. If there's no account, run `npm run db:bundle` and `setup.sql` again. |
 | Students get "Too many attempts" when a whole class signs in | Raise the Supabase rate limits (§4: 600 sign-ins, 1800 token refreshes per 5 min). |
-| Pages load slowly | Put the Netlify functions in the same region as Supabase (§6), and switch to asymmetric JWT keys (§4). |
+| Pages load slowly | Put the Netlify functions / Vercel functions in the same region as Supabase (§6, §6B), and switch to asymmetric JWT keys (§4). |
 | Guests see no modules, or an empty leaderboard; the server log says "permission denied" | The database is missing the guest-access policies (migration 0006). Run `npm run db:bundle` and `setup.sql` again. |
 | Someone is signed out with "Signed In on Another Device" | Expected: an account can be used on one device at a time, and the newest sign-in wins. If it wasn't them, they should sign in again and change their password. |
 | The default admin shows an initial instead of the logo | `setup.sql` sets the logo only when the admin has no picture. Run `setup.sql` again (it needs migration 0002). |
@@ -283,8 +300,8 @@ npm run db:types   # writes src/types/database.ts
 - [ ] Guest mode checked in a private window (modules readable, leaderboard top 5 with hidden names, Account pages ask to sign in)
 - [ ] Supabase rate limits set to 600 sign-ins / 1800 token refreshes per 5 min
 - [ ] Asymmetric JWT signing keys in use (**Project Settings → JWT Keys**)
-- [ ] Netlify functions region matches the Supabase region
+- [ ] Netlify functions region and Vercel function region match the Supabase region
 - [ ] `GMAIL_USER` / `GMAIL_APP_PASSWORD` set and a test reset email received
 - [ ] Allowed email domains set in **/admin/settings** if outsiders should be blocked
-- [ ] Production URLs in the Supabase redirect list
+- [ ] Netlify and Vercel production URLs in the Supabase redirect list
 - [ ] GitHub secrets added; keep-alive and backup each ran once successfully
