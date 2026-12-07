@@ -2946,7 +2946,7 @@ export function ModuleEditor({
                   : activeSectionToSwapId
                     ? `${selectedSectionLabel ?? "Selected section"} selected. Tap or click another section to swap positions, or select it again to cancel.`
                     : zoomPanNotice ??
-                      "Tap or click two sections to swap them. Drag to pan; scroll or use the controls to zoom, or pinch on touch screens."}
+                      "Tap or click two sections to swap them. Drag to pan; scroll or use the controls to zoom, or pinch on touch screens. Press escape (esc) to exit zoom and pan mode."}
               </span>
             </p>
           </div>
