@@ -111,7 +111,7 @@ export function FullscreenSectionNavigation({
                     onClick={() => onJump(index)}
                     aria-current={selected ? "location" : undefined}
                     title={section.title ?? `Section ${index + 1}`}
-                    className={`group flex min-h-10 w-full items-start gap-2 rounded-xl border px-2.5 py-2 text-left text-xs leading-snug transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E] cursor-pointer ${
+                    className={`pq-fullscreen-toc-item group flex min-h-10 w-full items-start gap-2 rounded-xl border px-2.5 py-2 text-left text-xs leading-snug transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E] cursor-pointer ${
                       selected
                         ? "pq-reader-toc-current font-semibold"
                         : darkSurface
@@ -151,7 +151,7 @@ export function FullscreenSectionNavigation({
                     aria-current={selected ? "location" : undefined}
                     aria-label={`Section ${index + 1}: ${title}`}
                     title={title}
-                    className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl border text-xs font-bold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E] cursor-pointer ${
+                    className={`pq-fullscreen-toc-item grid h-9 w-9 shrink-0 place-items-center rounded-xl border text-xs font-bold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E] cursor-pointer ${
                       selected
                         ? "pq-reader-toc-current"
                         : darkSurface

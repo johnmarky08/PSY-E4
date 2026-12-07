@@ -232,16 +232,16 @@ export function AuthShell({
             </AnimatedContentSwap>
             {activeTab !== "recovery" && (
               // Signing in is optional: one soft panel, no extra divider lines.
-              <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-[#DFE4D8] bg-[#EDF0EA] p-4 sm:flex-row sm:items-center sm:justify-between dark:border-white/10 dark:bg-[#1A2A1C]">
+              <div className="pq-guest-prompt mt-6 flex flex-col gap-3 rounded-2xl border border-[#DFE4D8] bg-[#EDF0EA] p-4 sm:flex-row sm:items-center sm:justify-between dark:border-white/10 dark:bg-[#1A2A1C]">
                 <div className="min-w-0 text-center sm:text-left">
-                  <p className="text-sm font-semibold text-[#0F2E12] dark:text-[#ECF6E5]">Just looking around?</p>
-                  <p className="mt-0.5 text-[11px] leading-relaxed text-[#606F49] sm:text-xs dark:text-[#B5C99A]">
+                  <p className="pq-guest-prompt-title text-sm font-semibold text-[#0F2E12] dark:text-[#ECF6E5]">Just looking around?</p>
+                  <p className="pq-guest-prompt-message mt-0.5 text-[11px] leading-relaxed text-[#606F49] sm:text-xs dark:text-[#B5C99A]">
                     Progress stays on this device and isn&apos;t ranked.
                   </p>
                 </div>
                 <Link
                   href={nextPath && !nextPath.startsWith("/account") ? nextPath : "/"}
-                  className="group inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#b3cf99] bg-white px-4 py-2 text-sm font-semibold text-[#245A1F] transition-colors hover:border-[#3F7A2E] hover:bg-[#FAFDF8] active:scale-[0.99] dark:border-white/15 dark:bg-[#1B331F] dark:text-[#DCEBCA] dark:hover:bg-[#25452A] cursor-pointer"
+                  className="pq-guest-prompt-login group inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#b3cf99] bg-white px-4 py-2 text-sm font-semibold text-[#245A1F] transition-colors hover:border-[#3F7A2E] hover:bg-[#FAFDF8] active:scale-[0.99] dark:border-white/15 dark:bg-[#1B331F] dark:text-[#DCEBCA] dark:hover:bg-[#25452A] cursor-pointer"
                 >
                   <span>Continue as a Guest</span>
                   <ArrowRight

@@ -756,7 +756,7 @@ export function PracticeCenterClient({
                           type="button"
                           aria-pressed={selected}
                           onClick={() => setCount(n)}
-                          className={`min-h-9 min-w-10 rounded-lg border px-2.5 text-xs font-semibold transition-colors cursor-pointer ${
+                          className={`pq-question-count-preset min-h-9 min-w-10 rounded-lg border px-2.5 text-xs font-semibold transition-colors cursor-pointer ${
                             selected
                               ? "border-[#245A1F] bg-[#245A1F] text-white"
                               : "border-[#c7ddb5] bg-white text-[#245A1F] hover:bg-[#EEF3E9]"
@@ -784,14 +784,14 @@ export function PracticeCenterClient({
                 <div
                   role="status"
                   aria-live="polite"
-                  className={`mt-3 flex items-center gap-3 rounded-2xl border px-3.5 py-3 ${
+                  className={`pq-question-availability-card mt-3 flex items-center gap-3 rounded-2xl border px-3.5 py-3 ${
                     availableQuestionsCount === 0
                       ? "border-amber-200 bg-amber-50 dark:border-amber-400/30 dark:bg-amber-400/10"
                       : "border-[#b3cf99] bg-gradient-to-r from-[#E6F1DC] via-[#F3F8EE] to-white dark:border-[#8BD97C]/25 dark:from-[#1E3A22] dark:via-[#17301A] dark:to-transparent"
                   }`}
                 >
                   <span
-                    className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl shadow-2xs ${
+                    className={`pq-question-availability-icon grid h-10 w-10 shrink-0 place-items-center rounded-xl shadow-2xs ${
                       availableQuestionsCount === 0
                         ? "bg-amber-500 text-white"
                         : "bg-[#245A1F] text-white dark:bg-[#3F7A2E]"
@@ -807,14 +807,14 @@ export function PracticeCenterClient({
                     <p className="flex flex-wrap items-baseline gap-x-1.5 leading-tight">
                       <CountUp
                         value={availableQuestionsCount}
-                        className={`text-2xl font-bold tabular-nums ${
+                        className={`pq-question-availability-count text-2xl font-bold tabular-nums ${
                           availableQuestionsCount === 0
                             ? "text-amber-800 dark:text-amber-200"
                             : "text-[#0F2E12] dark:text-[#ECF6E5]"
                         }`}
                       />
                       <span
-                        className={`text-xs font-semibold sm:text-sm ${
+                        className={`pq-question-availability-label text-xs font-semibold sm:text-sm ${
                           availableQuestionsCount === 0
                             ? "text-amber-800 dark:text-amber-200"
                             : "text-[#245A1F] dark:text-[#9BE086]"
@@ -823,7 +823,7 @@ export function PracticeCenterClient({
                         {availableQuestionsCount === 1 ? "question" : "questions"} available
                       </span>
                     </p>
-                    <p className="mt-0.5 text-[11px] text-[#606F49] sm:text-xs dark:text-[#B5C99A]">
+                    <p className="pq-question-availability-note mt-0.5 text-[11px] text-[#606F49] sm:text-xs dark:text-[#B5C99A]">
                       {availableQuestionsCount === 0
                         ? "Choose a module and question type to build a quiz."
                         : "with these selections"}

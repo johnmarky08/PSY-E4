@@ -46,14 +46,14 @@ export function GuestPrompt({
     <div className={`flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto ${compact ? "" : "mt-4"}`}>
       <Link
         href={signupHref}
-        className="inline-flex min-h-10 grow items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#245A1F] sm:grow-0 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#3F7A2E] active:scale-[0.98] cursor-pointer"
+        className="pq-guest-prompt-signup inline-flex min-h-10 grow items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#245A1F] sm:grow-0 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#3F7A2E] active:scale-[0.98] cursor-pointer"
       >
         <UserPlus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
         <span>Create an Account</span>
       </Link>
       <Link
         href={loginHref}
-        className="inline-flex min-h-10 grow items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#c7ddb5] sm:grow-0 bg-white px-4 py-2 text-sm font-semibold text-[#245A1F] transition-colors hover:bg-[#F4F8F0] active:scale-[0.98] dark:border-white/15 dark:bg-[#152818] dark:text-[#DCEBCA] dark:hover:bg-[#1D3521] cursor-pointer"
+        className="pq-guest-prompt-login inline-flex min-h-10 grow items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#c7ddb5] sm:grow-0 bg-white px-4 py-2 text-sm font-semibold text-[#245A1F] transition-colors hover:bg-[#F4F8F0] active:scale-[0.98] dark:border-white/15 dark:bg-[#152818] dark:text-[#DCEBCA] dark:hover:bg-[#1D3521] cursor-pointer"
       >
         <LogIn className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
         <span>Log in</span>
@@ -65,11 +65,11 @@ export function GuestPrompt({
     return (
       <div
         role="note"
-        className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-2xl border border-[#c7ddb5] bg-[#F4F8F0] px-4 py-3 dark:border-white/12 dark:bg-[#152818] ${className}`}
+        className={`pq-guest-prompt flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-2xl border border-[#c7ddb5] bg-[#F4F8F0] px-4 py-3 dark:border-white/12 dark:bg-[#152818] ${className}`}
       >
         <div className="min-w-[min(100%,14rem)] flex-1 basis-56">
-          <p className="text-sm font-semibold text-[#0F2E12] dark:text-[#ECF6E5]">{title}</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-[#4b6043] dark:text-[#CFE1B9] sm:text-sm">{message}</p>
+          <p className="pq-guest-prompt-title text-sm font-semibold text-[#0F2E12] dark:text-[#ECF6E5]">{title}</p>
+          <p className="pq-guest-prompt-message mt-0.5 text-xs leading-relaxed text-[#4b6043] dark:text-[#CFE1B9] sm:text-sm">{message}</p>
         </div>
         {buttons}
       </div>
@@ -79,10 +79,10 @@ export function GuestPrompt({
   return (
     <section
       role="note"
-      className={`rounded-3xl border border-[#c7ddb5] bg-white p-5 shadow-2xs sm:p-6 dark:border-white/12 dark:bg-[#132616] ${className}`}
+      className={`pq-guest-prompt rounded-2xl border border-[#c7ddb5] bg-white p-4 shadow-2xs sm:rounded-3xl sm:p-6 dark:border-white/12 dark:bg-[#132616] ${className}`}
     >
-      <h2 className="text-base font-bold text-[#0F2E12] sm:text-lg dark:text-[#ECF6E5]">{title}</h2>
-      <p className="mt-1.5 text-sm leading-relaxed text-[#4b6043] dark:text-[#CFE1B9]">{message}</p>
+      <h2 className="pq-guest-prompt-title text-base font-bold text-[#0F2E12] sm:text-lg dark:text-[#ECF6E5]">{title}</h2>
+      <p className="pq-guest-prompt-message mt-1.5 text-sm leading-relaxed text-[#4b6043] dark:text-[#CFE1B9]">{message}</p>
       {buttons}
     </section>
   );

@@ -1181,7 +1181,7 @@ export function ModuleReaderClient({
           <aside
             data-sr="left" suppressHydrationWarning
             aria-label="Module sections"
-            className={`min-w-0 rounded-3xl border p-4 shadow-card transition-colors duration-250 sm:p-5 lg:sticky lg:top-22 lg:col-span-4 ${
+            className={`pq-subtle-panel-scrollbar min-w-0 rounded-3xl border p-4 shadow-card transition-colors duration-250 sm:p-5 lg:sticky lg:top-22 lg:col-span-4 lg:max-h-[calc(100dvh-6.5rem)] lg:overflow-y-auto lg:overscroll-contain ${
               darkReader
                 ? "border-white/10 bg-[#142517] text-[#E6F2DC]"
                 : "border-[#ddead1] bg-white text-[#0F2E12]"
@@ -1280,7 +1280,7 @@ export function ModuleReaderClient({
                   ref={tocGlidePillRef}
                   aria-hidden="true"
                   style={{ opacity: 0, height: 0 }}
-                  className={`pointer-events-none absolute inset-x-0 top-0 rounded-xl border transition-[transform,height,opacity] duration-220 ease-[var(--pq-ease-out)] ${
+                  className={`pq-reader-toc-hover-pill pointer-events-none absolute inset-x-0 top-0 rounded-xl border transition-[transform,height,opacity] duration-220 ease-[var(--pq-ease-out)] ${
                     darkReader
                       ? "border-white/10 bg-[#1E3622]"
                       : "border-[#c7ddb5]/75 bg-[#EEF3E9]"
@@ -1312,7 +1312,7 @@ export function ModuleReaderClient({
                             ? { transitionDelay: `0ms, ${20 + idx * 24}ms, ${20 + idx * 24}ms` }
                             : undefined
                         }
-                        className={`pq-sidenav-item group flex min-h-11 w-full items-center gap-2 rounded-xl px-3.5 py-2.5 text-left text-sm cursor-pointer ${
+                        className={`pq-reader-toc-item pq-sidenav-item group flex min-h-11 w-full items-center gap-2 rounded-xl px-3.5 py-2.5 text-left text-sm cursor-pointer ${
                           tocEntered
                             ? "translate-y-0 opacity-100"
                             : "translate-y-1.5 opacity-0"

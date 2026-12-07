@@ -22,10 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { AnimatedSelect } from "@/components/ui/AnimatedSelect";
-import {
-  SkeletonBlock,
-  SkeletonTrackRunner,
-} from "@/components/ui/AnimatedSkeleton";
+import { SkeletonBlock } from "@/components/ui/AnimatedSkeleton";
 import {
   AnimatedContentSwap,
   BlurText,
@@ -94,7 +91,6 @@ function ModuleResultsSkeleton() {
             <SkeletonBlock delayMs={index * 80 + 70} motion="stretch" className="h-6 w-4/5 rounded-lg" />
             <SkeletonBlock delayMs={index * 80 + 100} className="h-4 w-full rounded" />
             <SkeletonBlock delayMs={index * 80 + 130} className="h-4 w-3/4 rounded" />
-            <SkeletonTrackRunner delayMs={index * 100} />
           </div>
         </div>
       ))}

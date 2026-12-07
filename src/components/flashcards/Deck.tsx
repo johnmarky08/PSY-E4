@@ -184,6 +184,15 @@ export function Deck({
   const [flipAnimating, setFlipAnimating] = useState(false);
   const [flipSoundEnabled, setFlipSoundEnabled] = useState(true);
   const flipSoundRef = useRef<HTMLAudioElement | null>(null);
+  const slideSoundRef = useRef<HTMLAudioElement | null>(null);
+  const shuffleSoundRef = useRef<HTMLAudioElement | null>(null);
+  const shuffleTimerRef = useRef<number | null>(null);
+  const shuffleSoundTimerRef = useRef<number | null>(null);
+  const [shuffleAnimating, setShuffleAnimating] = useState(false);
+  const [shuffleCardsPreview, setShuffleCardsPreview] = useState<EnrichedDeckCard[]>([]);
+  const [shuffledCardKey, setShuffledCardKey] = useState<string | null>(null);
+  const [shuffleCardMinHeight, setShuffleCardMinHeight] = useState<number | null>(null);
+  const shuffleCardRef = useRef<HTMLDivElement | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [pendingModuleSlug, setPendingModuleSlug] = useState<string | null>(null);
@@ -332,6 +341,26 @@ export function Deck({
   ]);
 
   const card = queue[0] ?? null;
+  const previousCardKeyRef = useRef<string | null>(card?.key ?? null);
+  const suppressNextSlideRef = useRef(false);
+  useEffect(() => {
+    const previousKey = previousCardKeyRef.current;
+    previousCardKeyRef.current = card?.key ?? null;
+    const suppressSlide = suppressNextSlideRef.current;
+    suppressNextSlideRef.current = false;
+    if (suppressSlide || !previousKey || !card || previousKey === card.key || !flipSoundEnabled || shuffleAnimating) return;
+    const player = slideSoundRef.current ?? new Audio("/sounds/challenge/card-slide.ogg");
+    slideSoundRef.current = player;
+    player.volume = 0.2;
+    try {
+      player.currentTime = 0;
+    } catch {
+      // Playback can start once the clip has loaded.
+    }
+    void player.play().catch(() => {
+      // Sound is optional, including when the browser blocks autoplay.
+    });
+  }, [card, flipSoundEnabled, shuffleAnimating]);
   const sessionTotal = reviewedCount + queue.length;
   const sessionProgress = sessionTotal > 0 ? Math.round((reviewedCount / sessionTotal) * 100) : 0;
   const currentAnswerState =
@@ -376,6 +405,23 @@ export function Deck({
     });
   }, [flipSoundEnabled]);
 
+  const playShuffleSound = useCallback(() => {
+    if (!flipSoundEnabled) return;
+    const player = shuffleSoundRef.current ?? new Audio("/sounds/challenge/card-shuffle.ogg");
+    shuffleSoundRef.current = player;
+    if (shuffleSoundTimerRef.current !== null) window.clearTimeout(shuffleSoundTimerRef.current);
+    player.onplaying = () => {
+      if (shuffleSoundTimerRef.current !== null) window.clearTimeout(shuffleSoundTimerRef.current);
+      shuffleSoundTimerRef.current = window.setTimeout(() => {
+        player.pause();
+        shuffleSoundTimerRef.current = null;
+      }, 800);
+    };
+    player.volume = 0.2;
+    try { player.currentTime = 0; } catch { /* The clip can start when loaded. */ }
+    void player.play().catch(() => { /* Audio is optional. */ });
+  }, [flipSoundEnabled]);
+
   const triggerPhysicalFlip = useCallback(() => {
     playCardFlipSound();
     // A new tap restarts the lift cleanly instead of letting the previous tap's
@@ -395,6 +441,13 @@ export function Deck({
       if (flipTimerRef.current) window.clearTimeout(flipTimerRef.current);
       if (flipRafRef.current) window.cancelAnimationFrame(flipRafRef.current);
       flipSoundRef.current?.pause();
+      slideSoundRef.current?.pause();
+      if (shuffleSoundRef.current) {
+        shuffleSoundRef.current.onplaying = null;
+        shuffleSoundRef.current.pause();
+      }
+      if (shuffleSoundTimerRef.current !== null) window.clearTimeout(shuffleSoundTimerRef.current);
+      if (shuffleTimerRef.current) window.clearTimeout(shuffleTimerRef.current);
     },
     [],
   );
@@ -402,6 +455,8 @@ export function Deck({
   const handleReview = useCallback(
     (result: "know" | "learning") => {
       if (!card || pending) return;
+      setShuffledCardKey(null);
+      setShuffleCardMinHeight(null);
       setMessage(null);
 
       startTransition(async () => {
@@ -609,6 +664,7 @@ export function Deck({
         !card ||
         pending ||
         makerOpen ||
+        shuffleAnimating ||
         event.altKey ||
         event.ctrlKey ||
         event.metaKey ||
@@ -638,7 +694,7 @@ export function Deck({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [card, handleReview, makerOpen, pending, triggerPhysicalFlip]);
+  }, [card, handleReview, makerOpen, pending, shuffleAnimating, triggerPhysicalFlip]);
 
   const frontImg = card ? moduleImageUrl(card.front_image_path) : null;
   const backImg = card ? moduleImageUrl(card.back_image_path) : null;
@@ -737,10 +793,18 @@ export function Deck({
               </div>
               <button
                 type="button"
-                onClick={() => setFlipSoundEnabled((enabled) => !enabled)}
-                aria-label={`${flipSoundEnabled ? "Mute" : "Enable"} card flip sound`}
+                onClick={() => {
+                  if (flipSoundEnabled) {
+                    flipSoundRef.current?.pause();
+                    slideSoundRef.current?.pause();
+                    shuffleSoundRef.current?.pause();
+                    if (shuffleSoundTimerRef.current !== null) window.clearTimeout(shuffleSoundTimerRef.current);
+                  }
+                  setFlipSoundEnabled((enabled) => !enabled);
+                }}
+                aria-label={`${flipSoundEnabled ? "Mute" : "Enable"} card sounds`}
                 aria-pressed={flipSoundEnabled}
-                title={`${flipSoundEnabled ? "Mute" : "Enable"} card flip sound`}
+                title={`${flipSoundEnabled ? "Mute" : "Enable"} card sounds`}
                 className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-[#F8FAF6] px-3 text-xs font-semibold text-[#245A1F] transition-colors hover:border-[#87ab69] hover:bg-[#E6F0DF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E]"
               >
                 {flipSoundEnabled ? (
@@ -748,13 +812,25 @@ export function Deck({
                 ) : (
                   <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
-                <span className="hidden sm:inline">Flip sound {flipSoundEnabled ? "on" : "off"}</span>
+                <span className="hidden sm:inline">Card sounds {flipSoundEnabled ? "on" : "off"}</span>
               </button>
               <button
                 type="button"
-                disabled={queue.length < 2 || pending}
+                disabled={queue.length < 2 || pending || shuffleAnimating}
                 onClick={() => {
-                  setQueue((current) => shuffleCards(current));
+                  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                  const shuffled = shuffleCards(queue);
+                  setShuffleCardMinHeight(shuffleCardRef.current?.getBoundingClientRect().height ?? null);
+                  setShuffledCardKey(shuffled[0]?.key ?? null);
+                  if (!reducedMotion) {
+                    // The outgoing card starts on top; the new first card settles on top.
+                    setShuffleCardsPreview([shuffled[1] ?? queue[1], shuffled[0], queue[0]]);
+                    setShuffleAnimating(true);
+                    shuffleTimerRef.current = window.setTimeout(() => setShuffleAnimating(false), 1100);
+                  }
+                  playShuffleSound();
+                  suppressNextSlideRef.current = shuffled[0]?.key !== queue[0]?.key;
+                  setQueue(shuffled);
                   setFlipped(false);
                   setFlipAnimating(false);
                   setAnswerState(EMPTY_CARD_ANSWER_STATE);
@@ -1056,7 +1132,7 @@ export function Deck({
                 <span className="font-medium">Your Private Custom Card</span>
                 <button
                   type="button"
-                  disabled={pending}
+                  disabled={pending || shuffleAnimating}
                   onClick={handleDeleteCurrentCard}
                   className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2.5 py-1 font-semibold text-red-300 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-55 cursor-pointer"
                 >
@@ -1065,7 +1141,57 @@ export function Deck({
                 </button>
               </div>
             )}
-            <AnimatedContentSwap swapKey={card.key} direction="forward">
+            <div ref={shuffleCardRef} className="pq-flashcard-shuffle" data-shuffling={shuffleAnimating ? "true" : "false"}>
+              {shuffleAnimating && (
+                <div className="pq-shuffle-scene" aria-hidden="true">
+                  <div className="pq-shuffle-deck">
+                    {shuffleCardsPreview.map((previewCard, index) => {
+                      const image = moduleImageUrl(previewCard.front_image_path);
+                      return (
+                        <div
+                          key={`${index}-${previewCard.key}`}
+                          className={`pq-shuffle-layer pq-flip-card-face pq-flip-card-front pq-shuffle-layer-${["back", "middle", "front"][index]} flex flex-col items-center justify-between rounded-3xl border border-[#95bb72]/75 p-6 text-center sm:p-10`}
+                        >
+                          <div className="pq-flashcard-front-heading flex w-full items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#1E4D1B] sm:text-xs">
+                            <span>{formatCardType(previewCard.card_type).toUpperCase()} · FRONT</span>
+                            {previewCard.box ? (
+                              <span className="pq-flashcard-front-badge rounded-full bg-[#0F2E12]/12 px-2.5 py-0.5 text-[10.5px] font-semibold tracking-normal text-[#0F2E12]">Box {previewCard.box}</span>
+                            ) : <Sparkles className="pq-flashcard-front-icon h-3.5 w-3.5 text-[#245A1F]" aria-hidden="true" />}
+                          </div>
+                          <div className="my-auto w-full max-w-md overflow-hidden py-4">
+                            <p className="pq-flashcard-front-prompt break-words text-2xl font-bold leading-snug text-[#0F2E12] sm:text-3xl">
+                              {previewCard.card_type === "fill_blank" ? renderFillBlankPrompt(previewCard.front) : previewCard.front}
+                            </p>
+                            {previewCard.card_type === "multiple_choice" && previewCard.choices.length > 0 && (
+                              <ol className="mt-5 space-y-2 text-left">
+                                {previewCard.choices.map((choice, choiceIndex) => (
+                                  <li key={`${choiceIndex}-${choice}`} className="pq-flashcard-choice flex min-h-11 items-start gap-2.5 rounded-xl border border-[#c7ddb5]/80 bg-white/70 px-3 py-2 text-sm font-medium text-[#274326]">
+                                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#245A1F] text-[10px] font-bold text-white">{String.fromCharCode(65 + choiceIndex)}</span>
+                                    <span className="pq-flashcard-choice-label flex-1 break-words">{choice}</span>
+                                  </li>
+                                ))}
+                              </ol>
+                            )}
+                            {previewCard.card_type === "fill_blank" && (
+                              <div className="mt-5 space-y-2.5 text-left">
+                                <div className="pq-flashcard-fill-answer flex min-h-11 w-full items-center rounded-xl border border-[#c7ddb5] bg-white/75 px-3.5 py-2 text-sm font-medium text-[#606F49]">Type the missing word…</div>
+                                <div className="pq-flashcard-check-answer inline-flex min-h-9 items-center rounded-lg border border-[#87ab69] bg-white/70 px-3 py-1.5 text-xs font-semibold text-[#245A1F]">Check Answer</div>
+                              </div>
+                            )}
+                            {image && (
+                              /* eslint-disable-next-line @next/next/no-img-element */
+                              <img src={image} alt="" className="mx-auto mt-4 max-h-40 rounded-xl object-contain" />
+                            )}
+                          </div>
+                          <span className="pq-flashcard-face-secondary-action inline-flex min-h-9 items-center rounded-lg px-3 py-1.5 text-xs font-semibold text-[#2F4B28] underline decoration-dotted underline-offset-4 sm:text-sm">Reveal Answer</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+              <div inert={shuffleAnimating}>
+            <AnimatedContentSwap swapKey={card.key} direction="forward" className={card.key === shuffledCardKey ? "pq-shuffle-no-swap" : ""}>
               <div className="pq-flip-stage">
                 <div
                   role="group"
@@ -1077,6 +1203,7 @@ export function Deck({
                   {/* FRONT PHYSICAL FACE */}
                   <div
                     aria-hidden={flipped}
+                    style={card.key === shuffledCardKey && shuffleCardMinHeight !== null ? { minHeight: shuffleCardMinHeight } : undefined}
                     className="pq-flip-card-face pq-flip-card-front flex min-h-[320px] w-full flex-col items-center justify-between rounded-3xl border border-[#95bb72]/75 p-6 shadow-card sm:min-h-[370px] sm:p-10"
                   >
                     <div className="pq-flashcard-front-heading flex w-full items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#1E4D1B] sm:text-xs">
@@ -1228,6 +1355,7 @@ export function Deck({
                   {/* BACK PHYSICAL FACE */}
                   <div
                     aria-hidden={!flipped}
+                    style={card.key === shuffledCardKey && shuffleCardMinHeight !== null ? { minHeight: shuffleCardMinHeight } : undefined}
                     className="pq-flip-card-face pq-flip-card-back flex min-h-[320px] w-full flex-col items-center justify-between rounded-3xl border border-[#b3cf99] p-6 shadow-card sm:min-h-[370px] sm:p-10"
                   >
                     <div className="flex w-full items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#245A1F] sm:text-xs">
@@ -1272,12 +1400,14 @@ export function Deck({
                 </div>
               </div>
             </AnimatedContentSwap>
+              </div>
+            </div>
 
             {/* DUAL ACTION ROW: "Still learning" | "I know this" */}
             <div className="grid grid-cols-2 gap-3 pt-1">
               <button
                 type="button"
-                disabled={pending}
+                disabled={pending || shuffleAnimating}
                 onClick={() => handleReview("learning")}
                 className="pq-flashcard-action pq-flashcard-action-learning inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-[#3F7A2E]/75 bg-[#0F2E12] px-4 py-3 text-xs font-semibold text-white transition-all active:scale-[0.98] hover:border-[#87ab69] hover:bg-[#163B19] hover:text-white disabled:opacity-50 sm:text-sm cursor-pointer"
               >
@@ -1291,7 +1421,7 @@ export function Deck({
 
               <button
                 type="button"
-                disabled={pending}
+                disabled={pending || shuffleAnimating}
                 onClick={() => handleReview("know")}
                 className="pq-flashcard-action pq-flashcard-action-known inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#1E4D1B] px-4 py-3 text-xs font-semibold text-white transition-all active:scale-[0.98] hover:bg-[#245A1F] disabled:opacity-50 sm:text-sm cursor-pointer"
               >
@@ -1303,7 +1433,7 @@ export function Deck({
                 <span>I Know This</span>
               </button>
             </div>
-            <p className="px-1 pt-1 text-center text-[11px] font-medium text-[#DCEBCA]">
+            <p className="hidden px-1 pt-1 text-center text-[11px] font-medium text-[#DCEBCA] sm:block">
               Shortcuts: <kbd className="rounded-md border border-white/20 bg-white/10 px-1.5 py-0.5 font-semibold text-white">Space</kbd> flip · <kbd className="rounded-md border border-white/20 bg-white/10 px-1.5 py-0.5 font-semibold text-white">1</kbd> still learning · <kbd className="rounded-md border border-white/20 bg-white/10 px-1.5 py-0.5 font-semibold text-white">2</kbd> know
             </p>
           </div>

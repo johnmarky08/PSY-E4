@@ -84,36 +84,6 @@ export function SkeletonBlock({
   );
 }
 
-/**
- * Kinetic gliding bar inside idle skeleton progress/tab tracks so
- * loading states have purposeful horizontal motion alongside shimmer.
- */
-export function SkeletonTrackRunner({
-  dark = false,
-  delayMs = 0,
-  className = "h-1.5 w-full",
-}: {
-  dark?: boolean;
-  delayMs?: number;
-  className?: string;
-}) {
-  return (
-    <div
-      aria-hidden="true"
-      className={`relative overflow-hidden rounded-full ${
-        dark ? "bg-white/10" : "bg-[#E7F0E1]"
-      } ${className}`}
-    >
-      <span
-        style={{ "--sk-delay": `${delayMs}ms` } as React.CSSProperties}
-        className={`pq-skeleton-runner block h-full w-1/3 rounded-full ${
-          dark ? "bg-[#9BE086]/65" : "bg-[#6E9A47]/55"
-        }`}
-      />
-    </div>
-  );
-}
-
 export function SkeletonIdleStatusPill({
   label = "Preparing Workspace",
   dark = true,
@@ -123,23 +93,12 @@ export function SkeletonIdleStatusPill({
 }) {
   return (
     <div
-      className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold ${
+      className={`inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-semibold ${
         dark
           ? "border-white/12 bg-[#163B19]/85 text-[#DCEBCA]"
           : "border-[#c7ddb5] bg-[#EEF3E9] text-[#245A1F]"
       }`}
     >
-      <span aria-hidden="true" className="inline-flex items-center gap-1">
-        {[0, 140, 280].map((delay) => (
-          <span
-            key={delay}
-            style={{ "--sk-delay": `${delay}ms` } as React.CSSProperties}
-            className={`pq-skeleton-dot h-1.5 w-1.5 rounded-full ${
-              dark ? "bg-[#9BE086]" : "bg-[#3F7A2E]"
-            }`}
-          />
-        ))}
-      </span>
       <span>{label}</span>
     </div>
   );
@@ -179,7 +138,6 @@ export function DashboardPageSkeleton() {
             <div data-sr="up" suppressHydrationWarning className="space-y-4 md:col-span-7">
               <SkeletonBlock delayMs={40} motion="stretch" className="h-7 w-3/4 rounded-xl" />
               <SkeletonBlock delayMs={90} className="h-4 w-full rounded-lg" />
-              <SkeletonTrackRunner delayMs={110} />
               <div
                 data-sr-group="" suppressHydrationWarning
                 data-sr="up"
@@ -246,7 +204,6 @@ export function DashboardPageSkeleton() {
                 >
                   <SkeletonBlock delayMs={i * 90} motion="stretch" className="h-5 w-48 rounded-lg" />
                   <SkeletonBlock delayMs={i * 90 + 60} className="h-24 w-full rounded-2xl" />
-                  <SkeletonTrackRunner delayMs={i * 140} />
                 </div>
               ))}
             </div>
@@ -295,7 +252,6 @@ export function StudyLibraryPageSkeleton() {
                 />
               ))}
             </div>
-            <SkeletonTrackRunner delayMs={120} />
           </div>
 
           {/* Staggered Module Cards Skeleton Grid */}
@@ -321,7 +277,6 @@ export function StudyLibraryPageSkeleton() {
                     <SkeletonBlock delayMs={i * 75 + 130} motion="drift-x" className="h-6 w-16 rounded-full" />
                     <SkeletonBlock delayMs={i * 75 + 150} className="h-6 w-20 rounded-full" />
                   </div>
-                  <SkeletonTrackRunner delayMs={i * 95} />
                 </div>
               </div>
             ))}
@@ -369,7 +324,6 @@ export function SearchPageAnimatedSkeleton() {
                 />
               ))}
             </div>
-            <SkeletonTrackRunner delayMs={90} />
           </div>
 
           <div
@@ -400,6 +354,7 @@ export function SearchPageAnimatedSkeleton() {
 export function PracticeCenterAnimatedSkeleton() {
   return (
     <SkeletonRevealScope>
+      <span className="sr-only">Loading Practice Center</span>
       <section data-pq-page-header="" className="relative overflow-hidden bg-[#0F2E12] px-4 pb-12 pt-6 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
@@ -407,71 +362,126 @@ export function PracticeCenterAnimatedSkeleton() {
           className="pq-page-header-glow pointer-events-none absolute -inset-y-10 inset-x-0"
           style={{
             backgroundImage:
-              "radial-gradient(circle at 80% 24%, rgba(169,199,139,0.16) 0%, transparent 45%), linear-gradient(135deg, #0F2E12 0%, #173F1A 60%, #245A1F 100%)",
+              "radial-gradient(circle at 82% 24%, rgba(169,199,139,0.20) 0%, transparent 46%), linear-gradient(135deg, #0F2E12 0%, #173F1A 56%, #245A1F 100%)",
           }}
         />
-        <div data-sr="up" suppressHydrationWarning className="relative mx-auto max-w-7xl space-y-2.5">
-          <SkeletonIdleStatusPill label="Loading Practice Center" />
-          <SkeletonBlock dark delayMs={60} className="h-9 w-64 rounded-xl" />
-          <SkeletonBlock dark delayMs={120} className="h-4 w-80 max-w-full rounded-lg" />
+        <div data-sr="up" suppressHydrationWarning className="relative mx-auto max-w-7xl">
+          <SkeletonBlock dark delayMs={35} className="h-3.5 w-28 rounded-md" />
+          <SkeletonBlock dark delayMs={75} motion="stretch" className="mt-2 h-9 w-52 rounded-xl sm:h-12 sm:w-64" />
+          <SkeletonBlock dark delayMs={120} className="mt-2 h-4 w-72 max-w-full rounded-lg" />
+          <div className="mt-4">
+            <SkeletonBlock dark delayMs={165} className="h-8 w-48 rounded-full" />
+          </div>
         </div>
       </section>
 
-      <div className="mx-auto -mt-5 grid max-w-7xl grid-cols-1 items-start gap-5 rounded-t-[26px] bg-[#FCFDFB] px-4 pb-12 pt-5 sm:-mt-10 sm:bg-transparent sm:px-6 lg:grid-cols-12 lg:px-8">
-        <div className="overflow-hidden rounded-2xl border border-[#ddead1] bg-white shadow-card lg:col-span-4 xl:col-span-3">
-          <div className="flex items-center gap-3 bg-[#0F2E12] px-4 py-4 sm:px-5">
-            <SkeletonBlock dark className="h-5 w-5 rounded-md" />
-            <div className="flex-1 space-y-2">
-              <SkeletonBlock dark className="h-4 w-32 rounded-md" />
-              <SkeletonBlock dark className="h-3 w-40 max-w-full rounded-md" />
+      <div className="relative z-10 -mt-5 w-full max-w-full rounded-t-[26px] border-t border-[#ddead1] bg-[#FCFDFB] px-4 pb-12 pt-5 shadow-sheet sm:mx-auto sm:-mt-10 sm:max-w-7xl sm:rounded-[30px] sm:border-0 sm:bg-transparent sm:px-6 sm:pt-10 sm:shadow-none lg:px-8">
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12 lg:gap-6">
+          <section
+            data-sr="up" suppressHydrationWarning
+            aria-hidden="true"
+            className="min-w-0 overflow-hidden rounded-2xl border border-[#ddead1] bg-white shadow-card lg:col-span-12"
+          >
+            <div className="flex items-center gap-3 bg-[#0F2E12] px-4 py-4 sm:px-5">
+              <SkeletonBlock dark className="h-5 w-5 shrink-0 rounded-md" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <SkeletonBlock dark className="h-4 w-40 rounded-md" />
+                <SkeletonBlock dark className="h-3 w-64 max-w-full rounded-md" />
+              </div>
             </div>
-          </div>
-          <div className="space-y-4 p-4 sm:p-5">
-            <SkeletonBlock delayMs={40} className="h-4 w-44 rounded-md" />
-            {[0, 1, 2].map((i) => (
-              <SkeletonBlock
-                key={i}
-                delayMs={70 + i * 45}
-                motion={i % 2 === 0 ? "drift-x" : "none"}
-                className="h-11 w-full rounded-xl"
-              />
-            ))}
-            <SkeletonBlock delayMs={120} className="h-4 w-36 rounded-md" />
-            <div className="grid grid-cols-2 gap-2">
-              {[0, 1, 2].map((i) => (
-                <SkeletonBlock key={i} delayMs={150 + i * 35} className="h-10 w-full rounded-xl" />
-              ))}
-            </div>
-            <SkeletonBlock delayMs={190} className="h-4 w-40 rounded-md" />
-            <div className="grid grid-cols-3 gap-2">
-              {[0, 1, 2, 3, 4, 5].map((i) => (
-                <SkeletonBlock key={i} delayMs={220 + i * 25} className="h-9 w-full rounded-lg" />
-              ))}
-            </div>
-            <SkeletonBlock delayMs={330} className="h-11 w-full rounded-xl" />
-          </div>
-        </div>
 
-        <div
-          data-sr-group="" suppressHydrationWarning
-          data-sr="right"
-          data-sr-stagger="75"
-          className="grid grid-cols-1 gap-5 lg:col-span-8 xl:grid-cols-2 xl:col-span-9"
-        >
-          <div
-            data-sr-item="" suppressHydrationWarning
-            className="pq-skeleton-sway rounded-3xl border border-[#ddead1] bg-white p-6 shadow-card space-y-3"
-          >
-            <SkeletonBlock delayMs={80} motion="stretch" className="h-6 w-44 rounded-lg" />
-            <SkeletonBlock delayMs={130} className="h-24 w-full rounded-2xl" />
-            <SkeletonBlock delayMs={180} className="h-11 w-full rounded-xl" />
-          </div>
-          <div
-            data-sr-item="" suppressHydrationWarning
-            className="pq-skeleton-idle-card rounded-3xl border border-[#ddead1] bg-white p-6 shadow-card space-y-3"
-          >
-            <SkeletonBlock delayMs={140} motion="drift-x" className="h-6 w-40 rounded-lg" />
-            <SkeletonBlock delayMs={190} className="h-20 w-full rounded-2xl" />
+            <div className="grid grid-cols-1 gap-6 p-4 sm:p-5 lg:grid-cols-12 lg:gap-8">
+              <div className="min-w-0 lg:col-span-7 xl:col-span-8">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="space-y-2">
+                    <SkeletonBlock delayMs={40} className="h-4 w-60 max-w-full rounded-md" />
+                    <SkeletonBlock delayMs={65} className="h-3 w-52 max-w-full rounded-md" />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <SkeletonBlock delayMs={85} className="h-3 w-16 rounded-md" />
+                    <SkeletonBlock delayMs={95} className="h-3 w-10 rounded-md" />
+                  </div>
+                </div>
+
+                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                  {[0, 1, 2, 3, 4, 5].map((index) => (
+                    <div
+                      key={index}
+                      className="flex min-h-12 items-center justify-between gap-3 rounded-xl border border-[#ddead1] bg-[#FAFDF8] px-3.5 py-2.5"
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <SkeletonBlock delayMs={100 + index * 25} className="h-5 w-5 shrink-0 rounded-md" />
+                        <SkeletonBlock delayMs={110 + index * 25} className="h-3.5 w-28 max-w-[45vw] rounded-md" />
+                      </div>
+                      <SkeletonBlock delayMs={125 + index * 25} className="h-3 w-12 shrink-0 rounded-md" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="min-w-0 border-t border-[#EEF3E9] pt-6 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0 xl:col-span-4">
+                <SkeletonBlock delayMs={120} className="h-4 w-44 rounded-md" />
+                <SkeletonBlock delayMs={145} className="mt-1.5 h-3 w-48 max-w-full rounded-md" />
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {[0, 1, 2].map((index) => (
+                    <SkeletonBlock key={index} delayMs={165 + index * 25} className="h-10 w-32 rounded-xl" />
+                  ))}
+                </div>
+
+                <SkeletonBlock delayMs={205} className="mt-6 h-4 w-44 rounded-md" />
+                <SkeletonBlock delayMs={230} className="mt-1.5 h-3 w-40 rounded-md" />
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <SkeletonBlock delayMs={255} className="h-11 w-28 rounded-xl" />
+                  {[0, 1, 2, 3, 4].map((index) => (
+                    <SkeletonBlock key={index} delayMs={270 + index * 20} className="h-9 w-10 rounded-lg" />
+                  ))}
+                </div>
+                <SkeletonBlock delayMs={315} className="mt-3 h-16 w-full rounded-2xl" />
+                <SkeletonBlock delayMs={355} className="mt-6 h-12 w-full rounded-xl" />
+              </div>
+            </div>
+          </section>
+
+          <div className="grid min-w-0 grid-cols-1 gap-5 md:grid-cols-2 lg:col-span-12">
+            <section
+              data-sr="up" suppressHydrationWarning
+              aria-hidden="true"
+              className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7"
+            >
+              <div className="flex items-center gap-2.5">
+                <SkeletonBlock className="h-5 w-5 rounded-md" />
+                <SkeletonBlock className="h-5 w-32 rounded-md" />
+              </div>
+              <SkeletonBlock delayMs={60} className="mt-3 h-3.5 w-full rounded-md" />
+              <SkeletonBlock delayMs={85} className="mt-1.5 h-3.5 w-4/5 rounded-md" />
+              <SkeletonBlock delayMs={115} className="mt-5 h-3.5 w-32 rounded-md" />
+              <SkeletonBlock delayMs={145} className="mt-2 h-11 w-full rounded-xl" />
+              <SkeletonBlock delayMs={175} className="mt-4 h-4 w-56 max-w-full rounded-md" />
+              <SkeletonBlock delayMs={205} className="mt-5 h-11 w-40 rounded-xl" />
+            </section>
+
+            <section
+              data-sr="scale" suppressHydrationWarning
+              aria-hidden="true"
+              className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <SkeletonBlock className="h-5 w-5 rounded-md" />
+                  <SkeletonBlock className="h-5 w-40 rounded-md" />
+                </div>
+                <SkeletonBlock className="h-3 w-16 rounded-md" />
+              </div>
+              <SkeletonBlock delayMs={70} className="mt-3 h-3.5 w-full rounded-md" />
+              <SkeletonBlock delayMs={95} className="mt-1.5 h-3.5 w-4/5 rounded-md" />
+              <SkeletonBlock delayMs={125} className="mt-5 h-4 w-32 rounded-md" />
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {[0, 1, 2, 3].map((index) => (
+                  <SkeletonBlock key={index} delayMs={150 + index * 20} className="h-7 w-24 rounded-full" />
+                ))}
+              </div>
+              <SkeletonBlock delayMs={245} className="mt-5 h-11 w-44 rounded-xl" />
+            </section>
           </div>
         </div>
       </div>
@@ -558,7 +568,6 @@ export function ChallengeAnimatedSkeleton() {
           className="pq-skeleton-sway rounded-3xl border border-[#ddead1] bg-white p-6 shadow-card space-y-3 lg:col-span-6"
         >
           <SkeletonBlock delayMs={70} motion="stretch" className="h-6 w-48 rounded-lg" />
-          <SkeletonTrackRunner delayMs={95} />
           {[0, 1, 2, 3, 4].map((i) => (
             <SkeletonBlock
               key={i}
@@ -770,7 +779,6 @@ export function ModuleReaderAnimatedSkeleton() {
           <SkeletonIdleStatusPill dark={false} label="Opening Study Module" />
           <SkeletonBlock delayMs={50} motion="stretch" className="h-8 w-3/4 rounded-xl" />
           <SkeletonBlock delayMs={95} motion="drift-x" className="h-4 w-1/2 rounded-lg" />
-          <SkeletonTrackRunner delayMs={130} />
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -829,7 +837,6 @@ export function CompactStatusSkeleton({
         {sublabel && (
           <p className="text-xs leading-relaxed text-[#606F49]">{sublabel}</p>
         )}
-        <SkeletonTrackRunner delayMs={40} className="h-2 w-full" />
         <div className="space-y-2 pt-1">
           <SkeletonBlock delayMs={60} motion="stretch" className="h-3.5 w-4/5 mx-auto rounded-lg" />
           <SkeletonBlock delayMs={120} motion="drift-x" className="h-3.5 w-3/5 mx-auto rounded-lg" />
