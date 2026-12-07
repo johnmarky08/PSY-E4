@@ -4,6 +4,7 @@ import { Footer } from "@/components/layout/Footer";
 import { PageShell } from "@/components/layout/PageShell";
 import { CompactStatusSkeleton } from "@/components/ui/AnimatedSkeleton";
 import { TutorialOnboardingGate } from "@/components/tutorial/TutorialExperience";
+import { SessionWatcher } from "@/components/auth/SessionWatcher";
 import { requireViewer } from "@/lib/data/dashboard";
 
 async function AuthedAppChrome({ children }: { children: React.ReactNode }) {
@@ -20,6 +21,7 @@ async function AuthedAppChrome({ children }: { children: React.ReactNode }) {
         shouldPrompt={!viewer.isPreviewMode && !viewer.profile.tutorial_prompt_completed}
         userId={viewer.profile.id}
       />
+      {!viewer.isPreviewMode && <SessionWatcher />}
       <PageShell className="flex-1">{children}</PageShell>
       <Footer hasMobileBottomNav />
     </div>

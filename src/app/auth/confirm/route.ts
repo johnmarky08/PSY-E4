@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@/lib/security/redirect";
+import { claimActiveSession } from "@/lib/auth/single-session";
 import {
   RECOVERY_COOKIE,
   RECOVERY_COOKIE_OPTIONS,
@@ -43,6 +44,7 @@ export async function GET(request: NextRequest) {
     await supabase.auth.signOut();
     return NextResponse.redirect(`${origin}/login?error=inactive`);
   }
+  await claimActiveSession(data.user.id, data.session);
 
   const res = NextResponse.redirect(`${origin}${next.startsWith("/reset-password") ? "/" : next}`);
   res.cookies.set("pq_post_login_logo", "1", { path: "/", maxAge: 90, sameSite: "lax" });

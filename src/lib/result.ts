@@ -7,6 +7,7 @@ export type ErrorCode =
   | "UNAUTHENTICATED"
   | "FORBIDDEN"
   | "INACTIVE"
+  | "SESSION_REPLACED"
   | "VALIDATION"
   | "NOT_FOUND"
   | "RATE_LIMITED"
@@ -37,6 +38,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   UNAUTHENTICATED: "Please sign in to continue.",
   FORBIDDEN: "You don't have permission to do that.",
   INACTIVE: "Your account has been deactivated. Contact an administrator.",
+  SESSION_REPLACED: "Your account was signed in on another device, so you were signed out here.",
   VALIDATION: "Some fields are invalid.",
   NOT_FOUND: "Not found.",
   RATE_LIMITED: "Too many attempts. Please wait a few minutes and try again.",

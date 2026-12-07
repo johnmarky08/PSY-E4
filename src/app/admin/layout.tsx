@@ -7,6 +7,7 @@ import { Footer } from "@/components/layout/Footer";
 import { PageShell } from "@/components/layout/PageShell";
 import { AdminWorkspaceSkeleton } from "@/components/ui/AnimatedSkeleton";
 import { TutorialOnboardingGate } from "@/components/tutorial/TutorialExperience";
+import { SessionWatcher } from "@/components/auth/SessionWatcher";
 import { PsyE4LogoMark } from "@/components/ui/PsyE4Logo";
 import { requireAdminViewer } from "@/lib/data/dashboard";
 
@@ -24,6 +25,7 @@ async function AdminChrome({ children }: { children: React.ReactNode }) {
         shouldPrompt={!viewer.isPreviewMode && !viewer.profile.tutorial_prompt_completed}
         userId={viewer.profile.id}
       />
+      {!viewer.isPreviewMode && <SessionWatcher />}
       <PageShell className="flex-1">
         {/* Mobile-first compact Dark Moss Admin Banner with Pattern 6 - Parallax */}
         <section

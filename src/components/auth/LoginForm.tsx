@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
+import React, { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react";
@@ -12,6 +12,11 @@ import {
   markPostLoginLogoPending,
 } from "@/components/ui/PsyE4Logo";
 import { toast } from "@/components/ui/Toaster";
+import { dialog } from "@/components/ui/Dialog";
+import {
+  SESSION_REPLACED_MESSAGE,
+  SESSION_REPLACED_TITLE,
+} from "@/components/auth/SessionWatcher";
 import { signInSchema } from "@/lib/validation/schemas";
 
 function callbackErrorMessage(code?: string | null): string | null {
@@ -22,6 +27,9 @@ function callbackErrorMessage(code?: string | null): string | null {
   if (code === "inactive") {
     return "Your account has been deactivated. Contact an administrator.";
   }
+  if (code === "replaced") {
+    return "You were signed out because your account was signed in on another device.";
+  }
   if (code === "session") {
     return "Your session has expired. Please sign in again.";
   }
@@ -31,10 +39,12 @@ function callbackErrorMessage(code?: string | null): string | null {
 export function LoginForm({
   nextPath,
   urlError,
+  noticeShown = false,
   isSupabaseConfigured,
 }: {
   nextPath?: string;
   urlError?: string | null;
+  noticeShown?: boolean;
   isSupabaseConfigured: boolean;
 }) {
   const router = useRouter();
@@ -46,6 +56,20 @@ export function LoginForm({
     callbackErrorMessage(urlError),
   );
   const [isPending, startTransition] = useTransition();
+
+  // Signed out because the account signed in on another device: explain it in a modal
+  // (unless the session watcher already did before redirecting here).
+  const replacedNoticeShownRef = useRef(false);
+  useEffect(() => {
+    if (urlError !== "replaced" || noticeShown || replacedNoticeShownRef.current) return;
+    replacedNoticeShownRef.current = true;
+    void dialog.alert({
+      title: SESSION_REPLACED_TITLE,
+      message: SESSION_REPLACED_MESSAGE,
+      confirmLabel: "OK",
+      tone: "warning",
+    });
+  }, [urlError, noticeShown]);
 
   const signupHref = nextPath
     ? `/signup?next=${encodeURIComponent(nextPath)}`

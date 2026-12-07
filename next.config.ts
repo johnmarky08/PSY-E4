@@ -10,6 +10,13 @@ try {
 }
 const supabaseWs = supabaseOrigin.replace(/^http/, "ws");
 
+// Extra dev hosts (e.g. a LAN IP for testing on a phone), comma-separated in
+// DEV_ALLOWED_HOSTS. Kept out of source so machine-specific IPs aren't committed.
+const devHosts = (process.env.DEV_ALLOWED_HOSTS ?? "")
+  .split(",")
+  .map((h) => h.trim())
+  .filter(Boolean);
+
 /**
  * Content Security Policy. Module content is rendered from a JSON whitelist
  * (never raw HTML), so this is defense in depth. 'unsafe-inline' for scripts
@@ -48,7 +55,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
-  allowedDevOrigins: ["*.e2b.app", "10.122.118.35"],
+  allowedDevOrigins: ["*.e2b.app", ...devHosts],
   turbopack: {
     rules: {
       "*.css": {
@@ -61,7 +68,7 @@ const nextConfig: NextConfig = {
     serverActions: {
       // Supports full module uploads & conversions up to 30 MB
       bodySizeLimit: "32mb",
-      ...(isDev ? { allowedOrigins: ["*.e2b.app", "localhost:3000", "10.122.118.35:3000"] } : {}),
+      ...(isDev ? { allowedOrigins: ["*.e2b.app", "localhost:3000", ...devHosts.map((h) => `${h}:3000`)] } : {}),
     },
   },
   async headers() {

@@ -14,6 +14,8 @@ import {
 } from "@/lib/server/auth-helpers";
 import { enforceIpRateLimit, enforceRateLimit, resetRateLimit } from "@/lib/security/rate-limit";
 import { audit } from "@/lib/security/audit";
+import { claimActiveSession } from "@/lib/auth/single-session";
+import { isCurrentSessionReplaced } from "@/lib/auth/guards";
 import { sendPasswordResetEmail } from "@/lib/email/auth-emails";
 import { safeNextPath } from "@/lib/security/redirect";
 import {
@@ -74,6 +76,8 @@ export async function signIn(input: unknown): Promise<ActionResult<null>> {
     }
 
     await resetRateLimit("signInIdentifier", identifier);
+    // One device per account: this sign-in wins, other devices are signed out.
+    await claimActiveSession(data.user.id, data.session);
     const cookieStore = await cookies();
     cookieStore.set("pq_post_login_logo", "1", {
       path: "/",
@@ -125,6 +129,7 @@ export async function signUp(input: unknown): Promise<ActionResult<{ needsConfir
       }
     }
     if (data.session) {
+      if (data.user) await claimActiveSession(data.user.id, data.session);
       const cookieStore = await cookies();
       cookieStore.set("pq_post_login_logo", "1", {
         path: "/",
@@ -139,10 +144,26 @@ export async function signUp(input: unknown): Promise<ActionResult<{ needsConfir
 
 export async function signOut(): Promise<void> {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  // One session per account, so "local" ends it; it also can't reach a newer
+  // session on another device if this one was already replaced.
+  await supabase.auth.signOut({ scope: "local" });
   const cookieStore = await cookies();
   cookieStore.delete("pq_post_login_logo");
   redirect("/login");
+}
+
+/**
+ * Called by the session watcher once /api/session reports this browser's session was
+ * replaced by a sign-in elsewhere. Re-checks on the server, then clears only this
+ * browser's cookies (never "global", which would sign out the new device too).
+ */
+export async function endReplacedSession(): Promise<{ signedOut: boolean }> {
+  if (!(await isCurrentSessionReplaced())) return { signedOut: false };
+  const supabase = await createClient();
+  await supabase.auth.signOut({ scope: "local" });
+  const cookieStore = await cookies();
+  cookieStore.delete("pq_post_login_logo");
+  return { signedOut: true };
 }
 
 /** Live username availability (debounced on the client). */
@@ -220,6 +241,7 @@ export async function updatePassword(input: unknown): Promise<ActionResult<null>
     const supabase = await createClient();
     await supabase.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token });
     cookieStore.delete({ name: RECOVERY_COOKIE, path: RECOVERY_COOKIE_OPTIONS.path });
+    await claimActiveSession(claims.sub, session);
     cookieStore.set("pq_post_login_logo", "1", { path: "/", maxAge: 90, sameSite: "lax" });
 
     await audit({ actorId: claims.sub, action: "password_reset_completed" });

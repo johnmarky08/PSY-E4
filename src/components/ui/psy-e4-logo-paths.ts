@@ -1,4 +1,4 @@
-// Auto-generated verbatim from `public/PscyeQuest Logo.svg` (background rects omitted for `without bg`).
+// Auto-generated verbatim from `public/psy-e4-logo-source.svg` (background rects omitted for `without bg`).
 export type LogoBuildStage =
   | "book"
   | "psi"

@@ -100,7 +100,7 @@ export function markSignedOutForRelogin() {
 
 /**
  * Official PSY E4 vector logo mark with its crisp white rounded-square background:
- * Renders `public/PscyeQuest Logo.svg` (`viewBox="0 0 40 40"`, `<rect rx="10" fill="white" />`
+ * Renders `public/psy-e4-logo-source.svg` (`viewBox="0 0 40 40"`, `<rect rx="10" fill="white" />`
  * + all 49 official vector `<path>` elements) so the white background is visible everywhere.
  */
 export function PsyE4LogoMark({
@@ -208,7 +208,7 @@ const TRACE_OUTLINES: readonly {
 ];
 
 /**
- * Custom Structural + White-BG Build of `public/PscyeQuest Logo.svg`:
+ * Custom Structural + White-BG Build of `public/psy-e4-logo-source.svg`:
  * Progressively constructs all 49 official vector `<path>` elements across 5 stages,
  * and as the structure completes, the crisp white `rx="10"` rounded-square background
  * materializes behind the emblem so it finishes as the full official PSY E4 logo.

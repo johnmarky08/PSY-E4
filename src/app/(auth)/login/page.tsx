@@ -14,11 +14,13 @@ export const metadata: Metadata = {
 async function LoginContent({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; error?: string }>;
+  searchParams: Promise<{ next?: string; error?: string; notice?: string }>;
 }) {
   const params = await searchParams;
   const nextPath = params.next ? safeNextPath(params.next) : undefined;
   const urlError = typeof params.error === "string" ? params.error : null;
+  // The session watcher already showed the "signed in elsewhere" modal before coming here.
+  const noticeShown = params.notice === "shown";
 
   return (
     <AuthShell
@@ -30,6 +32,7 @@ async function LoginContent({
       <LoginForm
         nextPath={nextPath}
         urlError={urlError}
+        noticeShown={noticeShown}
         isSupabaseConfigured={IS_SUPABASE_CONFIGURED}
       />
     </AuthShell>
@@ -39,7 +42,7 @@ async function LoginContent({
 export default function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; error?: string }>;
+  searchParams: Promise<{ next?: string; error?: string; notice?: string }>;
 }) {
   return (
     <Suspense
