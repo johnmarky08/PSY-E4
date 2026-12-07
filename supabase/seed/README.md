@@ -50,7 +50,12 @@ carrying the untouched seed date change, so re-runs and modules an admin republi
 
 ## Pictures
 
-The pictures were cropped from the original slide PDFs. To load them into a Supabase project,
+The pictures are flat illustrations in the default Forest theme palette (generated in Canva, with
+labels set in Inter). Covers are 1600×400 (4:1) banners: the module card shows its cover in a 4:1
+frame, so the whole design is visible at every screen width. Keep the top-left corner clear for
+the card's book icon. (The `page`/`rect`
+values in each module's `images` refer to the original slide crops and are no longer used for
+these pictures.) To load them into a Supabase project,
 run `npm run db:images` once (needs `SUPABASE_SERVICE_ROLE_KEY` in `.env.local`). Adding a
 picture means adding it to `images` in the module file, saving the file under
 `images/<path>` (the path is printed by `node scripts/build-seed.mjs --spec out.json`) with its

@@ -39,9 +39,11 @@ export function StudyModuleCard({ module }: { module: StudyLibraryItem }) {
         <Link
           href={resumeHref}
           aria-label={`Open ${module.title}`}
-          className="relative block h-24 w-full overflow-hidden bg-[#2F6823] cursor-pointer"
+          className="relative block aspect-[4/1] w-full overflow-hidden bg-[#F3F6F0] cursor-pointer"
         >
           {coverUrl && !coverFailed ? (
+            /* Covers are drawn at 4:1 (1600×400) to match this banner, so the whole design shows at
+               every card width. No zoom here: scaling in would crop the cover's edges. */
             /* eslint-disable-next-line @next/next/no-img-element -- Supabase CDN path */
             <img
               src={coverUrl}
@@ -49,10 +51,7 @@ export function StudyModuleCard({ module }: { module: StudyLibraryItem }) {
               loading="lazy"
               decoding="async"
               onError={() => setCoverFailed(true)}
-              data-sr-zoom="" suppressHydrationWarning
-              data-sr-zoom-min="0.96"
-              data-sr-zoom-max="1.05"
-              className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.06] motion-reduce:transition-none"
+              className="h-full w-full object-cover object-center"
             />
           ) : (
             <div

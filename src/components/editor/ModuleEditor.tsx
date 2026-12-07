@@ -2504,6 +2504,9 @@ export function ModuleEditor({
             <span className="block text-xs font-semibold text-[#4b6043] sm:text-sm">
               Cover Image
             </span>
+            <span className="mt-0.5 block text-xs text-[#606F49]">
+              Shown as a 4:1 banner on the module card. Best at 1600 × 400 px; other shapes are cropped to fit.
+            </span>
             <input
               ref={coverInputRef}
               type="file"
