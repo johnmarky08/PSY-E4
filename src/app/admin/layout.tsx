@@ -34,7 +34,7 @@ async function AdminChrome({ children }: { children: React.ReactNode }) {
         >
           <div
             aria-hidden="true"
-            data-sr-parallax="0.26"
+            data-sr-parallax="0.26" suppressHydrationWarning
             className="pq-page-header-glow pointer-events-none absolute -inset-y-8 inset-x-0"
             style={{
               backgroundImage:
@@ -68,14 +68,14 @@ async function AdminChrome({ children }: { children: React.ReactNode }) {
         </section>
 
         {/* Mobile-first edge-to-edge sheet -> desktop 12-col console */}
-        <div className="pq-admin-workspace-sheet relative z-10 -mt-5 w-full max-w-full rounded-t-[26px] border-t border-[#ddead1] bg-[#FCFDFB] px-4 pb-10 pt-4 shadow-sheet sm:mx-auto sm:-mt-10 sm:max-w-7xl sm:rounded-[30px] sm:border-0 sm:bg-transparent sm:px-6 sm:pt-10 sm:shadow-none lg:px-8">
+        <div className="pq-admin-workspace-sheet relative z-10 -mt-5 w-full max-w-full rounded-t-[26px] border-t border-[#ddead1] bg-[#FCFDFB] px-4 pb-14 pt-4 shadow-sheet sm:mx-auto sm:-mt-10 sm:max-w-7xl sm:rounded-[30px] sm:border-0 sm:bg-transparent sm:px-6 sm:pb-16 sm:pt-10 sm:shadow-none lg:px-8 lg:pb-20">
           <div className="flex flex-col items-start gap-6 lg:grid lg:grid-cols-12">
             <div className="contents lg:sticky lg:top-22 lg:col-span-4 lg:block xl:col-span-3">
               <div className="contents lg:flex lg:flex-col">
                 <AdminSidebar />
                 <div
                   data-admin-module-editor-actions
-                  className="mt-3 empty:hidden lg:shrink-0"
+                  className="mt-3 w-full min-w-0 empty:hidden lg:shrink-0"
                 />
               </div>
             </div>

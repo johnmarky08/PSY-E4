@@ -19,6 +19,7 @@ import {
   listManualQuestions,
   listTrash,
   listUsers,
+  type AuditLogEntry,
 } from "@/lib/data/admin";
 import { requireAdminViewer } from "@/lib/data/dashboard";
 import { getLabels, getReaderModule } from "@/lib/data/modules";
@@ -763,18 +764,21 @@ export async function loadAdminSettingsAndAuditData() {
         {
           id: "audit-1",
           actor_id: viewer.profile.id,
+          actor_name: viewer.profile.display_name,
+          actor_username: viewer.profile.username,
           action: "module_published",
-          target: "Theories of Personality",
+          target: null,
+          details: { title: "Theories of Personality" },
           created_at: "2026-12-04T08:00:00.000Z",
         },
-      ],
+      ] satisfies AuditLogEntry[],
     };
   }
 
   const ctx = await requireAdminPage();
   const [settings, auditLogs] = await Promise.all([
     getSettings(ctx),
-    listAuditLog(ctx, 80),
+    listAuditLog(ctx, 150),
   ]);
 
   return {
@@ -784,13 +788,7 @@ export async function loadAdminSettingsAndAuditData() {
       leaderboard_show_real_names: Boolean(settings.leaderboard_show_real_names),
       trash_retention_days: settings.trash_retention_days ?? 30,
     },
-    auditLogs: auditLogs as {
-      id: string;
-      actor_id: string | null;
-      action: string;
-      target: string | null;
-      created_at: string;
-    }[],
+    auditLogs,
   };
 }
 

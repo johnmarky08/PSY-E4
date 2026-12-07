@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireAdmin, type AuthContext } from "@/lib/auth/guards";
 import { ActionError, check, runAction } from "@/lib/server/action";
+import { audit } from "@/lib/security/audit";
 import { normalizeTerm } from "@/lib/content/normalize";
 import { findSentence } from "@/lib/content/extract-terms";
 import { uuid } from "@/lib/validation/common";
@@ -57,6 +58,7 @@ export async function addGlossaryTerm(input: unknown): Promise<ActionResult<{ id
         .select("id")
         .single(),
     ) as { id: string };
+    await audit({ actorId: ctx.user.id, action: "term_added", target: row.id, details: { moduleId: v.moduleId, name: v.term } });
     revalidateTerms(v.moduleId);
     return { id: row.id };
   });
@@ -73,9 +75,15 @@ export async function updateTerm(input: unknown): Promise<ActionResult<null>> {
     if (fields.hidden_types !== undefined) patch.hidden_types = fields.hidden_types;
     if (Object.keys(patch).length === 0) return null;
     const row = check(
-      await ctx.supabase.from("key_terms").update(patch).eq("id", termId).select("module_id").maybeSingle(),
-    ) as { module_id: string } | null;
+      await ctx.supabase.from("key_terms").update(patch).eq("id", termId).select("module_id, term").maybeSingle(),
+    ) as { module_id: string; term: string } | null;
     if (!row) throw new ActionError("NOT_FOUND");
+    await audit({
+      actorId: ctx.user.id,
+      action: "term_updated",
+      target: termId,
+      details: { moduleId: row.module_id, name: row.term, changed: Object.keys(patch) },
+    });
     revalidateTerms(row.module_id);
     return null;
   });
@@ -122,9 +130,10 @@ export async function deleteTerm(termId: unknown): Promise<ActionResult<null>> {
     const ctx = await requireAdmin();
     const id = uuid.parse(termId);
     const row = check(
-      await ctx.supabase.from("key_terms").delete().eq("id", id).select("module_id").maybeSingle(),
-    ) as { module_id: string } | null;
+      await ctx.supabase.from("key_terms").delete().eq("id", id).select("module_id, term").maybeSingle(),
+    ) as { module_id: string; term: string } | null;
     if (!row) throw new ActionError("NOT_FOUND");
+    await audit({ actorId: ctx.user.id, action: "term_deleted", target: id, details: { moduleId: row.module_id, name: row.term } });
     revalidateTerms(row.module_id);
     return null;
   });

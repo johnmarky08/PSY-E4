@@ -118,6 +118,7 @@ export async function createModule(input: unknown): Promise<ActionResult<{ id: s
       throw error;
     }
 
+    await audit({ actorId: ctx.user.id, action: "module_created", target: row.id, details: { title: v.title } });
     revalidateModule(row.slug, row.id);
     return { id: row.id, slug: row.slug, updatedAt };
   });
@@ -128,6 +129,7 @@ export async function saveModuleContent(input: unknown): Promise<ActionResult<{ 
     const ctx = await requireAdmin();
     const v = saveModuleSchema.parse(input);
     const { updatedAt, slug } = await persistModuleContent(ctx, v.moduleId, v.expectedUpdatedAt, v.meta, v.doc);
+    await audit({ actorId: ctx.user.id, action: "module_updated", target: v.moduleId, details: { title: v.meta.title } });
     revalidateModule(slug, v.moduleId);
     return { updatedAt };
   });
@@ -151,10 +153,16 @@ export async function setStatus(input: unknown): Promise<ActionResult<null>> {
         .update({ status, updated_by: ctx.user.id })
         .eq("id", moduleId)
         .is("deleted_at", null)
-        .select("slug")
+        .select("slug, title")
         .maybeSingle(),
-    ) as { slug: string } | null;
+    ) as { slug: string; title: string } | null;
     if (!row) throw new ActionError("NOT_FOUND");
+    await audit({
+      actorId: ctx.user.id,
+      action: status === "published" ? "module_published" : "module_unpublished",
+      target: moduleId,
+      details: { title: row.title },
+    });
     revalidateModule(row.slug, moduleId);
     return null;
   });
@@ -228,6 +236,12 @@ export async function duplicateModule(moduleId: unknown): Promise<ActionResult<{
         p_section_map: sectionMap,
       }),
     );
+    await audit({
+      actorId: ctx.user.id,
+      action: "module_duplicated",
+      target: newId,
+      details: { title, sourceId: id, sourceTitle: src.title },
+    });
     revalidateModule(slug, newId);
     return { id: newId, slug };
   });
@@ -242,11 +256,11 @@ export async function trashModule(moduleId: unknown): Promise<ActionResult<null>
         .from("modules")
         .update({ deleted_at: new Date().toISOString(), editing_by: null, editing_heartbeat_at: null, updated_by: ctx.user.id })
         .eq("id", id)
-        .select("slug")
+        .select("slug, title")
         .maybeSingle(),
-    ) as { slug: string } | null;
+    ) as { slug: string; title: string } | null;
     if (!row) throw new ActionError("NOT_FOUND");
-    await audit({ actorId: ctx.user.id, action: "module_trashed", target: id });
+    await audit({ actorId: ctx.user.id, action: "module_trashed", target: id, details: { title: row.title } });
     revalidateModule(row.slug, id);
     revalidatePath("/admin/trash");
     return null;
@@ -296,9 +310,10 @@ export async function restoreModule(moduleId: unknown): Promise<ActionResult<nul
     const ctx = await requireAdmin();
     const id = uuid.parse(moduleId);
     const row = check(
-      await ctx.supabase.from("modules").update({ deleted_at: null, updated_by: ctx.user.id }).eq("id", id).select("slug").maybeSingle(),
-    ) as { slug: string } | null;
+      await ctx.supabase.from("modules").update({ deleted_at: null, updated_by: ctx.user.id }).eq("id", id).select("slug, title").maybeSingle(),
+    ) as { slug: string; title: string } | null;
     if (!row) throw new ActionError("NOT_FOUND");
+    await audit({ actorId: ctx.user.id, action: "module_restored", target: id, details: { title: row.title } });
     revalidateModule(row.slug, id);
     revalidatePath("/admin/trash");
     return null;
@@ -311,11 +326,11 @@ export async function purgeModule(moduleId: unknown): Promise<ActionResult<null>
     const id = uuid.parse(moduleId);
     const { data: existing } = await ctx.supabase
       .from("modules")
-      .select("slug")
+      .select("slug, title")
       .eq("id", id)
       .maybeSingle();
     await purgeModuleById(id);
-    await audit({ actorId: ctx.user.id, action: "module_purged", target: id });
+    await audit({ actorId: ctx.user.id, action: "module_purged", target: id, details: { title: existing?.title ?? null } });
     revalidateModule(existing?.slug, id);
     return null;
   });
@@ -335,7 +350,7 @@ export async function purgeModules(moduleIds: unknown): Promise<ActionResult<{ p
 
     for (const item of selected) {
       await purgeModuleById(item.id);
-      await audit({ actorId: ctx.user.id, action: "module_purged", target: item.id });
+      await audit({ actorId: ctx.user.id, action: "module_purged", target: item.id, details: { title: item.title } });
       revalidateModule(item.slug, item.id);
     }
     return { purged: selected.length };
@@ -344,9 +359,12 @@ export async function purgeModules(moduleIds: unknown): Promise<ActionResult<{ p
 
 export async function purgeExpired(): Promise<ActionResult<{ purged: number }>> {
   return runAction("purgeExpired", async () => {
-    await requireAdmin();
+    const ctx = await requireAdmin();
     const purged = await purgeExpiredModules();
-    if (purged) revalidateModule();
+    if (purged) {
+      await audit({ actorId: ctx.user.id, action: "trash_emptied_expired", details: { purged } });
+      revalidateModule();
+    }
     return { purged };
   });
 }
@@ -356,7 +374,7 @@ export async function restoreSection(sectionId: unknown): Promise<ActionResult<n
   return runAction("restoreSection", async () => {
     const ctx = await requireAdmin();
     const id = uuid.parse(sectionId);
-    const { data: section } = await ctx.supabase.from("sections").select("module_id").eq("id", id).maybeSingle();
+    const { data: section } = await ctx.supabase.from("sections").select("module_id, title").eq("id", id).maybeSingle();
     if (!section) throw new ActionError("NOT_FOUND");
     const { data: last } = await ctx.supabase
       .from("sections")
@@ -371,6 +389,12 @@ export async function restoreSection(sectionId: unknown): Promise<ActionResult<n
     );
     // bump the module's concurrency token so open editors reload
     check(await ctx.supabase.from("modules").update({ updated_at: new Date().toISOString(), updated_by: ctx.user.id }).eq("id", section.module_id));
+    await audit({
+      actorId: ctx.user.id,
+      action: "section_restored",
+      target: id,
+      details: { title: section.title, moduleId: section.module_id },
+    });
     revalidatePath("/admin/trash");
     revalidateModule(undefined, section.module_id);
     return null;
@@ -383,7 +407,7 @@ export async function purgeSection(sectionId: unknown): Promise<ActionResult<nul
     const id = uuid.parse(sectionId);
     const { data: section } = await ctx.supabase
       .from("sections")
-      .select("module_id, content, deleted_at")
+      .select("module_id, title, content, deleted_at")
       .eq("id", id)
       .maybeSingle();
     if (!section) throw new ActionError("NOT_FOUND");
@@ -395,6 +419,12 @@ export async function purgeSection(sectionId: unknown): Promise<ActionResult<nul
     for (const s of others ?? []) collectImagePaths(s.content as DocNode, stillUsed);
     check(await ctx.supabase.from("sections").delete().eq("id", id));
     await deleteImages([...mine].filter((p) => !stillUsed.has(p)));
+    await audit({
+      actorId: ctx.user.id,
+      action: "section_purged",
+      target: id,
+      details: { title: section.title, moduleId: section.module_id },
+    });
     revalidateModule(undefined, section.module_id);
     return null;
   });

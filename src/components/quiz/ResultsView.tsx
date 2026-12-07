@@ -240,7 +240,7 @@ export function ResultsView({
       <div className="mx-auto max-w-3xl space-y-5">
         {/* TOP SUMMARY CARD (Quiz Results.png top card) */}
         <section
-          data-sr="scale"
+          data-sr="scale" suppressHydrationWarning
           aria-label="Quiz summary"
           className="rounded-3xl border border-[#ddead1] bg-white p-6 text-center shadow-card sm:p-9"
         >
@@ -350,7 +350,7 @@ export function ResultsView({
 
         {(isGuest || isGuestAttempt) && isChallenge && (
           <GuestPrompt
-            title="This run isn't on the leaderboard"
+            title="This Run Isn't on the Leaderboard"
             message={
               isGuest
                 ? "Guest challenge runs are practice only. Create an account or log in to join the leaderboard with your next run."
@@ -361,7 +361,7 @@ export function ResultsView({
 
         {/* REVIEW YOUR ANSWERS CARD (Quiz Results.png bottom card) */}
         <section
-          data-sr="up"
+          data-sr="up" suppressHydrationWarning
           aria-labelledby="review-answers-heading"
           className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-8"
         >

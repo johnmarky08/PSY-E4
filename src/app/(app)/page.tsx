@@ -137,7 +137,7 @@ async function DashboardContent() {
       <section data-pq-page-header className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-20 sm:pt-9 lg:px-8 lg:pb-22">
         <div
           aria-hidden="true"
-          data-sr-parallax="0.28"
+          data-sr-parallax="0.28" suppressHydrationWarning
           className="pq-page-header-glow pointer-events-none absolute -inset-y-10 inset-x-0"
           style={{
             backgroundImage:
@@ -146,7 +146,7 @@ async function DashboardContent() {
         />
 
         <div className="relative mx-auto flex max-w-7xl items-center justify-between gap-4">
-          <div data-sr="left" className="min-w-0 flex-1">
+          <div data-sr="left" suppressHydrationWarning className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1 text-[11px] font-medium text-[#CFE1B9] sm:text-xs">
               <span>{profileCourse}</span>
               <ChevronRight className="h-3.5 w-3.5 opacity-75" strokeWidth={2} aria-hidden="true" />
@@ -162,7 +162,7 @@ async function DashboardContent() {
           </div>
 
           {/* Mobile compact progress ring (< sm); Desktop Zoom-on-Scroll Badge (sm+) */}
-          <div data-sr="right" className="shrink-0 sm:hidden">
+          <div data-sr="right" suppressHydrationWarning className="shrink-0 sm:hidden">
             <div className="flex flex-col items-center rounded-2xl border border-white/10 bg-[#153818] px-2.5 py-2">
               <ProgressRing
                 percent={overallProgress}
@@ -176,7 +176,7 @@ async function DashboardContent() {
             </div>
           </div>
 
-          <div data-sr="right" className="hidden shrink-0 sm:block">
+          <div data-sr="right" suppressHydrationWarning className="hidden shrink-0 sm:block">
             <HeroCrestMedallion />
           </div>
         </div>
@@ -189,13 +189,13 @@ async function DashboardContent() {
             <GuestPrompt
               compact
               className="mb-6"
-              title="You're browsing as a guest"
+              title="You're Browsing as a Guest"
               message="Everything works, and your progress is saved on this device. Create an account or log in to keep it everywhere and join the leaderboard."
             />
           )}
           {/* SPOTLIGHT - Pattern 3: Scroll Triggered + Pattern 5: Zoom on Scroll */}
           <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-12 lg:gap-8">
-            <div data-sr="up" className="min-w-0 space-y-4 md:col-span-7">
+            <div data-sr="up" suppressHydrationWarning className="min-w-0 space-y-4 md:col-span-7">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone="leaf">
                   {primaryReading ? "Continue Study" : "Student Overview"}
@@ -264,14 +264,14 @@ async function DashboardContent() {
 
               {/* Compact 4-KPI Strip (Pattern 3: Staggered Scroll Triggered, clean visual hierarchy) */}
               <div
-                data-sr-group=""
+                data-sr-group="" suppressHydrationWarning
                 data-sr="up"
                 data-sr-stagger="60"
                 className="grid grid-cols-4 gap-2 pt-1 sm:gap-3"
               >
                 <Link
                   href="/study"
-                  data-sr-item=""
+                  data-sr-item="" suppressHydrationWarning
                   className="min-w-0 rounded-xl border border-[#EEF3E9] bg-[#F8FAF6] px-2 py-2.5 text-center transition-colors active:bg-[#EEF3E9] hover:border-[#c7ddb5] sm:p-3 sm:text-left cursor-pointer"
                 >
                   <p className="text-[10px] font-medium text-[#606F49] sm:text-xs">
@@ -281,13 +281,13 @@ async function DashboardContent() {
                     {isGuest ? <GuestLocalCount kind="reading" /> : data.continueReading.length}
                   </p>
                   <p className="hidden text-[11px] text-[#606F49] sm:block">
-                    In progress
+                    In Progress
                   </p>
                 </Link>
 
                 <Link
                   href="/practice/flashcards"
-                  data-sr-item=""
+                  data-sr-item="" suppressHydrationWarning
                   className="min-w-0 rounded-xl border border-[#EEF3E9] bg-[#F8FAF6] px-2 py-2.5 text-center transition-colors active:bg-[#EEF3E9] hover:border-[#c7ddb5] sm:p-3 sm:text-left cursor-pointer"
                 >
                   <p className="text-[10px] font-medium text-[#606F49] sm:text-xs">
@@ -297,13 +297,13 @@ async function DashboardContent() {
                     {isGuest ? <GuestLocalCount kind="due" /> : data.dueFlashcards}
                   </p>
                   <p className="hidden text-[11px] text-[#606F49] sm:block">
-                    Review deck
+                    Review Deck
                   </p>
                 </Link>
 
                 <Link
                   href="/challenge/leaderboard"
-                  data-sr-item=""
+                  data-sr-item="" suppressHydrationWarning
                   className="min-w-0 rounded-xl border border-[#EEF3E9] bg-[#F8FAF6] px-2 py-2.5 text-center transition-colors active:bg-[#EEF3E9] hover:border-[#c7ddb5] sm:p-3 sm:text-left cursor-pointer"
                 >
                   <p className="text-[10px] font-medium text-[#606F49] sm:text-xs">
@@ -319,7 +319,7 @@ async function DashboardContent() {
 
                 <Link
                   href="/challenge"
-                  data-sr-item=""
+                  data-sr-item="" suppressHydrationWarning
                   className="min-w-0 rounded-xl border border-[#EEF3E9] bg-[#F8FAF6] px-2 py-2.5 text-center transition-colors active:bg-[#EEF3E9] hover:border-[#c7ddb5] sm:p-3 sm:text-left cursor-pointer"
                 >
                   <p className="text-[10px] font-medium text-[#606F49] sm:text-xs">
@@ -339,7 +339,7 @@ async function DashboardContent() {
             </div>
 
             {/* Desktop Zoom-on-Scroll Hero UI Preview (Pattern 5 on md+) */}
-            <div data-sr="right" className="hidden min-w-0 md:col-span-5 md:block">
+            <div data-sr="right" suppressHydrationWarning className="hidden min-w-0 md:col-span-5 md:block">
               <StudyHeroIllustration />
             </div>
           </div>
@@ -350,7 +350,7 @@ async function DashboardContent() {
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
             {/* LEFT COLUMN (Desktop lg+): Sticky "In this dashboard" Card with Profile-menu gliding & delayed hover */}
             <aside
-              data-sr="left"
+              data-sr="left" suppressHydrationWarning
               className="hidden min-w-0 space-y-5 lg:sticky lg:top-22 lg:col-span-4 lg:block"
             >
               <DashboardDirectoryNav
@@ -363,7 +363,7 @@ async function DashboardContent() {
             <div className="min-w-0 w-full max-w-full space-y-8 lg:col-span-8">
               {/* Quick Search & Section Jump Rail (kept non-sticky on Dashboard so section handoff headers & mobile scrollytelling never collide) */}
               <div
-                data-sr="up"
+                data-sr="up" suppressHydrationWarning
                 className="min-w-0 rounded-2xl border border-[#ddead1] bg-white p-3 shadow-news sm:p-3.5"
               >
                 <label
@@ -401,7 +401,7 @@ async function DashboardContent() {
                 {/* Pattern 4: Scroll-Spy Jump Rail (< lg) */}
                 <nav
                   aria-label="Dashboard sections"
-                  className="pq-scroll-x mt-2.5 flex w-full max-w-full min-w-0 items-center gap-1.5 pb-0.5 lg:hidden"
+                  className="pq-scroll-x mt-2.5 flex w-full max-w-full min-w-0 items-center gap-1.5 lg:hidden"
                 >
                   {directoryItems.map((item) => (
                     <a
@@ -463,7 +463,7 @@ async function DashboardContent() {
                   </div>
                 ) : (
                   <div
-                    data-sr-group=""
+                    data-sr-group="" suppressHydrationWarning
                     data-sr="up"
                     data-sr-stagger="65"
                     className="space-y-3"
@@ -476,7 +476,7 @@ async function DashboardContent() {
                         <Link
                           key={mod.id}
                           href={href}
-                          data-sr-item=""
+                          data-sr-item="" suppressHydrationWarning
                           className="group flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-[#ddead1] bg-white p-4 shadow-news active:scale-[0.99] hover:border-[#87ab69] cursor-pointer"
                         >
                           <div className="flex min-w-0 flex-1 items-center gap-3.5">
@@ -573,10 +573,10 @@ async function DashboardContent() {
                   </div>
                 ) : (
                   <div
-                    data-sr-group=""
+                    data-sr-group="" suppressHydrationWarning
                     data-sr="up"
                     data-sr-stagger="70"
-                    className="pq-scroll-x flex w-full max-w-full min-w-0 gap-3 pb-2.5 md:grid md:grid-cols-2 md:gap-4 md:overflow-visible md:pb-0"
+                    className="pq-scroll-x flex w-full max-w-full min-w-0 gap-3 md:grid md:grid-cols-2 md:gap-4 md:overflow-visible md:pb-0"
                   >
                     {data.challenges.map((challenge) => {
                       const minutes = Math.max(
@@ -586,7 +586,7 @@ async function DashboardContent() {
                       return (
                         <article
                           key={challenge.id}
-                          data-sr-item=""
+                          data-sr-item="" suppressHydrationWarning
                           className="flex w-[85%] shrink-0 flex-col justify-between rounded-2xl border border-[#ddead1] bg-white p-4 shadow-news sm:w-[76%] sm:p-5 md:w-auto md:min-w-0 md:shrink"
                         >
                           <div>
@@ -673,7 +673,7 @@ async function DashboardContent() {
                   </span>
                 </div>
 
-                <div data-sr="up" className="space-y-3">
+                <div data-sr="up" suppressHydrationWarning className="space-y-3">
                   <LeaderboardTable
                     rows={data.weeklyLeaderboard}
                     weeklyRank={data.weeklyRank}
@@ -681,7 +681,7 @@ async function DashboardContent() {
                   {isGuest && (
                     <GuestPrompt
                       compact
-                      title="To view the full leaderboard, log in"
+                      title="To View the Full Leaderboard, Log In"
                       message="Guests see the top 5 with names hidden, and guest runs aren't ranked. Log in or create an account to see every rank and join the board."
                     />
                   )}
@@ -724,7 +724,7 @@ async function DashboardContent() {
                   <ModuleHorizontalTrack modules={data.libraryModules.slice(0, 5)} />
                 ) : (
                   <div
-                    data-sr-group=""
+                    data-sr-group="" suppressHydrationWarning
                     data-sr="up"
                     data-sr-stagger="60"
                     className="grid grid-cols-1 gap-4 md:grid-cols-2"

@@ -19,7 +19,7 @@ export function formatOriginalStorageError(
   const normalized = detail.toLowerCase();
 
   if (/bucket.{0,24}(not found|does not exist)|not found.{0,24}bucket/.test(normalized)) {
-    return `The private document bucket is missing. Deploy migration 0011_module_original_files.sql, then retry. ${actualError}`;
+    return `The private document bucket is missing. Deploy migration 0007_storage.sql, then retry. ${actualError}`;
   }
 
   if (
@@ -27,7 +27,7 @@ export function formatOriginalStorageError(
     status === 403 ||
     /row-level security|permission denied|unauthorized|forbidden/.test(normalized)
   ) {
-    return `Supabase denied the ${asset} upload. Confirm this is an active admin account and that the storage policies from migration 0011_module_original_files.sql are deployed. ${actualError}`;
+    return `Supabase denied the ${asset} upload. Confirm this is an active admin account and that the storage policies from migration 0007_storage.sql are deployed. ${actualError}`;
   }
 
   if (

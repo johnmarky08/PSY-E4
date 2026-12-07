@@ -517,11 +517,38 @@ export async function getUserActivity(ctx: AuthContext, userId: string) {
   return data ?? [];
 }
 
-export async function listAuditLog(ctx: AuthContext, limit = 100) {
+export type AuditLogEntry = {
+  id: string;
+  actor_id: string | null;
+  /** Display name and username of the actor, when the account still exists. */
+  actor_name: string | null;
+  actor_username: string | null;
+  action: string;
+  target: string | null;
+  details: Record<string, unknown>;
+  created_at: string;
+};
+
+/** Latest audit events with the actor's name (admins can read every profile). */
+export async function listAuditLog(ctx: AuthContext, limit = 100): Promise<AuditLogEntry[]> {
   const { data } = await ctx.supabase
     .from("audit_log")
     .select("id, actor_id, action, target, details, created_at")
     .order("created_at", { ascending: false })
     .limit(limit);
-  return data ?? [];
+  const rows = (data ?? []) as Omit<AuditLogEntry, "actor_name" | "actor_username">[];
+  const actorIds = Array.from(new Set(rows.map((r) => r.actor_id).filter((id): id is string => Boolean(id))));
+  const { data: actors } = actorIds.length
+    ? await ctx.supabase.from("profiles").select("id, display_name, username").in("id", actorIds)
+    : { data: [] as { id: string; display_name: string; username: string }[] };
+  const byId = new Map((actors ?? []).map((a) => [a.id as string, a as { display_name: string; username: string }]));
+  return rows.map((r) => {
+    const actor = r.actor_id ? byId.get(r.actor_id) : undefined;
+    return {
+      ...r,
+      details: (r.details ?? {}) as Record<string, unknown>,
+      actor_name: actor?.display_name ?? null,
+      actor_username: actor?.username ?? null,
+    };
+  });
 }

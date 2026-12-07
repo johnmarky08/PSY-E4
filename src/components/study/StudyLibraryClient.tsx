@@ -339,7 +339,7 @@ export function StudyLibraryClient({
     <div className="space-y-8 sm:space-y-10">
       {/* STICKY STUDY SEARCH + CATEGORIES, SUBJECTS, TAGS & LEVELS BAR */}
       <div
-        data-sr="up"
+        data-sr="up" suppressHydrationWarning
         className={`pq-sticky-search rounded-2xl border p-3 backdrop-blur-md transition-all duration-220 sm:rounded-3xl sm:p-4 ${
           searchPinned
             ? "border-[#95bb72] bg-white/95 shadow-adjusted"
@@ -564,7 +564,7 @@ export function StudyLibraryClient({
       {/* DEEP SECTION & KEY-TERM MATCHES */}
       {!isSearchResultsPending && initialFilters.q.trim() && data.searchGroups.length > 0 && (
         <section
-          data-sr="up"
+          data-sr="up" suppressHydrationWarning
           aria-label="Matching module sections"
           className="rounded-2xl border border-[#c7ddb5] bg-[#F4F7F1] p-4 sm:rounded-3xl sm:p-5"
         >
@@ -706,7 +706,7 @@ export function StudyLibraryClient({
             </div>
           ) : (
             <div
-              data-sr-group=""
+              data-sr-group="" suppressHydrationWarning
               data-sr="up"
               data-sr-stagger="50"
               className="grid grid-cols-1 gap-5 pt-1 sm:gap-6 md:grid-cols-2 xl:grid-cols-3"

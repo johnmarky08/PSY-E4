@@ -16,6 +16,8 @@ import {
   ChevronDown,
   Copy,
   Eye,
+  EyeOff,
+  Globe,
   Info,
   Loader2,
   Pencil,
@@ -328,11 +330,11 @@ export function AdminModulesClient({
 
   return (
     <div data-pq-content-management="" className="space-y-4">
-      <AdminWorkspaceTabs />
+      <AdminWorkspaceTabs showNewModuleButton />
 
       {/* OVERVIEW METRICS BAR (when on /admin) */}
       {showOverviewStats && (
-        <div data-sr="up" className="hidden grid-cols-2 gap-3 sm:grid sm:grid-cols-4">
+        <div data-sr="up" suppressHydrationWarning className="hidden grid-cols-2 gap-3 sm:grid sm:grid-cols-4">
           {[
             { label: "Published", value: publishedCount },
             { label: "Drafts", value: draftCount },
@@ -360,7 +362,7 @@ export function AdminModulesClient({
 
       {/* PUBLISHING NOTICE CALLOUT */}
       <div
-        data-sr="up"
+        data-sr="up" suppressHydrationWarning
         className="flex items-start gap-2.5 rounded-2xl border border-[#c7ddb5] bg-[#EFF6E8] px-3 py-3 text-xs leading-relaxed text-[#0F2E12] shadow-news sm:rounded-none sm:border-0 sm:bg-transparent sm:px-2 sm:py-2 sm:shadow-none sm:text-sm"
       >
         <Info
@@ -377,7 +379,7 @@ export function AdminModulesClient({
 
       {/* Compact collapsed filters on mobile; full search and status tabs stay visible above sm. */}
       <div
-        data-sr="up"
+        data-sr="up" suppressHydrationWarning
         className="pq-sticky-search rounded-2xl border border-[#ddead1] bg-white/95 p-2.5 shadow-news backdrop-blur-md sm:flex sm:items-center sm:justify-between sm:gap-2.5 sm:p-3"
       >
         <button
@@ -389,7 +391,7 @@ export function AdminModulesClient({
         >
           <span className="inline-flex items-center gap-2">
             <Search className="h-4 w-4 text-[#245A1F]" aria-hidden="true" />
-            Search and filter modules
+            Search and Filter Modules
           </span>
           <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#606F49]">
             {filteredModules.length} shown
@@ -438,7 +440,7 @@ export function AdminModulesClient({
         </div>
       </div>
 
-      <div data-sr="up" className="hidden flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#ddead1] bg-white px-4 py-3 shadow-news sm:flex">
+      <div data-sr="up" suppressHydrationWarning className="hidden flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#ddead1] bg-white px-4 py-3 shadow-news sm:flex">
         <label className="inline-flex min-h-8 items-center gap-2 text-xs font-semibold text-[#0F2E12]">
           <input
             type="checkbox"
@@ -465,7 +467,7 @@ export function AdminModulesClient({
               className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-red-700 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-red-800 disabled:cursor-wait disabled:opacity-50"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-              Move selected to Trash
+              Move Selected to Trash
             </button>
           )}
         </div>
@@ -499,7 +501,7 @@ export function AdminModulesClient({
               Create a new module from scratch to add sections and key terms.
             </p>
             <Link
-              href="/admin/modules/new?mode=blank"
+              href="/admin/modules/new"
               className="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E] cursor-pointer"
             >
               <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
@@ -507,7 +509,7 @@ export function AdminModulesClient({
             </Link>
           </div>
         ) : (
-          <div data-sr-group data-sr-stagger="60" className="space-y-3.5 pt-2">
+          <div data-sr-group suppressHydrationWarning data-sr-stagger="60" className="space-y-3.5 pt-2">
             {filteredModules.map((mod, idx) => {
               const isBusy = pending && busyId === mod.id;
               const isBulkDeleting = bulkDeletingIds.includes(mod.id);
@@ -517,7 +519,7 @@ export function AdminModulesClient({
               return (
                 <article
                   key={mod.id}
-                  data-sr-item
+                  data-sr-item suppressHydrationWarning
                   aria-busy={isDeleting}
                   className={`${idx > 0 ? "pq-search-anchor " : ""}rounded-2xl border border-[#ddead1] bg-white p-3 shadow-card transition-shadow hover:shadow-lg sm:rounded-3xl sm:p-6 ${isDeleting ? "pq-module-delete-pending" : ""}`}
                 >
@@ -542,10 +544,10 @@ export function AdminModulesClient({
                       </span>
 
                       <div className="min-w-0 flex-1">
-                        <h2 className="break-words text-xs font-bold leading-snug text-[#0F2E12] sm:text-lg">
+                        <h2 className="break-words text-sm font-bold leading-snug text-[#0F2E12] [overflow-wrap:anywhere] sm:text-lg">
                           {mod.title}
                         </h2>
-                        <p className="mt-1 text-[10px] leading-relaxed text-[#606F49] sm:text-sm">
+                        <p className="mt-1 break-words text-[11px] leading-relaxed text-[#606F49] sm:text-sm">
                           {mod.subject ?? "General Psychology"} ·{" "}
                           {mod.sectionCount}{" "}
                           {mod.sectionCount === 1 ? "section" : "sections"} ·{" "}
@@ -556,7 +558,7 @@ export function AdminModulesClient({
                     </div>
 
                     <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-[9px] font-semibold sm:px-3 sm:py-1 sm:text-xs ${
+                      className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold sm:px-3 sm:py-1 sm:text-xs ${
                         isPublished
                           ? "bg-[#E6F0DF] text-[#245A1F]"
                           : "bg-amber-50 text-amber-800"
@@ -567,10 +569,11 @@ export function AdminModulesClient({
                   </div>
 
                   {/* Action Row */}
-                  <div className="mt-3 flex flex-wrap items-center gap-1.5 sm:mt-4 sm:gap-2">
+                  {/* Phones: a 2×2 grid (Edit, Preview / Publish, Trash) so each button gets half the card. */}
+                  <div className="mt-3 grid grid-cols-2 items-center gap-2 border-t border-[#EEF3E9] pt-3 sm:mt-4 sm:flex sm:flex-wrap sm:border-t-0 sm:pt-0">
                     <Link
                       href={`/admin/modules/${mod.id}/edit`}
-                      className="inline-flex min-h-8 items-center justify-center gap-1 rounded-xl border border-[#c7ddb5] bg-white px-2 py-1 text-[10px] font-semibold text-[#0F2E12] transition-colors hover:bg-[#DCEBCA] sm:min-h-9 sm:gap-1.5 sm:px-3.5 sm:py-1.5 sm:text-xs cursor-pointer"
+                      className="inline-flex min-h-10 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#c7ddb5] bg-white px-2 py-1.5 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#DCEBCA] sm:min-h-9 sm:px-3.5 cursor-pointer"
                     >
                       <Pencil
                         className="h-3.5 w-3.5 text-[#245A1F]"
@@ -582,7 +585,7 @@ export function AdminModulesClient({
 
                     <Link
                       href={`/admin/modules/${mod.id}/preview`}
-                      className="inline-flex min-h-8 items-center justify-center gap-1 rounded-xl border border-[#c7ddb5] bg-white px-2 py-1 text-[10px] font-semibold text-[#0F2E12] transition-colors hover:bg-[#DCEBCA] sm:min-h-9 sm:gap-1.5 sm:px-3.5 sm:py-1.5 sm:text-xs cursor-pointer"
+                      className="inline-flex min-h-10 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#c7ddb5] bg-white px-2 py-1.5 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#DCEBCA] sm:min-h-9 sm:px-3.5 cursor-pointer"
                     >
                       <Eye
                         className="h-3.5 w-3.5 text-[#245A1F]"
@@ -596,20 +599,24 @@ export function AdminModulesClient({
                       type="button"
                       disabled={pending || isBusy || isDeleting}
                       onClick={() => handleToggleStatus(mod)}
-                      className={`inline-flex min-h-8 items-center justify-center gap-1 rounded-xl border px-2 py-1 text-[10px] font-semibold transition-colors cursor-pointer sm:min-h-9 sm:gap-1.5 sm:px-3.5 sm:py-1.5 sm:text-xs ${
+                      className={`inline-flex min-h-10 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-2 py-1.5 text-xs font-semibold transition-colors cursor-pointer sm:min-h-9 sm:px-3.5 ${
                         isPublished
                           ? "border-[#e2e8dd] bg-[#F8FAF6] text-[#0F2E12] hover:bg-[#EEF3E9]"
                           : "border-[#245A1F] bg-[#245A1F] text-white hover:bg-[#3F7A2E]"
                       }`}
                     >
-                      {isBusy && (
+                      {isBusy ? (
                         <Loader2
-                          className="h-3.5 w-3.5 animate-spin"
+                          className="h-3.5 w-3.5 shrink-0 animate-spin"
                           strokeWidth={2}
                           aria-hidden="true"
                         />
+                      ) : isPublished ? (
+                        <EyeOff className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+                      ) : (
+                        <Globe className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
                       )}
-                      <span>{isPublished ? "Unpublish" : "Publish"}</span>
+                      <span className="truncate">{isPublished ? "Unpublish" : "Publish"}</span>
                     </button>
 
                     <Link
@@ -645,13 +652,14 @@ export function AdminModulesClient({
                       disabled={pending || isBusy || isDeleting}
                       aria-label={`Move ${mod.title} to trash`}
                       onClick={() => void handleTrash(mod)}
-                      className="ml-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-red-200/80 bg-red-50/75 text-red-700 transition-all active:scale-[0.96] hover:border-red-300 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer sm:h-9 sm:w-9"
+                      className="inline-flex min-h-10 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-red-200/80 bg-red-50/75 px-2 text-xs font-semibold text-red-700 transition-all active:scale-[0.96] hover:border-red-300 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer sm:ml-auto sm:h-9 sm:min-h-0 sm:w-9 sm:shrink-0 sm:px-0"
                     >
                       <Trash2
-                        className="h-4 w-4"
+                        className="h-4 w-4 shrink-0"
                         strokeWidth={2}
                         aria-hidden="true"
                       />
+                      <span className="sm:hidden">Trash</span>
                     </button>
                   </div>
                   {isDeleting && (

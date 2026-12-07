@@ -4,7 +4,7 @@ export default function PracticeAttemptLoading() {
   return (
     <CompactStatusSkeleton
       fullScreen
-      label="Preparing practice session"
+      label="Preparing Practice Session"
       sublabel="Assembling questions and mastery distractors."
     />
   );

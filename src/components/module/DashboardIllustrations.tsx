@@ -16,7 +16,7 @@ export function HeroCrestMedallion() {
   return (
     <div aria-hidden="true" className="group overflow-hidden rounded-2xl p-1">
       <div
-        data-sr-zoom=""
+        data-sr-zoom="" suppressHydrationWarning
         data-sr-zoom-min="0.94"
         data-sr-zoom-max="1.03"
         className="flex h-24 w-24 flex-col items-center justify-center gap-2 rounded-2xl border border-white/12 bg-[#153818] p-3 text-[#DCEBCA] sm:h-28 sm:w-28"
@@ -41,7 +41,7 @@ export function MobileStudyZoomBanner() {
       className="overflow-hidden rounded-2xl border border-[#ddead1] bg-[#EEF3E9] p-2.5 md:hidden"
     >
       <div
-        data-sr-zoom=""
+        data-sr-zoom="" suppressHydrationWarning
         data-sr-zoom-min="0.94"
         data-sr-zoom-max="1.03"
         className="flex items-center justify-between gap-3 rounded-xl border border-[#ddead1] bg-white px-3.5 py-2.5"
@@ -77,7 +77,7 @@ export function StudyHeroIllustration() {
       aria-hidden="true"
     >
       <div
-        data-sr-zoom=""
+        data-sr-zoom="" suppressHydrationWarning
         data-sr-zoom-min="0.93"
         data-sr-zoom-max="1.03"
         className="space-y-3 rounded-2xl border border-[#ddead1] bg-white p-4 shadow-card"
@@ -91,7 +91,7 @@ export function StudyHeroIllustration() {
                 Cognitive &amp; Behavioral Core
               </p>
               <p className="text-[11px] text-[#606F49]">
-                Structured study workflow
+                Structured Study Workflow
               </p>
             </div>
           </div>
@@ -116,14 +116,14 @@ export function StudyHeroIllustration() {
           <div className="rounded-xl border border-[#c7ddb5] bg-[#EEF3E9] p-2.5">
             <Trophy className="h-4 w-4 text-[#245A1F]" strokeWidth={1.9} />
             <p className="mt-2 text-xs font-semibold text-[#0F2E12]">Sprints</p>
-            <p className="text-[10.5px] text-[#245A1F]">Weekly rank</p>
+            <p className="text-[10.5px] text-[#245A1F]">Weekly Rank</p>
           </div>
         </div>
 
         {/* Clean progress preview bar */}
         <div className="rounded-xl bg-[#0F2E12] px-3.5 py-2.5 text-white">
           <div className="flex items-center justify-between text-[11px]">
-            <span className="font-medium text-[#CFE1B9]">Term retention target</span>
+            <span className="font-medium text-[#CFE1B9]">Term Retention Target</span>
             <span className="font-semibold text-[#A9C78B]">Box 1 to Box 5</span>
           </div>
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/12">
@@ -139,7 +139,7 @@ export function MasteryGearsIllustration() {
   return (
     <div className="overflow-hidden rounded-2xl p-1" aria-hidden="true">
       <div
-        data-sr-zoom=""
+        data-sr-zoom="" suppressHydrationWarning
         data-sr-zoom-min="0.93"
         data-sr-zoom-max="1.03"
         className="flex items-center gap-3 rounded-2xl border border-[#ddead1] bg-white p-3.5 shadow-news"
@@ -152,7 +152,7 @@ export function MasteryGearsIllustration() {
             Spaced Mastery
           </p>
           <p className="text-[11px] leading-snug text-[#606F49]">
-            Adaptive recall intervals
+            Adaptive Recall Intervals
           </p>
         </div>
       </div>

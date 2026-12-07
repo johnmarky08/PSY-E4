@@ -29,7 +29,7 @@ describe("isSessionReplaced", () => {
 });
 
 describe("isMissingActiveSessionColumn", () => {
-  it("detects the column missing before migration 0026", () => {
+  it("detects the column missing before migration 0002 (active_session_id)", () => {
     expect(
       isMissingActiveSessionColumn({ code: "42703", message: 'column profiles.active_session_id does not exist' }),
     ).toBe(true);

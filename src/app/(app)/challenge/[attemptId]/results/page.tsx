@@ -39,7 +39,7 @@ export default function ChallengeResultsPage({
       fallback={
         <CompactStatusSkeleton
           fullScreen
-          label="Loading challenge results"
+          label="Loading Challenge Results"
           sublabel="Gathering your answers and score."
         />
       }

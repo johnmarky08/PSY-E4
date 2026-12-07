@@ -331,6 +331,19 @@ export function siteThemeCssVariables(theme: SiteThemeRecord): CSSProperties {
         key === "accentText" ? siteThemeAccentText(palette) : palette[key];
     }
     variables[`--pq-site-accent-foreground-${mode}`] = siteThemeAccentForeground(palette);
+    // Key-term highlights in module text. The default palette keeps its original
+    // greens exactly; other palettes get a matching tint of their accent.
+    const defaultPalette = mode === "light" ? DEFAULT_LIGHT_PALETTE : DEFAULT_DARK_PALETTE;
+    const isDefaultAccent = palette.accent.toUpperCase() === defaultPalette.accent.toUpperCase();
+    variables[`--pq-site-term-bg-${mode}`] = isDefaultAccent
+      ? mode === "light" ? "#E2F0DA" : "#234727"
+      : `color-mix(in srgb, ${palette.accent} ${mode === "light" ? 18 : 40}%, ${palette.surface})`;
+    variables[`--pq-site-term-hover-${mode}`] = isDefaultAccent
+      ? mode === "light" ? "#CFE4C3" : "#2E5C33"
+      : `color-mix(in srgb, ${palette.accent} ${mode === "light" ? 28 : 52}%, ${palette.surface})`;
+    variables[`--pq-site-term-text-${mode}`] = isDefaultAccent
+      ? mode === "light" ? "#0F2E12" : "#E6F5DE"
+      : palette.text;
     variables[`--pq-site-accent-track-${mode}`] =
       `color-mix(in srgb, ${palette.accent} 16%, ${palette.surface})`;
     variables[`--pq-site-accent-soft-${mode}`] =

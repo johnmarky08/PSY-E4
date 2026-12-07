@@ -74,6 +74,8 @@ function AdminNavIcon({
 function AdminSidebarInner({ pathname }: { pathname: string }) {
   const { effectivePathname, pendingPath } = useOptimisticPathname(pathname);
   const [entered, setEntered] = useState(false);
+  // Stagger only during the entrance; afterwards color/hover respond immediately.
+  const [staggerDone, setStaggerDone] = useState(false);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const [mobileSectionsExpanded, setMobileSectionsExpanded] = useState(false);
 
@@ -96,7 +98,11 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
 
   useEffect(() => {
     const raf = requestAnimationFrame(() => setEntered(true));
-    return () => cancelAnimationFrame(raf);
+    const staggerTimer = window.setTimeout(() => setStaggerDone(true), 1200);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(staggerTimer);
+    };
   }, []);
 
   useEffect(() => {
@@ -171,7 +177,7 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
               <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#606F49]">Admin sections</p>
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#606F49]">Admin Sections</p>
               <p className="truncate text-sm font-bold text-[#0F2E12]">{activeItem?.name ?? "Overview"}</p>
             </div>
           </div>
@@ -243,7 +249,7 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
 
       {/* Desktop (lg+) floating "Admin Console" left panel with unmistakable gliding active highlight */}
       <aside
-        data-sr="left"
+        data-sr="left" suppressHydrationWarning
         className="hidden overflow-hidden rounded-2xl border border-[#ddead1] bg-white shadow-card lg:block"
       >
         <div className="flex items-center gap-2.5 bg-[#0F2E12] px-5 py-4 text-white">
@@ -301,7 +307,8 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
                   onFocus={() => setHoverIdx(idx)}
                   onBlur={handleListLeave}
                   style={{
-                    transitionDelay: entered ? `${20 + idx * 24}ms` : "0ms",
+                    transitionDelay:
+                    entered && !staggerDone ? `0ms, ${20 + idx * 24}ms, ${20 + idx * 24}ms` : "0ms",
                   }}
                   className={`cursor-pointer pq-sidenav-item group flex min-h-10 items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:outline-none ${
                     entered

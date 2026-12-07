@@ -26,30 +26,87 @@ create table if not exists public.tags (
 );
 
 create table if not exists public.modules (
-  id                   uuid primary key default gen_random_uuid(),
-  slug                 text not null unique check (slug ~ '^[a-z0-9-]{1,100}$'),
-  title                text not null check (char_length(title) between 1 and 160),
-  subtitle             text check (char_length(subtitle) <= 200),
-  subject_id           uuid references public.subjects (id) on delete set null,
-  difficulty           public.difficulty_level,
-  year_levels          smallint[] not null default '{}',
-  exam_periods         public.exam_period[] not null default '{}',
-  cover_path           text check (cover_path is null or char_length(cover_path) <= 200),
-  footer               jsonb,
-  status               public.module_status not null default 'draft',
-  question_mix         public.question_mix not null default 'auto_and_manual',
-  published_at         timestamptz,
-  deleted_at           timestamptz,
-  editing_by           uuid references public.profiles (id) on delete set null,
-  editing_heartbeat_at timestamptz,
-  created_by           uuid references public.profiles (id) on delete set null,
-  updated_by           uuid references public.profiles (id) on delete set null,
-  created_at           timestamptz not null default now(),
-  updated_at           timestamptz not null default now(),
-  search               tsvector generated always as (
-                         setweight(to_tsvector('english', coalesce(title, '')), 'A') ||
-                         setweight(to_tsvector('english', coalesce(subtitle, '')), 'B')
-                       ) stored
+  id                       uuid primary key default gen_random_uuid(),
+  slug                     text not null unique check (slug ~ '^[a-z0-9-]{1,100}$'),
+  title                    text not null check (char_length(title) between 1 and 160),
+  subtitle                 text check (char_length(subtitle) <= 200),
+  subject_id               uuid references public.subjects (id) on delete set null,
+  difficulty               public.difficulty_level,
+  year_levels              smallint[] not null default '{}',
+  exam_periods             public.exam_period[] not null default '{}',
+  cover_path               text check (cover_path is null or char_length(cover_path) <= 200),
+  footer                   jsonb,
+  status                   public.module_status not null default 'draft',
+  question_mix             public.question_mix not null default 'auto_and_manual',
+  published_at             timestamptz,
+  deleted_at               timestamptz,
+  editing_by               uuid references public.profiles (id) on delete set null,
+  editing_heartbeat_at     timestamptz,
+  created_by               uuid references public.profiles (id) on delete set null,
+  updated_by               uuid references public.profiles (id) on delete set null,
+  created_at               timestamptz not null default now(),
+  updated_at               timestamptz not null default now(),
+  -- Retained source document of an uploaded module (private bucket module-originals).
+  original_format_kind     text,
+  original_file_path       text,
+  original_file_name       text,
+  original_file_mime_type  text,
+  original_file_size       bigint,
+  original_projection_path text,
+  search                   tsvector generated always as (
+                             setweight(to_tsvector('english', coalesce(title, '')), 'A') ||
+                             setweight(to_tsvector('english', coalesce(subtitle, '')), 'B')
+                           ) stored,
+  constraint modules_original_format_kind_check
+    check (original_format_kind is null or original_format_kind in ('docx', 'pdf', 'pptx')),
+  constraint modules_original_file_path_check
+    check (
+      (original_file_path is null and original_format_kind is null)
+      or (
+        original_file_path is not null
+        and original_format_kind is not null
+        and original_file_path = id::text || '/source.' || original_format_kind
+      )
+    ),
+  constraint modules_original_file_metadata_check
+    check (
+      (
+        original_format_kind is null
+        and original_file_path is null
+        and original_file_name is null
+        and original_file_mime_type is null
+        and original_file_size is null
+        and original_projection_path is null
+      )
+      or (
+        original_format_kind is not null
+        and original_file_path is not null
+        and original_file_name is not null
+        and char_length(original_file_name) between 1 and 240
+        and original_file_mime_type is not null
+        and original_file_size is not null
+        and original_file_size between 1 and 31457280
+        and (
+          (
+            original_format_kind = 'docx'
+            and original_file_mime_type = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+            and original_projection_path is not null
+            and original_projection_path = id::text || '/projection.html'
+          )
+          or (
+            original_format_kind = 'pdf'
+            and original_file_mime_type = 'application/pdf'
+            and original_projection_path is null
+          )
+          or (
+            original_format_kind = 'pptx'
+            and original_file_mime_type = 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+            and original_projection_path is not null
+            and original_projection_path = id::text || '/projection.html'
+          )
+        )
+      )
+    )
 );
 
 create index if not exists modules_subject_idx on public.modules (subject_id);

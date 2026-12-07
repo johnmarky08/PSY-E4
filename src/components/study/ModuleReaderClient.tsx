@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 import { useTheme } from "@/components/layout/ThemeProvider";
 import { useFullscreenSurface } from "@/hooks/useFullscreenSurface";
+import { useOverlayRoot } from "@/hooks/useOverlayRoot";
 import { ReadingTracker } from "@/components/module/ReadingTracker";
 import { useIsGuest } from "@/components/guest/GuestMode";
 import { useGuestReading } from "@/components/guest/GuestProgressViews";
@@ -127,6 +128,8 @@ export function ModuleReaderClient({
   adminPreviewBackHref?: string;
 }) {
   const hydrated = useHydrated();
+  // Fullscreen reader: the key-term modal must render inside the fullscreen surface.
+  const overlayRoot = useOverlayRoot();
   const isGuest = useIsGuest();
   const guestReading = useGuestReading();
   const router = useRouter();
@@ -156,6 +159,33 @@ export function ModuleReaderClient({
     isFallbackFullscreen,
     toggleFullscreen: toggleReaderFullscreen,
   } = useFullscreenSurface(readerSurfaceRef);
+
+  // Section jumps must stop below everything pinned at the top: the site header (not
+  // in fullscreen) and the sticky "Reading Progress" bar, whose heights change with
+  // screen size and wrapping. Measure them and expose the offset to the headings'
+  // scroll-margin-top, so scrollIntoView lands the "Section 01" label just below the bar.
+  const readerStickyBarRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const surface = readerSurfaceRef.current;
+    const bar = readerStickyBarRef.current;
+    if (!surface) return;
+    const update = () => {
+      const fullscreen = Boolean(document.fullscreenElement) || isFullscreen;
+      const headerH = fullscreen
+        ? 0
+        : parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--pq-header-h")) || 56;
+      const barH = bar?.offsetHeight ?? 0;
+      surface.style.setProperty("--pq-reader-anchor-offset", `${Math.round(headerH + barH + 16)}px`);
+    };
+    update();
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
+    if (bar) observer?.observe(bar);
+    window.addEventListener("resize", update);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [isFullscreen]);
 
   useEffect(() => {
     const onMutated = () => setMutationTick((t) => t + 1);
@@ -402,6 +432,9 @@ export function ModuleReaderClient({
 
   // Left-side TOC gliding active + hover state
   const [tocEntered, setTocEntered] = useState(false);
+  // The staggered entrance delays only apply while it plays; afterwards colors and
+  // hover respond immediately (a lingering per-item delay made lower items recolor late).
+  const [tocStaggerDone, setTocStaggerDone] = useState(false);
   const [tocHoverIdx, setTocHoverIdx] = useState<number | null>(null);
   const tocActivePillRef = useRef<HTMLSpanElement | null>(null);
   const tocGlidePillRef = useRef<HTMLSpanElement | null>(null);
@@ -409,11 +442,15 @@ export function ModuleReaderClient({
   const tocEnterTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tocLeaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scrollClickLockRef = useRef<number>(0);
+  /** Section the reader just jumped to; the scroll spy keeps it until the jump settles. */
+  const jumpTargetIdxRef = useRef<number | null>(null);
 
   useEffect(() => {
     const raf = requestAnimationFrame(() => setTocEntered(true));
+    const staggerTimer = window.setTimeout(() => setTocStaggerDone(true), 1200);
     return () => {
       cancelAnimationFrame(raf);
+      window.clearTimeout(staggerTimer);
       if (tocEnterTimerRef.current) clearTimeout(tocEnterTimerRef.current);
       if (tocLeaveTimerRef.current) clearTimeout(tocLeaveTimerRef.current);
     };
@@ -601,13 +638,33 @@ export function ModuleReaderClient({
         return;
       }
 
-      const anchor = viewportTop + Math.min(220, Math.round(viewportHeight * 0.28));
+      // A section is "current" once its heading passes below the pinned bars; never
+      // above where a jump lands it, or a jump would highlight the previous section.
+      const anchorOffset =
+        parseFloat(readerSurfaceRef.current?.style.getPropertyValue("--pq-reader-anchor-offset") ?? "") || 0;
+      const anchor =
+        viewportTop +
+        Math.max(Math.min(220, Math.round(viewportHeight * 0.28)), anchorOffset - viewportTop + 112);
       let current = 0;
       sections.forEach((sec, idx) => {
         const el = document.getElementById(`section-${sec.id}`);
         if (!el) return;
         if (el.getBoundingClientRect().top <= anchor) current = idx;
       });
+      // Right after a jump, keep the chosen section while its heading is still on screen:
+      // near the end of a module the page can't scroll far enough to lift it to the anchor.
+      const jumpTarget = jumpTargetIdxRef.current;
+      if (jumpTarget !== null) {
+        const targetEl = sections[jumpTarget]
+          ? document.getElementById(`section-${sections[jumpTarget].id}`)
+          : null;
+        const targetTop = targetEl?.getBoundingClientRect().top ?? Infinity;
+        if (current < jumpTarget && targetTop < viewportTop + viewportHeight - 48) {
+          current = jumpTarget;
+        } else {
+          jumpTargetIdxRef.current = null;
+        }
+      }
       setActiveIndex((prev) => prev === current ? prev : current);
       setMaxReachedIndex((prev) => prev >= current ? prev : current);
     };
@@ -666,31 +723,51 @@ export function ModuleReaderClient({
     return () => window.cancelAnimationFrame(frame);
   }, [activeIndex, isFullscreen, sections, viewMode]);
 
-  // Toggle the key-terms drawer; when opening it while scrolled past the
-  // reader controls, bring the drawer (top of the reader surface) into view.
+  // Toggle the key-terms drawer. Opening it always scrolls the drawer into view
+  // (up or down, phone or desktop, page or fullscreen): on phones the toggle sits
+  // above the reader, so the drawer would otherwise open off-screen.
+  const glossaryRef = useRef<HTMLDivElement | null>(null);
+  const glossaryScrollTimerRef = useRef<number | null>(null);
   const toggleGlossary = useCallback(() => {
     const opening = !showGlossary;
     setShowGlossary(opening);
-    const surface = readerSurfaceRef.current;
-    if (!opening || !surface || document.fullscreenElement) return;
-    const headerH =
-      parseFloat(
-        getComputedStyle(document.documentElement).getPropertyValue(
-          "--pq-header-h",
-        ),
-      ) || 64;
-    const top = surface.getBoundingClientRect().top;
-    if (top < headerH) {
-      window.scrollTo({
-        top: window.scrollY + top - headerH - 16,
-        behavior: getPreferredScrollBehavior(),
-      });
-    }
+    if (glossaryScrollTimerRef.current) window.clearTimeout(glossaryScrollTimerRef.current);
+    if (!opening) return;
+
+    const reveal = () => {
+      const el = glossaryRef.current;
+      if (!el) return;
+      // scroll-margin-top (set on the drawer) keeps it clear of the sticky header and
+      // the sticky "Reading Progress" bar;
+      // scrollIntoView also scrolls the fullscreen surface when that is the scroller.
+      el.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: "start" });
+    };
+    // Wait a frame for the drawer to start opening, then correct once it has grown
+    // (near the bottom of the page the first scroll can fall short).
+    window.requestAnimationFrame(() => window.requestAnimationFrame(reveal));
+    glossaryScrollTimerRef.current = window.setTimeout(() => {
+      const el = glossaryRef.current;
+      if (!el) return;
+      // Same measured offset as section jumps: header (not in fullscreen) + sticky bar.
+      const offset =
+        parseFloat(readerSurfaceRef.current?.style.getPropertyValue("--pq-reader-anchor-offset") ?? "") || 144;
+      const top = el.getBoundingClientRect().top;
+      if (top < offset - 8 || top > offset + 48) reveal();
+    }, 380);
   }, [showGlossary]);
+
+  useEffect(
+    () => () => {
+      if (glossaryScrollTimerRef.current) window.clearTimeout(glossaryScrollTimerRef.current);
+    },
+    [],
+  );
 
   const jumpToSection = useCallback(
     (index: number) => {
-      scrollClickLockRef.current = Date.now() + 720;
+      // Hold the highlight on the chosen section for the whole (possibly long) smooth scroll.
+      scrollClickLockRef.current = Date.now() + 1400;
+      jumpTargetIdxRef.current = index;
       setJumpingTocIdx(index);
       window.setTimeout(() => {
         setJumpingTocIdx((curr) => (curr === index ? null : curr));
@@ -976,7 +1053,7 @@ export function ModuleReaderClient({
       <section data-pq-page-header className="relative overflow-hidden bg-[#0F2E12] px-4 pb-8 pt-4 text-white sm:px-6 sm:pb-12 sm:pt-6 lg:px-8">
         <div
           aria-hidden="true"
-          data-sr-parallax="0.24"
+          data-sr-parallax="0.24" suppressHydrationWarning
           className="pq-page-header-glow pointer-events-none absolute -inset-y-10 inset-x-0"
           style={{
             backgroundImage:
@@ -985,14 +1062,14 @@ export function ModuleReaderClient({
         />
 
         <div
-          data-sr="up"
+          data-sr="up" suppressHydrationWarning
           className="relative mx-auto max-w-6xl space-y-4"
         >
           {adminPreviewBackHref && (
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Link
                 href={adminPreviewBackHref}
-                title="Back to the module editor"
+                title="Back to the Module Editor"
                 className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#3F7A2E] bg-[#163B19] px-3.5 py-2 text-xs font-semibold text-[#DCEBCA] transition-colors hover:bg-[#1E4D1B] sm:text-sm cursor-pointer"
               >
                 <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
@@ -1033,7 +1110,7 @@ export function ModuleReaderClient({
 
           {/* Rounded Elevated Dark Module Identity Card */}
           <div
-            data-sr="up"
+            data-sr="up" suppressHydrationWarning
             className="rounded-3xl border border-white/12 bg-[#163B19] p-5 shadow-card sm:p-8"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1102,7 +1179,7 @@ export function ModuleReaderClient({
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-6">
           {/* "IN THIS MODULE" CARD — Left-Side Navigation with Gliding & Delayed Hover */}
           <aside
-            data-sr="left"
+            data-sr="left" suppressHydrationWarning
             aria-label="Module sections"
             className={`min-w-0 rounded-3xl border p-4 shadow-card transition-colors duration-250 sm:p-5 lg:sticky lg:top-22 lg:col-span-4 ${
               darkReader
@@ -1223,15 +1300,18 @@ export function ModuleReaderClient({
                         }}
                         type="button"
                         onClick={() => jumpToSection(idx)}
+                        title={sec.title ?? `Section ${idx + 1}`}
                         onMouseEnter={() => handleTocEnter(idx)}
                         onFocus={() => setTocHoverIdx(idx)}
                         onBlur={handleTocLeave}
                         aria-current={isActive ? "location" : undefined}
-                        style={{
-                          transitionDelay: tocEntered
-                            ? `${20 + idx * 24}ms`
-                            : "0ms",
-                        }}
+                        style={
+                          // Order matches .pq-sidenav-item: color, transform, opacity. Color is
+                          // never delayed, so it changes together with the gliding highlight.
+                          tocEntered && !tocStaggerDone
+                            ? { transitionDelay: `0ms, ${20 + idx * 24}ms, ${20 + idx * 24}ms` }
+                            : undefined
+                        }
                         className={`pq-sidenav-item group flex min-h-11 w-full items-center gap-2 rounded-xl px-3.5 py-2.5 text-left text-sm cursor-pointer ${
                           tocEntered
                             ? "translate-y-0 opacity-100"
@@ -1259,7 +1339,8 @@ export function ModuleReaderClient({
                         >
                           {num}
                         </span>
-                        <span className="min-w-0 flex-1 break-words leading-snug">
+                        {/* Long section names: two lines here, the full title on hover and in the text. */}
+                        <span className="line-clamp-2 min-w-0 flex-1 break-words leading-snug">
                           {sec.title ?? `Section ${idx + 1}`}
                         </span>
                         {isJumping ? (
@@ -1337,6 +1418,7 @@ export function ModuleReaderClient({
 
                 {/* Sticky Reading Progress + Format Switcher + Reader Controls */}
             <div
+              ref={readerStickyBarRef}
               className={`pq-sticky-handoff border-b pb-4 pt-1 backdrop-blur-md ${
                 darkReader
                   ? "border-white/10 bg-[#142517]/95"
@@ -1468,8 +1550,9 @@ export function ModuleReaderClient({
             {/* Smoothly Animated Expandable Module Glossary Drawer */}
             {displayFormatMode === "web" && effectiveModule.keyTerms.length > 0 && (
               <div
+                ref={glossaryRef}
                 data-open={showGlossary ? "true" : "false"}
-                className="pq-collapse-grid"
+                className="pq-collapse-grid scroll-mt-[var(--pq-reader-anchor-offset,9rem)]"
               >
                 <div className="pq-collapse-inner">
                   <div
@@ -1551,7 +1634,7 @@ export function ModuleReaderClient({
                       className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-white px-3 py-1.5 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] dark:border-white/12 dark:bg-[#142517] dark:text-[#DCEBCA] dark:hover:bg-[#223D27] cursor-pointer"
                     >
                       <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Open source file</span>
+                      <span>Open Source File</span>
                     </a>
                   )}
                 </div>
@@ -1635,7 +1718,8 @@ export function ModuleReaderClient({
                             <h2
                               id={`section-${sec.id}`}
                               data-section-id={sec.id}
-                              className={`mt-1.5 text-xl font-bold leading-snug sm:text-2xl ${
+                              // Clears the header + sticky progress bar, plus room for the "Section NN" label above.
+                              className={`mt-1.5 scroll-mt-[calc(var(--pq-reader-anchor-offset,9rem)+1.75rem)] text-xl font-bold leading-snug sm:text-2xl ${
                                 darkReader ? "text-[#F1F8EB]" : "text-[#0F2E12]"
                               }`}
                             >
@@ -1685,7 +1769,7 @@ export function ModuleReaderClient({
                                     strokeWidth={2}
                                     aria-hidden="true"
                                   />
-                                  <span>Final card</span>
+                                  <span>Final Card</span>
                                 </span>
                               )}
                             </div>
@@ -1721,7 +1805,7 @@ export function ModuleReaderClient({
                       type="button"
                       onClick={() => jumpToSection(Math.max(0, activeIndex - 1))}
                       disabled={activeIndex === 0}
-                      className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold transition-all duration-200 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45 sm:text-sm cursor-pointer ${
+                      className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold transition-all duration-200 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45 sm:text-sm cursor-pointer ${
                         darkReader
                           ? "border-white/12 bg-[#1B311F] text-[#E6F5DE] hover:bg-[#244029]"
                           : "border-[#c7ddb5] bg-white text-[#0F2E12] hover:bg-[#EEF3E9]"
@@ -1735,12 +1819,21 @@ export function ModuleReaderClient({
                       <span>Back</span>
                     </button>
 
+                    {/* One line on phones: "3 / 12" there, "Card 3 of 12" from sm up. */}
                     <span
-                      className={`text-xs font-semibold tabular-nums sm:text-sm ${
+                      className={`min-w-0 flex-1 whitespace-nowrap text-center text-xs font-semibold tabular-nums sm:text-sm ${
                         darkReader ? "text-[#A8C293]" : "text-[#606F49]"
                       }`}
                     >
-                      Card {activeIndex + 1} of {sections.length}
+                      <span className="sr-only">
+                        Card {activeIndex + 1} of {sections.length}
+                      </span>
+                      <span aria-hidden="true" className="sm:hidden">
+                        {activeIndex + 1} / {sections.length}
+                      </span>
+                      <span aria-hidden="true" className="hidden sm:inline">
+                        Card {activeIndex + 1} of {sections.length}
+                      </span>
                     </span>
 
                     <button
@@ -1751,7 +1844,7 @@ export function ModuleReaderClient({
                         )
                       }
                       disabled={activeIndex >= sections.length - 1}
-                      className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-xs font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] disabled:pointer-events-none disabled:opacity-45 sm:text-sm cursor-pointer"
+                      className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-xs font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] disabled:pointer-events-none disabled:opacity-45 sm:text-sm cursor-pointer"
                     >
                       <span>Next</span>
                       <ArrowRight
@@ -1831,13 +1924,13 @@ export function ModuleReaderClient({
         termModalMounted &&
         selectedTerm &&
         termModalMeta &&
-        typeof document !== "undefined" &&
+        overlayRoot &&
         createPortal(
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="pq-term-modal-title"
-            className="fixed inset-0 z-[120] flex items-end justify-center p-3 sm:items-center sm:p-6"
+            className="fixed inset-0 z-[10040] flex items-end justify-center p-3 sm:items-center sm:p-6"
           >
             {/* Animated Scrim */}
             <button
@@ -1885,17 +1978,24 @@ export function ModuleReaderClient({
                       </span>
 
                       {termModalMeta.termSection && (
+                        // Long section names stay on one line inside the modal: the number
+                        // always shows, the title truncates, and the full name is on hover.
                         <span
-                          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                          title={termModalMeta.termSection.title ?? undefined}
+                          className={`inline-flex min-w-0 max-w-full items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
                             darkReader
                               ? "border-white/12 bg-[#1A331E] text-[#CFE1B9]"
                               : "border-[#ddead1] bg-[#F8FAF6] text-[#4b6043]"
                           }`}
                         >
-                          Section {String(termModalMeta.termSectionIdx + 1).padStart(2, "0")}
-                          {termModalMeta.termSection.title
-                            ? ` · ${termModalMeta.termSection.title}`
-                            : ""}
+                          <span className="shrink-0 whitespace-nowrap">
+                            Section {String(termModalMeta.termSectionIdx + 1).padStart(2, "0")}
+                          </span>
+                          {termModalMeta.termSection.title && (
+                            <span className="min-w-0 truncate">
+                              &nbsp;· {termModalMeta.termSection.title}
+                            </span>
+                          )}
                         </span>
                       )}
                     </div>
@@ -2090,7 +2190,7 @@ export function ModuleReaderClient({
               </div>
             </div>
           </div>,
-          document.body,
+          overlayRoot,
         )}
     </div>
   );

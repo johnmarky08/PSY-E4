@@ -19,11 +19,14 @@ import {
   CheckCircle2,
   Clock,
   Layers,
+  LayoutGrid,
   Loader2,
+  Send,
   Target,
   Trophy,
   Volume2,
   VolumeX,
+  X,
   XCircle,
 } from "lucide-react";
 import { finishAttempt, submitAnswer } from "@/actions/quiz";
@@ -190,6 +193,8 @@ export function QuizPlayer({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [soundsEnabled, setSoundsEnabled] = useState(true);
+  /** Challenge overview: answered/unanswered grid, the only place a challenge is submitted. */
+  const [overviewOpen, setOverviewOpen] = useState(false);
   const quizStartSoundPlayedRef = useRef(false);
   const previousQuestionIndexRef = useRef(index);
 
@@ -288,15 +293,38 @@ export function QuizPlayer({
   const goNextOrFinish = useCallback(() => {
     setError(null);
     if (index >= items.length - 1) {
-      finalizeAndRedirect();
+      // Challenges end on the overview, where the student can revisit skipped questions.
+      if (isChallenge) setOverviewOpen(true);
+      else finalizeAndRedirect();
       return;
     }
     setTypedAnswer("");
     setIndex((prev) => Math.min(prev + 1, items.length - 1));
-  }, [finalizeAndRedirect, index, items.length]);
+  }, [finalizeAndRedirect, index, isChallenge, items.length]);
+
+  /** After a challenge answer: go to the next unanswered question, or the overview when none is left. */
+  const afterChallengeAnswer = useCallback(
+    (answeredId: string, thenOverview: boolean) => {
+      setTypedAnswer("");
+      const answered = new Set(answeredIds).add(answeredId);
+      const next = thenOverview
+        ? -1
+        : items.findIndex((it, j) => j > index && !answered.has(it.id));
+      if (next === -1) setOverviewOpen(true);
+      else setIndex(next);
+    },
+    [answeredIds, index, items],
+  );
+
+  const jumpToQuestion = useCallback((target: number) => {
+    setError(null);
+    setTypedAnswer("");
+    setOverviewOpen(false);
+    setIndex(target);
+  }, []);
 
   const submitValue = useCallback(
-    (rawValue: string) => {
+    (rawValue: string, thenOverview = false) => {
       if (!item || answeredIds.has(item.id)) return;
       setError(null);
       setSelectedByItem((prev) => ({ ...prev, [item.id]: rawValue }));
@@ -313,11 +341,8 @@ export function QuizPlayer({
           if (res.mode === "practice") {
             playPracticeAnswerCue(res.feedback.isCorrect, soundsEnabled);
             setFeedbackByItem((prev) => ({ ...prev, [item.id]: res.feedback }));
-          } else if (index >= items.length - 1) {
-            await finishAttemptAndNavigate();
           } else {
-            setTypedAnswer("");
-            setIndex((prev) => Math.min(prev + 1, items.length - 1));
+            afterChallengeAnswer(item.id, thenOverview);
           }
           return;
         }
@@ -339,12 +364,7 @@ export function QuizPlayer({
               [item.id]: res.feedback!,
             }));
           } else if (isChallenge) {
-            if (index >= items.length - 1) {
-              await finishAttemptAndNavigate();
-            } else {
-              setTypedAnswer("");
-              setIndex((prev) => Math.min(prev + 1, items.length - 1));
-            }
+            afterChallengeAnswer(item.id, thenOverview);
           }
           return;
         }
@@ -370,24 +390,18 @@ export function QuizPlayer({
             [item.id]: fb,
           }));
         } else {
-          if (index >= items.length - 1) {
-            await finishAttemptAndNavigate();
-          } else {
-            setTypedAnswer("");
-            setIndex((prev) => Math.min(prev + 1, items.length - 1));
-          }
+          afterChallengeAnswer(item.id, thenOverview);
         }
       });
     },
     [
+      afterChallengeAnswer,
       answeredIds,
       attemptId,
-      index,
       isChallenge,
       isGuestAttempt,
       isPreviewMode,
       item,
-      items.length,
       finishAttemptAndNavigate,
       soundsEnabled,
     ],
@@ -426,6 +440,21 @@ export function QuizPlayer({
     goNextOrFinish();
   };
 
+  const openOverview = () => {
+    setError(null);
+    // Typed but not yet submitted identification answers are saved before leaving.
+    if (!isDone && item.type === "identification" && typedAnswer.trim()) {
+      submitValue(typedAnswer.trim(), true);
+      return;
+    }
+    setOverviewOpen(true);
+  };
+
+  const answeredCount = items.filter((q) => answeredIds.has(q.id)).length;
+  const unansweredCount = items.length - answeredCount;
+  const firstUnanswered = items.findIndex((q) => !answeredIds.has(q.id));
+  const showOverview = isChallenge && overviewOpen;
+
   return (
     <div className="min-h-[calc(100dvh-4rem)] w-full max-w-full overflow-x-clip bg-[#0B220E] px-4 py-5 sm:px-6 sm:py-9 lg:px-8">
       <div className="mx-auto max-w-2xl">
@@ -440,7 +469,7 @@ export function QuizPlayer({
                     strokeWidth={2}
                     aria-hidden="true"
                   />
-                  <span>Timed challenge</span>
+                  <span>Timed Challenge</span>
                 </>
               ) : mode === "weak_spots" ? (
                 <>
@@ -449,7 +478,7 @@ export function QuizPlayer({
                     strokeWidth={2}
                     aria-hidden="true"
                   />
-                  <span>Weak spots</span>
+                  <span>Weak Spots</span>
                 </>
               ) : (
                 <>
@@ -458,7 +487,7 @@ export function QuizPlayer({
                     strokeWidth={2}
                     aria-hidden="true"
                   />
-                  <span>Practice quiz</span>
+                  <span>Practice Quiz</span>
                 </>
               )}
             </span>
@@ -470,8 +499,8 @@ export function QuizPlayer({
                 aria-live="polite"
                 className={`inline-flex items-center gap-1.5 font-mono text-base font-bold sm:text-lg ${
                   remaining !== null && remaining <= 20
-                    ? "text-amber-300"
-                    : "text-[#6E9A47]"
+                    ? "pq-quiz-timer-warning"
+                    : "pq-quiz-timer"
                 }`}
               >
                 <Clock className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
@@ -499,7 +528,19 @@ export function QuizPlayer({
               <span className="hidden sm:inline">Sound {soundsEnabled ? "on" : "off"}</span>
             </button>
 
-            {answeredIds.size > 0 && !isLastQuestion && (
+            {isChallenge ? (
+              !showOverview && (
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={openOverview}
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/12 bg-[#163B19] px-3 py-1.5 text-xs font-semibold text-[#DCEBCA] transition-all active:scale-[0.98] hover:bg-[#245A1F] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                >
+                  <LayoutGrid className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                  <span>Overview</span>
+                </button>
+              )
+            ) : answeredIds.size > 0 && !isLastQuestion && (
               <button
                 type="button"
                 disabled={pending}
@@ -512,7 +553,113 @@ export function QuizPlayer({
           </div>
         </div>
 
-        {/* ELEVATED WHITE QUESTION CARD (Practice Quiz.png & Challenge quiz.png) */}
+        {showOverview ? (
+          <section
+            aria-labelledby="quiz-overview-heading"
+            className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-8"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#245A1F] sm:text-xs">
+                Overview
+              </span>
+              <span className="text-xs font-medium text-[#606F49] sm:text-sm">
+                {answeredCount} of {items.length} answered
+              </span>
+            </div>
+
+            <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#E8F1E3]">
+              <div
+                className="h-full rounded-full bg-[#245A1F] transition-all duration-300"
+                style={{ width: `${Math.round((answeredCount / items.length) * 100)}%` }}
+              />
+            </div>
+
+            <h1
+              id="quiz-overview-heading"
+              className="mt-5 text-xl font-bold leading-snug text-[#0F2E12] sm:text-2xl"
+            >
+              Review before submitting
+            </h1>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#606F49] sm:text-sm">
+              {unansweredCount > 0
+                ? `${unansweredCount} ${unansweredCount === 1 ? "question is" : "questions are"} still unanswered and will count as wrong. Tap a question to answer it.`
+                : "Every question is answered. Submit when you're ready."}{" "}
+              Answers you&apos;ve already given are final.
+            </p>
+
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] font-medium text-[#4b6043] sm:text-xs">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-3 w-3 rounded bg-[#245A1F]" aria-hidden="true" />
+                Answered ({answeredCount})
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-3 w-3 rounded border border-dashed border-[#97A97C] bg-[#FAFDF8]" aria-hidden="true" />
+                Unanswered ({unansweredCount})
+              </span>
+            </div>
+
+            <ol className="mt-3 grid grid-cols-5 gap-2 sm:grid-cols-8">
+              {items.map((q, qIdx) => {
+                const answered = answeredIds.has(q.id);
+                return (
+                  <li key={q.id}>
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={() => jumpToQuestion(qIdx)}
+                      aria-label={`Question ${qIdx + 1}, ${answered ? "answered" : "unanswered"}`}
+                      className={`flex h-11 w-full items-center justify-center rounded-xl border text-sm font-bold transition-all active:scale-[0.97] disabled:opacity-60 cursor-pointer ${
+                        answered
+                          ? "border-[#245A1F] bg-[#245A1F] text-white hover:bg-[#3F7A2E]"
+                          : "border-dashed border-[#97A97C] bg-[#FAFDF8] text-[#4b6043] hover:border-[#245A1F] hover:bg-[#EEF3E9]"
+                      }`}
+                    >
+                      {qIdx + 1}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+
+            {error && (
+              <div
+                role="alert"
+                className="mt-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800"
+              >
+                <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <div className="mt-7 flex flex-wrap items-center justify-between gap-3 pt-1">
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() =>
+                  jumpToQuestion(firstUnanswered === -1 ? index : firstUnanswered)
+                }
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-4 py-2 text-xs font-semibold text-[#4b6043] transition-colors hover:bg-[#EEF3E9] sm:text-sm cursor-pointer"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                <span>{firstUnanswered === -1 ? "Back to Questions" : "Answer Unanswered"}</span>
+              </button>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={finalizeAndRedirect}
+                className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-3 text-sm font-semibold text-white transition-all active:scale-[0.98] hover:bg-[#3F7A2E] disabled:opacity-50 cursor-pointer"
+              >
+                {pending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+                ) : (
+                  <Send className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                )}
+                <span>Submit Challenge</span>
+              </button>
+            </div>
+          </section>
+        ) : (
+        /* ELEVATED WHITE QUESTION CARD (Practice Quiz.png & Challenge quiz.png) */
         <section
           aria-label="Quiz question"
           className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-8"
@@ -569,7 +716,8 @@ export function QuizPlayer({
           <div className="mt-6 space-y-2.5">
             {item.type === "multiple_choice" &&
               (item.choices ?? []).map((choice, cIdx) => {
-                const letter = choice.id.toUpperCase() || String.fromCharCode(65 + cIdx);
+                // Choices may be shuffled: letter them by position so A, B, C, D always read in order.
+                const letter = String.fromCharCode(65 + cIdx);
                 const isSelected = chosenValue === choice.id;
                 const isRevealedCorrect =
                   Boolean(currentFeedback) &&
@@ -614,6 +762,9 @@ export function QuizPlayer({
                     >
                       {(isRevealedCorrect || (isSelected && !isRevealedWrong)) && (
                         <Check className="h-3 w-3" strokeWidth={2.6} aria-hidden="true" />
+                      )}
+                      {isRevealedWrong && (
+                        <X className="h-3 w-3" strokeWidth={2.8} aria-hidden="true" />
                       )}
                     </span>
                     <span className="shrink-0 font-bold text-[#0F2E12]">
@@ -673,6 +824,9 @@ export function QuizPlayer({
                     >
                       {(isRevealedCorrect || (isSelected && !isRevealedWrong)) && (
                         <Check className="h-3 w-3" strokeWidth={2.6} aria-hidden="true" />
+                      )}
+                      {isRevealedWrong && (
+                        <X className="h-3 w-3" strokeWidth={2.8} aria-hidden="true" />
                       )}
                     </span>
                     <span>{label}</span>
@@ -767,12 +921,13 @@ export function QuizPlayer({
           {/* CARD FOOTER: "You can skip a question." + "Next question ->" */}
           <div className="mt-7 flex items-center justify-between gap-3 pt-1">
             <div className="flex items-center gap-2">
-              {index > 0 && !isChallenge ? (
+              {index > 0 ? (
                 <button
                   type="button"
                   disabled={pending}
                   onClick={() => {
                     setError(null);
+                    setTypedAnswer("");
                     setIndex((i) => Math.max(0, i - 1));
                   }}
                   className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-3 py-1.5 text-xs font-semibold text-[#4b6043] transition-colors hover:bg-[#EEF3E9] cursor-pointer"
@@ -797,12 +952,13 @@ export function QuizPlayer({
                 <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
               )}
               <span>
-                {isLastQuestion ? "Finish Quiz" : "Next Question"}
+                {isLastQuestion ? (isChallenge ? "Review & Submit" : "Finish Quiz") : "Next Question"}
               </span>
               <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
             </button>
           </div>
         </section>
+        )}
       </div>
     </div>
   );

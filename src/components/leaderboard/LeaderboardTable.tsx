@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Clock, Trophy } from "lucide-react";
 import type { LeaderboardRow } from "@/lib/data/quiz";
+import { leaderboardHandle } from "@/lib/leaderboard-handle";
 
 function formatDuration(ms: number) {
   const totalSeconds = Math.max(1, Math.round(ms / 1000));
@@ -90,9 +91,18 @@ export function LeaderboardTable({
                 >
                   {row.rank}
                 </span>
-                <span className="min-w-0 break-words font-medium leading-snug text-[#0F2E12]">
-                  {row.name}
-                  {row.is_me ? " (You)" : ""}
+                <span className="min-w-0 flex-1 font-medium leading-snug text-[#0F2E12]">
+                  <span className="flex min-w-0">
+                    <span className="min-w-0 truncate" title={row.name}>
+                      {row.name}
+                    </span>
+                    {row.is_me && <span className="shrink-0 whitespace-pre"> (You)</span>}
+                  </span>
+                  {leaderboardHandle(row) && (
+                    <span className="block truncate text-[11px] font-normal text-[#606F49]">
+                      {leaderboardHandle(row)}
+                    </span>
+                  )}
                 </span>
               </div>
               <div className="flex shrink-0 items-center gap-2.5 text-xs sm:gap-3.5">

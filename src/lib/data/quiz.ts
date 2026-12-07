@@ -106,7 +106,8 @@ export async function getAttemptResults(ctx: AuthContext, attemptId: string): Pr
     items,
     breakdown,
     challenge,
-    answersRevealAt: attempt.mode === "challenge" ? (challenge?.ends_at ?? null) : null,
+    // Answers show once the attempt is finished (migration 0006, attempt_items_visible), so nothing waits on a date.
+    answersRevealAt: null,
   };
 }
 
@@ -114,6 +115,8 @@ export type LeaderboardRow = {
   rank: number;
   user_id: string;
   name: string;
+  /** @handle shown under the name; null for guests and older databases. */
+  username?: string | null;
   avatar_url: string | null;
   score: number;
   duration_ms: number;
@@ -122,7 +125,7 @@ export type LeaderboardRow = {
 
 /**
  * Guests may view the boards but the anon role can't call them: read them with the
- * service role instead (migration 0027 allows it; is_me is then always false).
+ * service role instead (migration 0009 allows it; is_me is then always false).
  */
 function leaderboardClient(ctx: ViewerContext) {
   return ctx.user ? ctx.supabase : createAdminClient();
@@ -152,6 +155,7 @@ function forViewer(ctx: ViewerContext, rows: LeaderboardRow[]): LeaderboardRow[]
     ...r,
     user_id: `guest-view-${r.rank}`,
     name: maskLeaderboardName(r.name),
+    username: null,
     is_me: false,
   }));
 }

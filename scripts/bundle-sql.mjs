@@ -104,7 +104,7 @@ begin
   update public.profiles set role = 'admin', is_active = true, onboarded = true
    where id = v_id and (role <> 'admin' or not is_active or not onboarded);
 
-  -- Only this account defaults to the PSY E4 logo (migration 0017). Other accounts with
+  -- Only this account defaults to the PSY E4 logo (allowed by migration 0002). Other accounts with
   -- no picture show their initial. An uploaded picture is never replaced.
   update public.profiles set avatar_url = '/psy-e4-logo.png'
    where id = v_id and avatar_url is null;

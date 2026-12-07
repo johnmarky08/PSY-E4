@@ -360,11 +360,11 @@ export function PracticeCenterClient({
 
   if (focusWeakSpotsOnly) {
     return (
-      <div className="w-full max-w-full overflow-x-clip">
+      <div className="w-full max-w-full overflow-x-clip sm:pb-14">
         <section data-pq-page-header className="relative overflow-hidden bg-[#0F2E12] px-4 pb-11 pt-5 text-white sm:px-6 sm:pb-16 sm:pt-8 lg:px-8">
           <div
             aria-hidden="true"
-            data-sr-parallax="0.24"
+            data-sr-parallax="0.24" suppressHydrationWarning
             className="pq-page-header-glow pointer-events-none absolute -inset-y-8 inset-x-0"
             style={{
               backgroundImage:
@@ -388,7 +388,7 @@ export function PracticeCenterClient({
         <div className="relative z-10 -mt-5 w-full max-w-full rounded-t-[26px] border-t border-[#ddead1] bg-[#FCFDFB] px-4 pb-12 pt-6 shadow-sheet sm:mx-auto sm:-mt-9 sm:max-w-5xl sm:rounded-3xl sm:border sm:p-8 sm:shadow-card">
           {data.isGuest ? (
             <GuestPrompt
-              title="Weak spots need an account"
+              title="Weak Spots Need an Account"
               message="Your weak-spot list is built from every quiz you take, across devices. Create an account or log in to start tracking the terms you miss. You can keep practicing as a guest meanwhile."
             />
           ) : (
@@ -485,19 +485,19 @@ export function PracticeCenterClient({
   }
 
   return (
-    <div className="w-full max-w-full overflow-x-clip">
+    <div className="w-full max-w-full overflow-x-clip sm:pb-14">
       {/* PRACTICE CENTER HERO (Inspired by Practice Centerpng.png + Pattern 6 Parallax) */}
       <section data-pq-page-header className="relative overflow-hidden bg-[#0F2E12] px-4 pb-12 pt-6 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
-          data-sr-parallax="0.26"
+          data-sr-parallax="0.26" suppressHydrationWarning
           className="pq-page-header-glow pointer-events-none absolute -inset-y-10 inset-x-0"
           style={{
             backgroundImage:
               "radial-gradient(circle at 82% 24%, rgba(169,199,139,0.20) 0%, transparent 46%), linear-gradient(135deg, #0F2E12 0%, #173F1A 56%, #245A1F 100%)",
           }}
         />
-        <div className="relative mx-auto max-w-7xl" data-sr="up">
+        <div className="relative mx-auto max-w-7xl" data-sr="up" suppressHydrationWarning>
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#CFE1B9] sm:text-xs">
             Practice Center
           </p>
@@ -514,7 +514,7 @@ export function PracticeCenterClient({
                 strokeWidth={2}
                 aria-hidden="true"
               />
-              <span>Made from your modules</span>
+              <span>Made from Your Modules</span>
             </span>
           </div>
         </div>
@@ -538,13 +538,14 @@ export function PracticeCenterClient({
 
 
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12 lg:gap-6">
-          {/* QUIZ SETUP CONTROLS: question types, question count and Start Quiz only */}
-          <aside
-            data-sr="left"
+          {/* QUIZ BUILDER: steps 1-3 and Start Quiz in one card, so it's clear they all
+              build the quiz. Desktop: modules left, settings right. Phones: 1 -> 2 -> 3. */}
+          <section
+            data-sr="up" suppressHydrationWarning
             aria-labelledby="build-quiz-heading"
-            className="min-w-0 overflow-hidden rounded-2xl border border-[#ddead1] bg-white p-4 shadow-card sm:p-5 lg:sticky lg:top-[calc(var(--pq-header-h,64px)+1rem)] lg:col-span-4 xl:col-span-3"
+            className="min-w-0 overflow-hidden rounded-2xl border border-[#ddead1] bg-white shadow-card lg:col-span-12"
           >
-            <div className="-mx-4 -mt-4 flex items-center gap-3 bg-[#0F2E12] px-4 py-4 text-white sm:-mx-5 sm:-mt-5 sm:px-5">
+            <div className="flex items-center gap-3 bg-[#0F2E12] px-4 py-4 text-white sm:px-5">
               <Layers
                 className="h-5 w-5 shrink-0 text-[#A9C78B]"
                 strokeWidth={2}
@@ -555,177 +556,311 @@ export function PracticeCenterClient({
                   id="build-quiz-heading"
                   className="text-sm font-bold text-white sm:text-base"
                 >
-                  Quiz Controls
+                  Build a Practice Quiz
                 </h2>
-                <p className="mt-0.5 text-[11px] leading-snug text-[#CFE1B9]">
-                  Build a practice quiz
+                <p className="mt-0.5 text-[11px] leading-snug text-[#CFE1B9] sm:text-xs">
+                  Three steps: choose modules, question types and length, then start.
                 </p>
               </div>
             </div>
 
-            {/* Step 2: Choose question types (Mobile 2-row pill layout matching Practice Centerpng.png) */}
-            <div className="mt-6">
-              <p className="text-xs font-semibold text-[#4b6043] sm:text-sm">
-                2. Choose question types
-              </p>
-              <div className="mt-2.5 flex flex-col items-start gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
-                {(() => {
-                  const renderTypePill = (
-                    opt: (typeof QUESTION_TYPE_OPTIONS)[number],
-                  ) => {
-                    const active = selectedTypes.includes(opt.value);
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        role="checkbox"
-                        aria-checked={active}
-                        onClick={() => toggleQuestionType(opt.value)}
-                        className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-4 py-2.5 text-[13px] font-semibold transition-all active:scale-[0.98] cursor-pointer sm:text-sm ${
-                          active
-                            ? "border-[#245A1F] bg-[#245A1F] text-white shadow-2xs"
-                            : "border-[#c7ddb5] bg-[#F8FAF6] text-[#0F2E12] hover:bg-[#EEF3E9]"
-                        }`}
-                      >
-                        {active ? (
-                          <CheckSquare
-                            className="h-4 w-4 shrink-0 text-[#DCEBCA]"
-                            strokeWidth={2}
-                            aria-hidden="true"
-                          />
-                        ) : (
-                          <Square
-                            className="h-4 w-4 shrink-0 text-[#606F49]"
-                            strokeWidth={2}
-                            aria-hidden="true"
-                          />
-                        )}
-                        <span className="whitespace-nowrap">{opt.label}</span>
-                      </button>
-                    );
-                  };
+            <div className="grid grid-cols-1 gap-6 p-4 sm:p-5 lg:grid-cols-12 lg:gap-8">
+              <div className="min-w-0 lg:col-span-7 xl:col-span-8">
 
-                  return (
-                    <>
-                      {renderTypePill(QUESTION_TYPE_OPTIONS[0])}
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        {QUESTION_TYPE_OPTIONS.slice(1).map((opt) =>
-                          renderTypePill(opt),
-                        )}
-                      </div>
-                    </>
-                  );
-                })()}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2
+                      id="practice-module-selection-heading"
+                      className="text-sm font-bold text-[#0F2E12] sm:text-base"
+                    >
+                      1. Choose One or More Modules
+                    </h2>
+                    <p className="mt-0.5 text-xs text-[#606F49]">
+                      Select the content your quiz should draw from.
+                    </p>
+                  </div>
+                  {effectiveModules.length > 1 && (
+                    <div className="flex items-center gap-2.5 text-xs font-semibold">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedModuleIds(effectiveModules.map((module) => module.id))}
+                        className="cursor-pointer text-[#245A1F] hover:underline"
+                      >
+                        Select All
+                      </button>
+                      <span className="text-[#c7ddb5]" aria-hidden="true">|</span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedModuleIds([])}
+                        className="cursor-pointer text-[#606F49] hover:text-[#0F2E12] hover:underline"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {effectiveModules.length === 0 ? (
+                  <div className="mt-3 rounded-xl border border-[#ddead1] bg-[#F8FAF6] p-4 text-center text-xs text-[#606F49] sm:text-sm">
+                    No published modules are available yet.
+                  </div>
+                ) : (
+                  <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                    {effectiveModules.map((module) => {
+                      const checked = selectedModuleIds.includes(module.id);
+                      return (
+                        <button
+                          key={module.id}
+                          type="button"
+                          role="checkbox"
+                          aria-checked={checked}
+                          onClick={() => toggleModule(module.id)}
+                          className={`flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
+                            checked
+                              ? "border-[#b3cf99] bg-[#EEF3E9]"
+                              : "border-[#ddead1] bg-[#FAFDF8] hover:bg-[#F4F7F1]"
+                          }`}
+                        >
+                          <span className="flex min-w-0 items-center gap-2.5">
+                            <span
+                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
+                                checked
+                                  ? "border-[#245A1F] bg-[#245A1F] text-white"
+                                  : "border-[#97A97C] bg-white text-transparent"
+                              }`}
+                            >
+                              <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
+                            </span>
+                            <span className="min-w-0 break-words text-sm font-medium leading-snug text-[#0F2E12]">
+                              {module.title}
+                            </span>
+                          </span>
+                          <span className="shrink-0 whitespace-nowrap text-xs font-medium text-[#606F49]">
+                            {module.sectionCount} {module.sectionCount === 1 ? "section" : "sections"}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
-            </div>
 
-            {/* Step 3: Number of questions */}
-            <div className="mt-6">
-              <label
-                htmlFor="practice-question-count"
-                className="block text-xs font-semibold text-[#4b6043] sm:text-sm"
-              >
-                3. Number of Questions
-              </label>
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <input
-                  id="practice-question-count"
-                  type="number"
-                  inputMode="numeric"
-                  min={MIN_QUESTIONS}
-                  max={MAX_QUESTIONS}
-                  step={1}
-                  value={questionCountInput}
-                  aria-invalid={Boolean(questionCountError)}
-                  aria-describedby="practice-question-count-help"
-                  onChange={(e) => {
-                    const raw = e.target.value;
-                    setQuestionCountInput(raw);
-                    const n = Number(raw);
-                    if (/^\d+$/.test(raw) && n >= MIN_QUESTIONS && n <= MAX_QUESTIONS) setQuestionCount(n);
-                  }}
-                  onBlur={() => {
-                    // Snap out-of-range or partial input back to something valid.
-                    const n = Math.round(Number(questionCountInput));
-                    if (!Number.isFinite(n) || questionCountInput.trim() === "") setCount(questionCount);
-                    else setCount(Math.min(MAX_QUESTIONS, Math.max(MIN_QUESTIONS, n)));
-                  }}
-                  className={`min-h-11 w-28 rounded-xl border bg-[#FAFDF8] px-3.5 py-2 text-sm font-semibold text-[#0F2E12] focus:bg-white focus:outline-none focus:ring-2 ${
-                    questionCountError
-                      ? "border-red-400 focus:border-red-500 focus:ring-red-200"
-                      : "border-[#c7ddb5] focus:border-[#245A1F] focus:ring-[#245A1F]/15"
-                  }`}
-                />
-                <span className="text-xs font-medium text-[#606F49]">questions</span>
-                <div className="flex flex-wrap gap-1.5" role="group" aria-label="Quick picks">
-                  {QUESTION_COUNT_OPTIONS.map((n) => {
-                    const selected = questionCountInput.trim() === String(n);
+              <div className="min-w-0 border-t border-[#EEF3E9] pt-6 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0 xl:col-span-4">
+
+              {/* Step 2: Choose question types (Mobile 2-row pill layout matching Practice Centerpng.png) */}
+              <div>
+                <h3 className="text-sm font-bold text-[#0F2E12] sm:text-base">
+                  2. Choose Question Types
+                </h3>
+                <p className="mt-0.5 text-xs text-[#606F49]">
+                  Pick the kinds of questions to include.
+                </p>
+                <div className="mt-3 flex flex-col items-start gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
+                  {(() => {
+                    const renderTypePill = (
+                      opt: (typeof QUESTION_TYPE_OPTIONS)[number],
+                    ) => {
+                      const active = selectedTypes.includes(opt.value);
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          role="checkbox"
+                          aria-checked={active}
+                          onClick={() => toggleQuestionType(opt.value)}
+                          className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-4 py-2.5 text-[13px] font-semibold transition-all active:scale-[0.98] cursor-pointer sm:text-sm ${
+                            active
+                              ? "border-[#245A1F] bg-[#245A1F] text-white shadow-2xs"
+                              : "border-[#c7ddb5] bg-[#F8FAF6] text-[#0F2E12] hover:bg-[#EEF3E9]"
+                          }`}
+                        >
+                          {active ? (
+                            <CheckSquare
+                              className="h-4 w-4 shrink-0 text-[#DCEBCA]"
+                              strokeWidth={2}
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <Square
+                              className="h-4 w-4 shrink-0 text-[#606F49]"
+                              strokeWidth={2}
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span className="whitespace-nowrap">{opt.label}</span>
+                        </button>
+                      );
+                    };
+
                     return (
-                      <button
-                        key={n}
-                        type="button"
-                        aria-pressed={selected}
-                        onClick={() => setCount(n)}
-                        className={`min-h-9 min-w-10 rounded-lg border px-2.5 text-xs font-semibold transition-colors cursor-pointer ${
-                          selected
-                            ? "border-[#245A1F] bg-[#245A1F] text-white"
-                            : "border-[#c7ddb5] bg-white text-[#245A1F] hover:bg-[#EEF3E9]"
-                        }`}
-                      >
-                        {n}
-                      </button>
+                      <>
+                        {renderTypePill(QUESTION_TYPE_OPTIONS[0])}
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          {QUESTION_TYPE_OPTIONS.slice(1).map((opt) =>
+                            renderTypePill(opt),
+                          )}
+                        </div>
+                      </>
                     );
-                  })}
+                  })()}
                 </div>
               </div>
-              {questionCountError ? (
-                <p id="practice-question-count-help" className="mt-1.5 text-xs font-medium text-red-700">
-                  {questionCountError}
-                </p>
-              ) : (
-                <p id="practice-question-count-help" className="mt-1.5 text-xs text-[#606F49]">
-                  Type any number from {MIN_QUESTIONS} to {MAX_QUESTIONS}, or pick a preset.
-                  {questionCount > availableQuestionsCount && availableQuestionsCount > 0
-                    ? ` Only ${availableQuestionsCount} are available, so the quiz will use all of them.`
-                    : ""}
-                </p>
-              )}
-              <p className="mt-2 text-xs text-[#606F49]">
-                <CountUp
-                  value={availableQuestionsCount}
-                  className="font-semibold text-[#0F2E12]"
-                />{" "}
-                {availableQuestionsCount === 1 ? "question" : "questions"}{" "}
-                available with these selections.
-              </p>
-            </div>
 
-            {/* Start quiz CTA */}
-            <div className="mt-6">
-              <button
-                type="button"
-                disabled={isPending || selectedModuleIds.length === 0 || Boolean(questionCountError)}
-                onClick={handleStartPractice}
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-3 text-sm font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] disabled:opacity-45 cursor-pointer"
-              >
-                {isPending ? (
-                  <Loader2
-                    className="h-4 w-4 animate-spin"
-                    strokeWidth={2}
-                    aria-hidden="true"
+              {/* Step 3: Number of questions */}
+              <div className="mt-6">
+                <label
+                  htmlFor="practice-question-count"
+                  className="block text-sm font-bold text-[#0F2E12] sm:text-base"
+                >
+                  3. Number of Questions
+                </label>
+                <p className="mt-0.5 text-xs text-[#606F49]">
+                  How long should this quiz be?
+                </p>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <input
+                    id="practice-question-count"
+                    type="number"
+                    inputMode="numeric"
+                    min={MIN_QUESTIONS}
+                    max={MAX_QUESTIONS}
+                    step={1}
+                    value={questionCountInput}
+                    aria-invalid={Boolean(questionCountError)}
+                    aria-describedby="practice-question-count-help"
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      setQuestionCountInput(raw);
+                      const n = Number(raw);
+                      if (/^\d+$/.test(raw) && n >= MIN_QUESTIONS && n <= MAX_QUESTIONS) setQuestionCount(n);
+                    }}
+                    onBlur={() => {
+                      // Snap out-of-range or partial input back to something valid.
+                      const n = Math.round(Number(questionCountInput));
+                      if (!Number.isFinite(n) || questionCountInput.trim() === "") setCount(questionCount);
+                      else setCount(Math.min(MAX_QUESTIONS, Math.max(MIN_QUESTIONS, n)));
+                    }}
+                    className={`min-h-11 w-28 rounded-xl border bg-[#FAFDF8] px-3.5 py-2 text-sm font-semibold text-[#0F2E12] focus:bg-white focus:outline-none focus:ring-2 ${
+                      questionCountError
+                        ? "border-red-400 focus:border-red-500 focus:ring-red-200"
+                        : "border-[#c7ddb5] focus:border-[#245A1F] focus:ring-[#245A1F]/15"
+                    }`}
                   />
-                ) : null}
-                <span>Start Quiz</span>
-                <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-              </button>
-            </div>
-          </aside>
+                  <span className="text-xs font-medium text-[#606F49]">questions</span>
+                  <div className="flex flex-wrap gap-1.5" role="group" aria-label="Quick picks">
+                    {QUESTION_COUNT_OPTIONS.map((n) => {
+                      const selected = questionCountInput.trim() === String(n);
+                      return (
+                        <button
+                          key={n}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => setCount(n)}
+                          className={`min-h-9 min-w-10 rounded-lg border px-2.5 text-xs font-semibold transition-colors cursor-pointer ${
+                            selected
+                              ? "border-[#245A1F] bg-[#245A1F] text-white"
+                              : "border-[#c7ddb5] bg-white text-[#245A1F] hover:bg-[#EEF3E9]"
+                          }`}
+                        >
+                          {n}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                {questionCountError ? (
+                  <p id="practice-question-count-help" className="mt-1.5 text-xs font-medium text-red-700">
+                    {questionCountError}
+                  </p>
+                ) : (
+                  <p id="practice-question-count-help" className="mt-1.5 text-xs text-[#606F49]">
+                    Type any number from {MIN_QUESTIONS} to {MAX_QUESTIONS}, or pick a preset.
+                    {questionCount > availableQuestionsCount && availableQuestionsCount > 0
+                      ? ` Only ${availableQuestionsCount} are available, so the quiz will use all of them.`
+                      : ""}
+                  </p>
+                )}
+                {/* Question pool callout: the live size of the pool these settings draw from. */}
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className={`mt-3 flex items-center gap-3 rounded-2xl border px-3.5 py-3 ${
+                    availableQuestionsCount === 0
+                      ? "border-amber-200 bg-amber-50 dark:border-amber-400/30 dark:bg-amber-400/10"
+                      : "border-[#b3cf99] bg-gradient-to-r from-[#E6F1DC] via-[#F3F8EE] to-white dark:border-[#8BD97C]/25 dark:from-[#1E3A22] dark:via-[#17301A] dark:to-transparent"
+                  }`}
+                >
+                  <span
+                    className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl shadow-2xs ${
+                      availableQuestionsCount === 0
+                        ? "bg-amber-500 text-white"
+                        : "bg-[#245A1F] text-white dark:bg-[#3F7A2E]"
+                    }`}
+                  >
+                    {availableQuestionsCount === 0 ? (
+                      <AlertCircle className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+                    ) : (
+                      <Sparkles className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+                    )}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="flex flex-wrap items-baseline gap-x-1.5 leading-tight">
+                      <CountUp
+                        value={availableQuestionsCount}
+                        className={`text-2xl font-bold tabular-nums ${
+                          availableQuestionsCount === 0
+                            ? "text-amber-800 dark:text-amber-200"
+                            : "text-[#0F2E12] dark:text-[#ECF6E5]"
+                        }`}
+                      />
+                      <span
+                        className={`text-xs font-semibold sm:text-sm ${
+                          availableQuestionsCount === 0
+                            ? "text-amber-800 dark:text-amber-200"
+                            : "text-[#245A1F] dark:text-[#9BE086]"
+                        }`}
+                      >
+                        {availableQuestionsCount === 1 ? "question" : "questions"} available
+                      </span>
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#606F49] sm:text-xs dark:text-[#B5C99A]">
+                      {availableQuestionsCount === 0
+                        ? "Choose a module and question type to build a quiz."
+                        : "with these selections"}
+                    </p>
+                  </div>
+                </div>
+              </div>
 
-          {/* STUDY TOOLS: Flashcards and weak-spot review beside the quiz controls */}
-          <div className="min-w-0 grid grid-cols-1 gap-5 lg:col-span-8 xl:grid-cols-2 xl:col-span-9">
+              {/* Start quiz CTA */}
+              <div className="mt-6">
+                <button
+                  type="button"
+                  disabled={isPending || selectedModuleIds.length === 0 || Boolean(questionCountError)}
+                  onClick={handleStartPractice}
+                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-3 text-sm font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] disabled:opacity-45 cursor-pointer"
+                >
+                  {isPending ? (
+                    <Loader2
+                      className="h-4 w-4 animate-spin"
+                      strokeWidth={2}
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                  <span>Start Quiz</span>
+                  <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                </button>
+              </div>
+              </div>
+            </div>
+          </section>
+
+          {/* STUDY TOOLS: flashcards and weak-spot review, separate from the quiz builder */}
+          <div className="grid min-w-0 grid-cols-1 gap-5 md:grid-cols-2 lg:col-span-12">
+
             {/* CARD 2: FLASHCARDS (Practice Centerpng.png middle card) */}
             <section
-              data-sr="up"
+              data-sr="up" suppressHydrationWarning
               aria-labelledby="flashcards-card-heading"
               className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7"
             >
@@ -798,12 +933,12 @@ export function PracticeCenterClient({
 
             {/* CARD 3: YOUR WEAK SPOTS (Pattern 5 Zoom-on-Scroll + Pattern 3 Scale Reveal) */}
             <section
-              data-sr="scale"
+              data-sr="scale" suppressHydrationWarning
               aria-labelledby="weak-spots-heading"
               className="overflow-hidden rounded-3xl border border-[#ddead1] bg-white shadow-card"
             >
               <div
-                data-sr-zoom=""
+                data-sr-zoom="" suppressHydrationWarning
                 data-sr-zoom-min="0.97"
                 data-sr-zoom-max="1.015"
                 className="p-5 sm:p-7"
@@ -841,7 +976,7 @@ export function PracticeCenterClient({
                 <GuestPrompt
                   compact
                   className="mt-4"
-                  title="Needs an account"
+                  title="Needs an Account"
                   message="Create an account or log in to track the terms you miss."
                 />
               ) : (
@@ -882,88 +1017,6 @@ export function PracticeCenterClient({
               </>
               )}
               </div>
-            </section>
-            <section
-              data-sr="up"
-              aria-labelledby="practice-module-selection-heading"
-              className="overflow-hidden rounded-2xl border border-[#ddead1] bg-white p-4 shadow-card sm:p-5 xl:col-span-2"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2
-                    id="practice-module-selection-heading"
-                    className="text-sm font-bold text-[#0F2E12] sm:text-base"
-                  >
-                    1. Choose one or more modules
-                  </h2>
-                  <p className="mt-0.5 text-xs text-[#606F49]">
-                    Select the content your quiz should draw from.
-                  </p>
-                </div>
-                {effectiveModules.length > 1 && (
-                  <div className="flex items-center gap-2.5 text-xs font-semibold">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedModuleIds(effectiveModules.map((module) => module.id))}
-                      className="cursor-pointer text-[#245A1F] hover:underline"
-                    >
-                      Select All
-                    </button>
-                    <span className="text-[#c7ddb5]" aria-hidden="true">|</span>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedModuleIds([])}
-                      className="cursor-pointer text-[#606F49] hover:text-[#0F2E12] hover:underline"
-                    >
-                      Clear
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {effectiveModules.length === 0 ? (
-                <div className="mt-3 rounded-xl border border-[#ddead1] bg-[#F8FAF6] p-4 text-center text-xs text-[#606F49] sm:text-sm">
-                  No published modules are available yet.
-                </div>
-              ) : (
-                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                  {effectiveModules.map((module) => {
-                    const checked = selectedModuleIds.includes(module.id);
-                    return (
-                      <button
-                        key={module.id}
-                        type="button"
-                        role="checkbox"
-                        aria-checked={checked}
-                        onClick={() => toggleModule(module.id)}
-                        className={`flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
-                          checked
-                            ? "border-[#b3cf99] bg-[#EEF3E9]"
-                            : "border-[#ddead1] bg-[#FAFDF8] hover:bg-[#F4F7F1]"
-                        }`}
-                      >
-                        <span className="flex min-w-0 items-center gap-2.5">
-                          <span
-                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
-                              checked
-                                ? "border-[#245A1F] bg-[#245A1F] text-white"
-                                : "border-[#97A97C] bg-white text-transparent"
-                            }`}
-                          >
-                            <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
-                          </span>
-                          <span className="min-w-0 break-words text-sm font-medium leading-snug text-[#0F2E12]">
-                            {module.title}
-                          </span>
-                        </span>
-                        <span className="shrink-0 whitespace-nowrap text-xs font-medium text-[#606F49]">
-                          {module.sectionCount} {module.sectionCount === 1 ? "section" : "sections"}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
             </section>
           </div>
         </div>

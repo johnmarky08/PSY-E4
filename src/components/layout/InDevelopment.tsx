@@ -28,7 +28,7 @@ export function InDevelopment({
   if (compact) {
     return (
       <div
-        data-sr="up"
+        data-sr="up" suppressHydrationWarning
         className="min-w-0 w-full max-w-full rounded-2xl border border-[#ddead1] bg-white p-5 shadow-card sm:rounded-3xl sm:p-8"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EEF3E9] pb-3.5">
@@ -43,7 +43,7 @@ export function InDevelopment({
         {subRoutes.length > 0 && (
           <nav
             aria-label={`${sectionLabel} sub-navigation`}
-            className="pq-scroll-x mt-4 flex w-full max-w-full min-w-0 items-center gap-2 pb-2"
+            className="pq-scroll-x mt-4 flex w-full max-w-full min-w-0 items-center gap-2"
           >
             {subRoutes.map((item) => (
               <Link
@@ -99,7 +99,7 @@ export function InDevelopment({
       <section data-pq-page-header="" className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-20 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
-          data-sr-parallax="0.26"
+          data-sr-parallax="0.26" suppressHydrationWarning
           className="pq-page-header-glow pointer-events-none absolute -inset-y-8 inset-x-0"
           style={{
             backgroundImage:
@@ -137,13 +137,13 @@ export function InDevelopment({
       {/* Mobile-first full-bleed rounded-t sheet -> sm+ centered elevated card */}
       <div className="relative z-10 -mt-5 w-full max-w-full sm:mx-auto sm:-mt-11 sm:max-w-5xl sm:px-6 lg:px-8">
         <div
-          data-sr="up"
+          data-sr="up" suppressHydrationWarning
           className="min-w-0 w-full max-w-full rounded-t-[26px] border-t border-[#ddead1] bg-white px-4 pb-8 pt-5 shadow-sheet sm:rounded-3xl sm:border sm:p-8 sm:shadow-card"
         >
           {subRoutes.length > 0 && (
             <nav
               aria-label={`${sectionLabel} routes`}
-              className="pq-scroll-x mb-6 flex w-full max-w-full min-w-0 items-center gap-2 border-b border-[#EEF3E9] pb-3"
+              className="pq-scroll-x mb-6 flex w-full max-w-full min-w-0 items-center gap-2 border-b border-[#EEF3E9]"
             >
               {subRoutes.map((item) => (
                 <Link

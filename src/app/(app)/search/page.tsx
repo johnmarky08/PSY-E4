@@ -24,7 +24,7 @@ async function SearchPageBody({
       <section data-pq-page-header className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-20 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
-          data-sr-parallax="0.28"
+          data-sr-parallax="0.28" suppressHydrationWarning
           className="pq-page-header-glow pointer-events-none absolute -inset-y-10 inset-x-0"
           style={{
             backgroundImage:
@@ -33,7 +33,7 @@ async function SearchPageBody({
         />
 
         <div
-          data-sr="up"
+          data-sr="up" suppressHydrationWarning
           className="relative mx-auto flex max-w-7xl flex-wrap items-end justify-between gap-4"
         >
           <div className="min-w-0 max-w-2xl">

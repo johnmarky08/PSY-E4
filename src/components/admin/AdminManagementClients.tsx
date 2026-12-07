@@ -17,6 +17,14 @@ import {
   Tags,
   Trash2,
   Users,
+  BookOpen,
+  HelpCircle,
+  Layers,
+  Palette,
+  ShieldAlert,
+  Tag,
+  Timer,
+  UserRound,
 } from "lucide-react";
 import {
   createChallenge,
@@ -135,7 +143,7 @@ export function AdminLabelsClient({
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {/* CATEGORIES */}
-        <section className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-6">
+        <section className="min-w-0 rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-6">
           <div className="flex items-center gap-2">
             <Tags className="h-4 w-4 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
             <h2 className="text-base font-bold text-[#0F2E12]">Categories</h2>
@@ -172,12 +180,12 @@ export function AdminLabelsClient({
               placeholder="New category name..."
               value={catName}
               onChange={(e) => setCatName(e.target.value)}
-              className="min-h-10 flex-1 rounded-xl border border-[#c7ddb5] bg-white px-3.5 text-sm text-[#0F2E12]"
+              className="min-h-10 min-w-0 flex-1 rounded-xl border border-[#c7ddb5] bg-white px-3.5 text-sm text-[#0F2E12]"
             />
             <button
               type="submit"
               disabled={pending}
-              className="inline-flex min-h-10 items-center gap-1 rounded-xl bg-[#245A1F] px-3.5 text-xs font-semibold text-white cursor-pointer"
+              className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[#245A1F] px-3.5 text-xs font-semibold text-white cursor-pointer"
             >
               <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
               <span>Add</span>
@@ -190,7 +198,9 @@ export function AdminLabelsClient({
                 key={c.id}
                 className="flex items-center justify-between gap-2 py-2.5 text-sm"
               >
-                <span className="font-medium text-[#0F2E12]">{c.name}</span>
+                <span className="min-w-0 flex-1 truncate font-medium text-[#0F2E12]" title={c.name}>
+                  {c.name}
+                </span>
                 <button
                   type="button"
                   disabled={pending || isPreviewMode}
@@ -213,7 +223,7 @@ export function AdminLabelsClient({
                       else router.refresh();
                     })
                   }
-                  className="flex h-8 w-8 items-center justify-center rounded-lg text-[#606F49] hover:bg-red-50 hover:text-red-700 cursor-pointer"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#606F49] hover:bg-red-50 hover:text-red-700 cursor-pointer"
                 >
                   <Trash2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                 </button>
@@ -223,7 +233,7 @@ export function AdminLabelsClient({
         </section>
 
         {/* SUBJECTS */}
-        <section className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-6">
+        <section className="min-w-0 rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-6">
           <div className="flex items-center gap-2">
             <Tags className="h-4 w-4 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
             <h2 className="text-base font-bold text-[#0F2E12]">Subjects</h2>
@@ -257,6 +267,7 @@ export function AdminLabelsClient({
             <AnimatedSelect
               size="sm"
               ariaLabel="Select parent category"
+              truncateLabel
               value={subCategoryId}
               onChange={setSubCategoryId}
               options={categories.map((c) => ({
@@ -272,12 +283,12 @@ export function AdminLabelsClient({
                 placeholder="New subject name..."
                 value={subName}
                 onChange={(e) => setSubName(e.target.value)}
-                className="min-h-10 flex-1 rounded-xl border border-[#c7ddb5] bg-white px-3.5 text-sm text-[#0F2E12]"
+                className="min-h-10 min-w-0 flex-1 rounded-xl border border-[#c7ddb5] bg-white px-3.5 text-sm text-[#0F2E12]"
               />
               <button
                 type="submit"
                 disabled={pending || !subCategoryId}
-                className="inline-flex min-h-10 items-center gap-1 rounded-xl bg-[#245A1F] px-3.5 text-xs font-semibold text-white cursor-pointer"
+                className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[#245A1F] px-3.5 text-xs font-semibold text-white cursor-pointer"
               >
                 <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
                 <span>Add</span>
@@ -293,10 +304,14 @@ export function AdminLabelsClient({
                   key={s.id}
                   className="flex items-center justify-between gap-2 py-2.5 text-sm"
                 >
-                  <div className="min-w-0">
-                    <p className="font-medium text-[#0F2E12]">{s.name}</p>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium text-[#0F2E12]" title={s.name}>
+                      {s.name}
+                    </p>
                     {cat && (
-                      <p className="text-xs text-[#606F49]">{cat.name}</p>
+                      <p className="truncate text-xs text-[#606F49]" title={cat.name}>
+                        {cat.name}
+                      </p>
                     )}
                   </div>
                   <button
@@ -353,7 +368,7 @@ export function AdminLabelsClient({
               }
             });
           }}
-          className="mt-3 flex max-w-md gap-2"
+          className="mt-3 flex w-full max-w-md gap-2"
         >
           <input
             type="text"
@@ -362,12 +377,12 @@ export function AdminLabelsClient({
             placeholder="Add tag..."
             value={tagName}
             onChange={(e) => setTagName(e.target.value)}
-            className="min-h-10 flex-1 rounded-xl border border-[#c7ddb5] bg-white px-3.5 text-sm text-[#0F2E12]"
+            className="min-h-10 min-w-0 flex-1 rounded-xl border border-[#c7ddb5] bg-white px-3.5 text-sm text-[#0F2E12]"
           />
           <button
             type="submit"
             disabled={pending}
-            className="inline-flex min-h-10 items-center gap-1 rounded-xl bg-[#245A1F] px-4 text-xs font-semibold text-white cursor-pointer"
+            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[#245A1F] px-3.5 text-xs font-semibold text-white cursor-pointer sm:px-4"
           >
             <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
             <span>Add Tag</span>
@@ -664,30 +679,42 @@ export function AdminChallengesClient({
               </span>
             </div>
 
-            <div className="mt-4 flex flex-wrap items-end gap-2 rounded-2xl border border-[#EEF3E9] bg-[#FAFDF8] p-3">
-              <label className="block">
-                <span className="block text-[11px] font-semibold text-[#4b6043]">Default timer (mins:seconds)</span>
+            <div className="mt-4 rounded-2xl border border-[#EEF3E9] bg-[#FAFDF8] p-3 sm:p-4">
+              <label
+                htmlFor={`challenge-timer-${c.id}`}
+                className="block text-xs font-semibold text-[#4b6043]"
+              >
+                Default Timer (mins:seconds)
+              </label>
+              <div className="mt-1.5 flex items-center gap-2">
                 <input
+                  id={`challenge-timer-${c.id}`}
                   type="text"
                   inputMode="numeric"
                   maxLength={5}
                   placeholder="02:00"
                   pattern="\d{1,2}:[0-5]\d"
+                  aria-describedby={`challenge-timer-help-${c.id}`}
                   value={timerDrafts[c.id] ?? formatChallengeTimer(c.time_limit_seconds)}
                   disabled={pending || isPreviewMode}
                   onChange={(event) => setTimerDrafts((current) => ({ ...current, [c.id]: event.target.value }))}
-                  className="mt-1 min-h-9 w-36 rounded-lg border border-[#c7ddb5] bg-white px-3 text-xs font-semibold text-[#0F2E12]"
+                  className="min-h-9 w-28 min-w-0 rounded-lg border border-[#c7ddb5] bg-white px-3 text-xs font-semibold tabular-nums text-[#0F2E12]"
                 />
-              </label>
-              <button
-                type="button"
-                disabled={pending || isPreviewMode}
-                onClick={() => saveChallengeTimer(c.id, timerDrafts[c.id] ?? formatChallengeTimer(c.time_limit_seconds))}
-                className="inline-flex min-h-9 items-center justify-center rounded-lg bg-[#245A1F] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E] disabled:opacity-50"
+                <button
+                  type="button"
+                  disabled={pending || isPreviewMode}
+                  onClick={() => saveChallengeTimer(c.id, timerDrafts[c.id] ?? formatChallengeTimer(c.time_limit_seconds))}
+                  className="inline-flex min-h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-[#245A1F] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E] disabled:opacity-50 cursor-pointer"
+                >
+                  Save Default
+                </button>
+              </div>
+              <p
+                id={`challenge-timer-help-${c.id}`}
+                className="mt-1.5 text-[11px] leading-relaxed text-[#728359]"
               >
-                Save default
-              </button>
-              <p className="text-[11px] text-[#728359]">Default for new runs; students can choose 01:00–60:00 per attempt. Active runs keep their original limit.</p>
+                Applies to new runs. Students can still pick their own time (01:00–60:00) when they start, and runs in progress keep the time they began with.
+              </p>
             </div>
 
             <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -703,10 +730,20 @@ export function AdminChallengesClient({
                     router.refresh();
                   })
                 }
+                aria-describedby={`challenge-status-help-${c.id}`}
                 className="rounded-xl border border-[#c7ddb5] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F2E12] hover:bg-[#EEF3E9] cursor-pointer"
               >
                 {c.is_active ? "Pause" : "Activate"}
               </button>
+
+              <p
+                id={`challenge-status-help-${c.id}`}
+                className="order-last w-full text-[11px] leading-relaxed text-[#728359]"
+              >
+                {c.is_active
+                  ? "Pause hides this challenge from students: no one can start a new run, runs already started can still be finished, and its scores leave the leaderboards. Nothing is deleted; activate it again to bring everything back."
+                  : "Paused: students can't see or start this challenge, and its scores are hidden from the leaderboards. Activate it to make it playable again with all its past scores."}
+              </p>
 
               <button
                 type="button"
@@ -1018,7 +1055,7 @@ export function AdminUsersClient({
                 aria-label="Select all filtered accounts except your own"
                 className="h-4 w-4 rounded accent-[#245A1F]"
               />
-              <span>Select all</span>
+              <span>Select All</span>
             </label>
             {selectedUserCount > 0 && (
               <button
@@ -1092,7 +1129,7 @@ export function AdminUsersClient({
                         ariaLabel={`Average reading progress: ${u.progress.summary.progressPercent}%`}
                       />
                       <div className="min-w-[150px] flex-1">
-                        <p className="text-xs font-bold text-[#0F2E12]">Average reading progress</p>
+                        <p className="text-xs font-bold text-[#0F2E12]">Average Reading Progress</p>
                         <p className="mt-0.5 text-[11px] text-[#606F49]">
                           {u.progress.summary.startedModules}/{u.progress.summary.totalModules} started · {u.progress.summary.completedModules} completed
                         </p>
@@ -1104,7 +1141,7 @@ export function AdminUsersClient({
                         href={`/admin/users/${u.id}`}
                         className="inline-flex min-h-9 items-center justify-center rounded-xl border border-[#c7ddb5] bg-white px-3 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E]"
                       >
-                        View details
+                        View Details
                       </Link>
                     </div>
                   </div>
@@ -1509,7 +1546,7 @@ export function AdminTrashClient({
                   <div className="flex flex-wrap items-center gap-2">
                     <label className="inline-flex min-h-8 items-center gap-1.5 text-[11px] font-semibold text-[#4b6043]">
                       <input type="checkbox" checked={localModules.length > 0 && selectedModuleCount === localModules.length} disabled={pending} onChange={(event) => setSelectedModuleIds(event.target.checked ? localModules.map((module) => module.id) : [])} aria-label="Select all trashed modules" className="h-4 w-4 rounded accent-[#245A1F]" />
-                      Select all
+                      Select All
                     </label>
                     {selectedModuleCount > 0 && <button type="button" disabled={pending} onClick={() => void handleBulkPurgeModules()} className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-red-700 px-3 text-[11px] font-semibold text-white hover:bg-red-800 disabled:opacity-50"><Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Delete selected ({selectedModuleCount})</button>}
                   </div>
@@ -1600,7 +1637,7 @@ export function AdminTrashClient({
                   <div className="flex flex-wrap items-center gap-2">
                     <label className="inline-flex min-h-8 items-center gap-1.5 text-[11px] font-semibold text-[#4b6043]">
                       <input type="checkbox" checked={localSections.length > 0 && selectedSectionCount === localSections.length} disabled={pending} onChange={(event) => setSelectedSectionIds(event.target.checked ? localSections.map((section) => section.id) : [])} aria-label="Select all trashed sections" className="h-4 w-4 rounded accent-[#245A1F]" />
-                      Select all
+                      Select All
                     </label>
                     {selectedSectionCount > 0 && <button type="button" disabled={pending} onClick={() => void handleBulkPurgeSections()} className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-red-700 px-3 text-[11px] font-semibold text-white hover:bg-red-800 disabled:opacity-50"><Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Delete selected ({selectedSectionCount})</button>}
                   </div>
@@ -1826,54 +1863,250 @@ export function AdminSettingsClient({
   );
 }
 
-export function AdminAuditClient({
-  logs,
-}: {
-  logs: {
-    id: string;
-    actor_id: string | null;
-    action: string;
-    target: string | null;
-    created_at: string;
-  }[];
-}) {
+type AuditLogView = {
+  id: string;
+  actor_id: string | null;
+  actor_name?: string | null;
+  actor_username?: string | null;
+  action: string;
+  target: string | null;
+  details?: Record<string, unknown> | null;
+  created_at: string;
+};
+
+const AUDIT_TIME_ZONE = "Asia/Manila";
+
+/** Readable labels for the events the app records; anything else is humanized. */
+const AUDIT_LABELS: Record<string, string> = {
+  module_created: "Module created",
+  module_updated: "Module edited",
+  module_published: "Module published",
+  module_unpublished: "Module unpublished",
+  module_duplicated: "Module duplicated",
+  module_trashed: "Module moved to Trash",
+  modules_trashed: "Modules moved to Trash",
+  module_restored: "Module restored",
+  module_purged: "Module deleted forever",
+  trash_emptied_expired: "Expired Trash emptied",
+  section_restored: "Section restored",
+  section_purged: "Section deleted forever",
+  sections_purged: "Sections deleted forever",
+  question_created: "Question added",
+  question_updated: "Question edited",
+  question_deleted: "Question deleted",
+  question_hidden: "Question hidden",
+  question_shown: "Question shown",
+  flashcard_created: "Flashcard added",
+  flashcard_updated: "Flashcard edited",
+  flashcard_deleted: "Flashcard deleted",
+  term_added: "Key term added",
+  term_updated: "Key term edited",
+  term_deleted: "Key term deleted",
+  category_created: "Category added",
+  category_updated: "Category renamed",
+  category_deleted: "Category deleted",
+  subject_created: "Subject added",
+  subject_updated: "Subject renamed",
+  subject_deleted: "Subject deleted",
+  tag_created: "Tag added",
+  tag_updated: "Tag renamed",
+  tag_deleted: "Tag deleted",
+  tags_merged: "Tags merged",
+  challenge_created: "Challenge created",
+  challenge_updated: "Challenge edited",
+  challenge_timer_updated: "Challenge timer changed",
+  challenge_paused: "Challenge paused",
+  challenge_activated: "Challenge activated",
+  challenge_deleted: "Challenge deleted",
+  user_created: "Account created",
+  user_deleted: "Account deleted",
+  user_deactivated: "Account deactivated",
+  user_reactivated: "Account reactivated",
+  role_changed: "Role changed",
+  password_reset_sent: "Password reset sent",
+  password_changed: "Password changed",
+  password_reset_completed: "Password reset completed",
+  username_changed: "Username changed",
+  account_deleted: "Account deleted by its owner",
+  setting_updated: "Setting changed",
+  rate_limited: "Rate limit triggered",
+};
+
+function auditLabel(action: string): string {
+  if (AUDIT_LABELS[action]) return AUDIT_LABELS[action];
+  const words = action.replaceAll("_", " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+type AuditTone = "create" | "remove" | "security" | "neutral";
+
+function auditTone(action: string): AuditTone {
+  if (/(deleted|purged|trashed|deactivated|paused|hidden|emptied)/.test(action)) return "remove";
+  if (/(rate_limited|password|role_changed|username_changed|account_deleted)/.test(action)) return "security";
+  if (/(created|added|restored|published|activated|reactivated|duplicated|shown)/.test(action)) return "create";
+  return "neutral";
+}
+
+const AUDIT_TONE_CLASS: Record<AuditTone, string> = {
+  create: "bg-[#E6F0DF] text-[#245A1F]",
+  remove: "bg-red-50 text-red-700",
+  security: "bg-amber-50 text-amber-700",
+  neutral: "bg-[#EEF3E9] text-[#4b6043]",
+};
+
+function AuditIcon({ action }: { action: string }) {
+  const props = { className: "h-4 w-4", strokeWidth: 2, "aria-hidden": true as const };
+  if (action === "rate_limited") return <ShieldAlert {...props} />;
+  if (/^(module|modules|section|sections|trash)_/.test(action)) return <BookOpen {...props} />;
+  if (action.startsWith("question_")) return <HelpCircle {...props} />;
+  if (action.startsWith("flashcard_")) return <Layers {...props} />;
+  if (action.startsWith("term_")) return <Tag {...props} />;
+  if (/^(category|subject|tag|tags)_/.test(action)) return <Tags {...props} />;
+  if (action.startsWith("challenge_")) return <Timer {...props} />;
+  if (action.startsWith("site_theme")) return <Palette {...props} />;
+  if (action.startsWith("setting_")) return <Settings {...props} />;
+  if (/password/.test(action)) return <KeyRound {...props} />;
+  if (/^(user|role|username|account)_/.test(action)) return <UserRound {...props} />;
+  return <ClipboardList {...props} />;
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** What the event was about, in words: a title or name from the details, else a readable target. */
+function auditSubject(log: AuditLogView): string | null {
+  const d = log.details ?? {};
+  const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+  if (log.action === "tags_merged" && Array.isArray(d.merged)) {
+    return `${(d.merged as unknown[]).map(String).join(", ")} → ${text(d.name) ?? "tag"}`;
+  }
+  if (log.action === "role_changed" && text(d.role)) return `New role: ${text(d.role)}`;
+  if (log.action === "username_changed" && text(d.from) && text(d.to)) return `@${text(d.from)} → @${text(d.to)}`;
+  if (log.action === "trash_emptied_expired" && typeof d.purged === "number") {
+    return `${d.purged} module${d.purged === 1 ? "" : "s"}`;
+  }
+  if (Array.isArray(d.names) && d.names.length) return (d.names as unknown[]).map(String).join(", ");
+  const named = text(d.title) ?? text(d.name) ?? text(d.prompt) ?? text(d.front);
+  if (named) return named;
+  if (log.target && !UUID_RE.test(log.target)) return log.target;
+  return null;
+}
+
+function auditDayKey(iso: string) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: AUDIT_TIME_ZONE }).format(new Date(iso));
+}
+
+function auditDayLabel(dayKey: string, todayKey: string, yesterdayKey: string) {
+  if (dayKey === todayKey) return "Today";
+  if (dayKey === yesterdayKey) return "Yesterday";
+  return new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" }).format(
+    new Date(`${dayKey}T00:00:00Z`),
+  );
+}
+
+function auditTime(iso: string) {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: AUDIT_TIME_ZONE,
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(iso));
+}
+
+export function AdminAuditClient({ logs }: { logs: AuditLogView[] }) {
+  // Read the clock once per mount ("Today" / "Yesterday" headings); renders stay pure.
+  const [now] = useState(() => Date.now());
+  const todayKey = auditDayKey(new Date(now).toISOString());
+  const yesterdayKey = auditDayKey(new Date(now - 86_400_000).toISOString());
+
+  const groups: { key: string; entries: AuditLogView[] }[] = [];
+  for (const log of logs) {
+    const key = auditDayKey(log.created_at);
+    const last = groups[groups.length - 1];
+    if (last && last.key === key) last.entries.push(log);
+    else groups.push({ key, entries: [log] });
+  }
+
   return (
     <div className="space-y-5">
       <AdminWorkspaceTabs />
 
-      <section className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7">
-        <div className="flex items-center gap-2">
-          <ClipboardList className="h-5 w-5 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
-          <h2 className="text-lg font-bold text-[#0F2E12]">
-            Security &amp; Content Audit Log
-          </h2>
+      <section className="min-w-0 rounded-3xl border border-[#ddead1] bg-white p-4 shadow-card sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <ClipboardList className="h-5 w-5 shrink-0 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
+            <h2 className="text-base font-bold text-[#0F2E12] sm:text-lg">
+              Security &amp; Content Audit Log
+            </h2>
+          </div>
+          {logs.length > 0 && (
+            <span className="text-[11px] font-medium text-[#606F49] sm:text-xs">
+              Latest {logs.length} events · Philippine time
+            </span>
+          )}
         </div>
+        <p className="mt-1 text-xs leading-relaxed text-[#606F49]">
+          Who changed modules, questions, labels, challenges, accounts and settings, and when.
+        </p>
 
         {logs.length === 0 ? (
           <p className="py-10 text-center text-xs text-[#606F49] sm:text-sm">
             No audit events recorded yet.
           </p>
         ) : (
-          <ul className="mt-4 divide-y divide-[#EEF3E9]">
-            {logs.map((log) => (
-              <li
-                key={log.id}
-                className="flex flex-wrap items-center justify-between gap-2 py-3 text-xs sm:text-sm"
-              >
-                <div className="min-w-0">
-                  <span className="font-bold text-[#0F2E12]">
-                    {log.action.replaceAll("_", " ")}
-                  </span>
-                  {log.target && (
-                    <span className="ml-2 text-[#606F49]">({log.target})</span>
-                  )}
-                </div>
-                <span className="text-xs text-[#606F49]">
-                  {log.created_at.slice(0, 19).replace("T", " ")}
-                </span>
-              </li>
+          <div className="mt-4 space-y-5">
+            {groups.map((group) => (
+              <section key={group.key} aria-label={auditDayLabel(group.key, todayKey, yesterdayKey)}>
+                <h3
+                  suppressHydrationWarning
+                  className="sticky top-[calc(var(--pq-header-h,56px)+4.5rem)] z-[1] -mx-1 bg-white/95 px-1 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#728359] backdrop-blur-sm lg:top-[calc(var(--pq-header-h,56px)+0.5rem)]"
+                >
+                  {auditDayLabel(group.key, todayKey, yesterdayKey)}
+                </h3>
+                <ul className="mt-1 divide-y divide-[#EEF3E9]">
+                  {group.entries.map((log) => {
+                    const subject = auditSubject(log);
+                    const tone = auditTone(log.action);
+                    const actor = log.actor_name
+                      ? log.actor_username
+                        ? `${log.actor_name} · @${log.actor_username}`
+                        : log.actor_name
+                      : log.actor_id
+                        ? "Removed account"
+                        : "System";
+                    return (
+                      <li key={log.id} className="flex min-w-0 items-start gap-3 py-3">
+                        <span
+                          className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${AUDIT_TONE_CLASS[tone]}`}
+                        >
+                          <AuditIcon action={log.action} />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-baseline justify-between gap-2">
+                            <p className="min-w-0 truncate text-sm font-semibold text-[#0F2E12]">
+                              {auditLabel(log.action)}
+                            </p>
+                            <time
+                              dateTime={log.created_at}
+                              className="shrink-0 text-[11px] tabular-nums text-[#728359]"
+                            >
+                              {auditTime(log.created_at)}
+                            </time>
+                          </div>
+                          {subject && (
+                            <p className="mt-0.5 truncate text-xs text-[#2F3E2B]" title={subject}>
+                              {subject}
+                            </p>
+                          )}
+                          <p className="mt-0.5 truncate text-[11px] text-[#606F49]" title={actor}>
+                            by {actor}
+                          </p>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
             ))}
-          </ul>
+          </div>
         )}
       </section>
     </div>

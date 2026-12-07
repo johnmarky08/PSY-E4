@@ -14,15 +14,15 @@ import { AnimatedContentSwap, BlurText } from "@/components/ui/MotionPrimitives"
 import { PsyE4LogoMark } from "@/components/ui/PsyE4Logo";
 
 const EYEBROWS = {
-  login: { label: "Welcome back", icon: ShieldCheck },
-  signup: { label: "New student", icon: Sparkles },
-  recovery: { label: "Account recovery", icon: KeyRound },
+  login: { label: "Welcome Back", icon: ShieldCheck },
+  signup: { label: "New Student", icon: Sparkles },
+  recovery: { label: "Account Recovery", icon: KeyRound },
 } as const;
 
 const MOBILE_FEATURES = [
-  { icon: BookOpen, label: "Course modules" },
+  { icon: BookOpen, label: "Course Modules" },
   { icon: Layers, label: "Flashcards" },
-  { icon: Timer, label: "Timed sprints" },
+  { icon: Timer, label: "Timed Sprints" },
 ];
 
 export function AuthShell({
@@ -53,7 +53,7 @@ export function AuthShell({
       <section data-pq-page-header="" className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
-          data-sr-parallax="0.26"
+          data-sr-parallax="0.26" suppressHydrationWarning
           className="pq-page-header-glow pointer-events-none absolute -inset-y-8 inset-x-0"
           style={{
             backgroundImage:
@@ -231,19 +231,26 @@ export function AuthShell({
               {children}
             </AnimatedContentSwap>
             {activeTab !== "recovery" && (
-              <p className="mt-5 border-t border-[#e3eddb] pt-4 text-center text-xs text-[#4b6043] sm:text-sm dark:border-white/10 dark:text-[#CFE1B9]">
-                Just browsing?{" "}
+              // Signing in is optional: one soft panel, no extra divider lines.
+              <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-[#DFE4D8] bg-[#EDF0EA] p-4 sm:flex-row sm:items-center sm:justify-between dark:border-white/10 dark:bg-[#1A2A1C]">
+                <div className="min-w-0 text-center sm:text-left">
+                  <p className="text-sm font-semibold text-[#0F2E12] dark:text-[#ECF6E5]">Just looking around?</p>
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-[#606F49] sm:text-xs dark:text-[#B5C99A]">
+                    Progress stays on this device and isn&apos;t ranked.
+                  </p>
+                </div>
                 <Link
                   href={nextPath && !nextPath.startsWith("/account") ? nextPath : "/"}
-                  className="inline-flex items-center gap-1 font-semibold text-[#245A1F] underline-offset-2 hover:underline dark:text-[#9BE086] cursor-pointer"
+                  className="group inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#b3cf99] bg-white px-4 py-2 text-sm font-semibold text-[#245A1F] transition-colors hover:border-[#3F7A2E] hover:bg-[#FAFDF8] active:scale-[0.99] dark:border-white/15 dark:bg-[#1B331F] dark:text-[#DCEBCA] dark:hover:bg-[#25452A] cursor-pointer"
                 >
-                  Continue as a guest
-                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                  <span>Continue as a Guest</span>
+                  <ArrowRight
+                    className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
                 </Link>
-                <span className="mt-1 block text-[11px] text-[#606F49] sm:text-xs dark:text-[#B5C99A]">
-                  Guest progress is saved on this device only, and guests don&apos;t appear on the leaderboard.
-                </span>
-              </p>
+              </div>
             )}
           </div>
         </div>

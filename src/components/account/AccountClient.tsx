@@ -342,8 +342,8 @@ export function AccountClient({
       title: "Delete your account?",
       message:
         "This permanently deletes your account, profile picture, reading progress, flashcards and quiz history. You will be signed out, and this cannot be undone.",
-      confirmLabel: "Delete my account",
-      cancelLabel: "Keep my account",
+      confirmLabel: "Delete My Account",
+      cancelLabel: "Keep My Account",
       tone: "danger",
     });
     if (!ok) return;
@@ -412,14 +412,14 @@ export function AccountClient({
       <section data-pq-page-header className="relative overflow-hidden bg-[#0F2E12] px-4 pb-12 pt-6 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
-          data-sr-parallax="0.24"
+          data-sr-parallax="0.24" suppressHydrationWarning
           className="pq-page-header-glow pointer-events-none absolute -inset-y-10 inset-x-0"
           style={{
             backgroundImage:
               "radial-gradient(circle at 82% 24%, rgba(169,199,139,0.18) 0%, transparent 45%), linear-gradient(135deg, #0F2E12 0%, #173F1A 60%, #245A1F 100%)",
           }}
         />
-        <div className="relative mx-auto max-w-7xl" data-sr="up">
+        <div className="relative mx-auto max-w-7xl" data-sr="up" suppressHydrationWarning>
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#CFE1B9] sm:text-xs">
             Account Management
           </p>
@@ -433,7 +433,7 @@ export function AccountClient({
           {/* Sub-route Navigation Pills */}
           <nav
             aria-label="Account sections"
-            className="pq-scroll-x mt-5 flex items-center gap-2 pb-1"
+            className="pq-scroll-x mt-5 flex items-center gap-2"
           >
             {(
               [
@@ -484,7 +484,7 @@ export function AccountClient({
                 {activeView === "overview" && (
                   /* CARD 1: EDIT PROFILE (My Account.png top card) */
                   <section
-                    data-sr="up"
+                    data-sr="up" suppressHydrationWarning
                     aria-labelledby="edit-profile-heading"
                     className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7"
                   >
@@ -687,7 +687,7 @@ export function AccountClient({
 
                 {/* SECURITY & SESSION CARD */}
                 <section
-                  data-sr="up"
+                  data-sr="up" suppressHydrationWarning
                   aria-labelledby="security-card-heading"
                   className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7"
                 >
@@ -861,7 +861,7 @@ export function AccountClient({
             {activeView === "progress" && (
               /* FULL HISTORY VIEW ON /account/progress */
               <section
-                data-sr="up"
+                data-sr="up" suppressHydrationWarning
                 className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7"
               >
                 <div className="flex items-center gap-2.5">
@@ -928,7 +928,7 @@ export function AccountClient({
           <div className="min-w-0 space-y-5 lg:col-span-5">
             {/* CARD 2: MY PROGRESS */}
             <section
-              data-sr="up"
+              data-sr="up" suppressHydrationWarning
               aria-labelledby="my-progress-heading"
               className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7"
             >
@@ -974,7 +974,7 @@ export function AccountClient({
                   <p className="text-2xl font-bold text-[#0F2E12]">
                     {effectiveBestPoints}
                   </p>
-                  <p className="mt-0.5 text-xs text-[#606F49]">Best points</p>
+                  <p className="mt-0.5 text-xs text-[#606F49]">Best Points</p>
                 </div>
               </div>
 
@@ -1022,7 +1022,7 @@ export function AccountClient({
 
             {/* CARD 3: YOUR LOCAL DATA / STUDY DATA EXPORT (My Account.png bottom card) */}
             <section
-              data-sr="up"
+              data-sr="up" suppressHydrationWarning
               aria-labelledby="local-data-heading"
               className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7"
             >

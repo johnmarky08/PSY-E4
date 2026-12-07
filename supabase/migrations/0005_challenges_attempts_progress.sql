@@ -53,6 +53,14 @@ create index if not exists quiz_attempts_challenge_idx on public.quiz_attempts (
   where status = 'finished';
 create unique index if not exists quiz_attempts_weekly_once on public.quiz_attempts (user_id, challenge_id, week_start)
   where counts_for_weekly;
+-- Overdue challenge runs (finalize_stale_attempts).
+create index if not exists quiz_attempts_overdue_idx on public.quiz_attempts (started_at)
+  where status = 'in_progress' and mode = 'challenge';
+-- Weekly leaderboard (dashboard, challenge page): finished challenge attempts of one week.
+create index if not exists quiz_attempts_weekly_board_idx on public.quiz_attempts (week_start, challenge_id)
+  where mode = 'challenge' and status = 'finished' and counts_for_weekly;
+-- Attempt history per user and mode (practice / challenge lists).
+create index if not exists quiz_attempts_user_mode_idx on public.quiz_attempts (user_id, mode, started_at desc);
 
 create table if not exists public.quiz_attempt_items (
   id                 uuid primary key default gen_random_uuid(),

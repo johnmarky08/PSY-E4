@@ -12,6 +12,8 @@
  * focus, close on Escape / backdrop click, and restore focus afterwards.
  */
 import React, { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
+import { useOverlayRoot } from "@/hooks/useOverlayRoot";
 import { AlertTriangle, Info, X } from "lucide-react";
 
 type Tone = "default" | "danger" | "warning";
@@ -81,10 +83,12 @@ const EXIT_MS = 200;
 
 export function DialogHost() {
   const items = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  // In fullscreen (e.g. the module reader) dialogs must render inside the fullscreen element.
+  const overlayRoot = useOverlayRoot();
   const current = items[0];
-  if (!current) return null;
+  if (!current || !overlayRoot) return null;
   // key: each request gets a fresh panel (and its own enter animation)
-  return <DialogPanel key={current.id} request={current} />;
+  return createPortal(<DialogPanel key={current.id} request={current} />, overlayRoot);
 }
 
 function DialogPanel({ request }: { request: Request }) {
@@ -180,7 +184,7 @@ function DialogPanel({ request }: { request: Request }) {
       aria-labelledby={titleId}
       aria-describedby={options.message ? descId : undefined}
       onKeyDown={onKeyDown}
-      className="fixed inset-0 z-[200] flex items-end justify-center p-3 sm:items-center sm:p-6"
+      className="fixed inset-0 z-[10050] flex items-end justify-center p-3 sm:items-center sm:p-6"
     >
       {/* Scrim */}
       <button

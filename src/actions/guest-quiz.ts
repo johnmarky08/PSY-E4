@@ -173,8 +173,8 @@ export async function guestStartAttempt(input: unknown): Promise<ActionResult<Gu
       challengeId = challenge.id as string;
       challengeTitle = challenge.title as string;
       timeLimitSeconds = v.timeLimitSeconds ?? (challenge.time_limit_seconds as number);
-      // Accounts only see a challenge's answers after it ends; guests follow the same rule.
-      revealAnswers = false;
+      // Like accounts, guests see a challenge's answer key once their attempt is finished.
+      revealAnswers = true;
     }
 
     const id = `${GUEST_ATTEMPT_PREFIX}${crypto.randomUUID()}`;

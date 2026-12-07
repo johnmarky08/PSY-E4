@@ -1,4 +1,4 @@
--- 0010 -- rate limiting and audit log (OWASP A07 / A09 hardening, not in the original spec)
+-- 0011 -- rate limiting and audit log (OWASP A07 / A09 hardening, not in the original spec)
 
 -- ---------------------------------------------------------------------------
 -- Rate limiting. Logins go through Netlify functions, so Supabase Auth sees
@@ -81,4 +81,4 @@ grant all on public.audit_log to service_role;          -- server writes audit e
 grant usage, select on all sequences in schema public to service_role;
 drop policy if exists audit_log_admin_read on public.audit_log;
 create policy audit_log_admin_read on public.audit_log for select to authenticated
-  using (public.is_admin());
+  using ((select public.is_admin()));

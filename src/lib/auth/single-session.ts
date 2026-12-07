@@ -8,7 +8,7 @@ export const SESSION_REPLACED_REASON = "replaced";
 
 type DatabaseError = { code?: string; message?: string };
 
-/** True while migration 0026 has not been applied yet (enforcement is then skipped). */
+/** True while active_session_id (migration 0002) is missing yet (enforcement is then skipped). */
 export function isMissingActiveSessionColumn(error: DatabaseError | null | undefined): boolean {
   return (
     (error?.code === "42703" || error?.code === "PGRST204") &&

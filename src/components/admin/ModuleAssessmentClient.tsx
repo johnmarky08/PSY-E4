@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useTransition } from "react";
-import Link from "next/link";
+import { ModuleWorkspaceTabs } from "@/components/admin/ModuleWorkspaceTabs";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -186,32 +186,7 @@ export function ModuleAssessmentClient({
           questions &amp; flashcards. Add custom items below anytime.
         </p>
 
-        <nav
-          aria-label="Module editor tabs"
-          className="pq-scroll-x mt-6 flex items-center gap-5 border-t border-[#245A1F]/70 pt-3"
-        >
-          <Link
-            href={`/admin/modules/${data.moduleId}/edit`}
-            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm cursor-pointer"
-          >
-            Module Content
-          </Link>
-          <span className="border-b-2 border-[#87ab69] pb-1.5 text-xs font-semibold text-white sm:text-sm">
-            Questions &amp; Flashcards
-          </span>
-          <Link
-            href={`/admin/modules/${data.moduleId}/preview`}
-            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm cursor-pointer"
-          >
-            Student Preview
-          </Link>
-          <Link
-            href={`/admin/modules/${data.moduleId}/report`}
-            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm cursor-pointer"
-          >
-            Missed Terms
-          </Link>
-        </nav>
+        <ModuleWorkspaceTabs moduleId={data.moduleId} active="questions" />
       </section>
 
       {/* SUB-SWITCHER: MANUAL QUESTIONS vs MANUAL FLASHCARDS */}
@@ -651,32 +626,7 @@ export function ModuleReportClient({
           90-day student miss-rate analytics for key terms in this module.
         </p>
 
-        <nav
-          aria-label="Module editor tabs"
-          className="pq-scroll-x mt-6 flex items-center gap-5 border-t border-[#245A1F]/70 pt-3"
-        >
-          <Link
-            href={`/admin/modules/${moduleId}/edit`}
-            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm cursor-pointer"
-          >
-            Module Content
-          </Link>
-          <Link
-            href={`/admin/modules/${moduleId}/questions`}
-            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm cursor-pointer"
-          >
-            Questions &amp; Flashcards
-          </Link>
-          <Link
-            href={`/admin/modules/${moduleId}/preview`}
-            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] hover:text-white sm:text-sm cursor-pointer"
-          >
-            Student Preview
-          </Link>
-          <span className="border-b-2 border-[#87ab69] pb-1.5 text-xs font-semibold text-white sm:text-sm">
-            Missed Terms
-          </span>
-        </nav>
+        <ModuleWorkspaceTabs moduleId={moduleId} active="report" />
       </section>
 
       <section className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7">

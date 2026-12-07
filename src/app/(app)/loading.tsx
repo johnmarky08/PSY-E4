@@ -4,7 +4,7 @@ export default function AppRouteLoading() {
   return (
     <CompactStatusSkeleton
       fullScreen
-      label="Loading your workspace"
+      label="Loading Your Workspace"
       sublabel="Preparing your page…"
     />
   );

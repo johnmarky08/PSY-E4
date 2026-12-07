@@ -114,7 +114,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
     <div className="space-y-6 sm:space-y-8">
       {/* PATTERN 1 (STICKY POSITIONING) + JUMP-LINK SEARCH COMMAND BAR */}
       <div
-        data-sr="up"
+        data-sr="up" suppressHydrationWarning
         className={`pq-sticky-search rounded-2xl border p-3.5 backdrop-blur-md sm:rounded-3xl sm:p-4 ${
           isPinned
             ? "border-[#95bb72] bg-white/95 shadow-adjusted"
@@ -191,7 +191,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
             aria-label={
               hasResults ? "Jump to search result group" : "Suggested search terms"
             }
-            className="pq-scroll-x flex max-w-full min-w-0 flex-1 items-center gap-1.5 pb-1"
+            className="pq-scroll-x flex max-w-full min-w-0 flex-1 items-center gap-1.5"
           >
             {hasResults &&
               data.searchGroups.map((group, idx) => (
@@ -250,11 +250,11 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
           <div className="space-y-6">
             {/* Pattern 5 Zoom-on-Scroll Spotlight Card */}
             <div
-              data-sr="scale"
+              data-sr="scale" suppressHydrationWarning
               className="overflow-hidden rounded-3xl border border-[#ddead1] bg-[#F8FAF6]"
             >
               <div
-                data-sr-zoom=""
+                data-sr-zoom="" suppressHydrationWarning
                 data-sr-zoom-min="0.96"
                 data-sr-zoom-max="1.02"
                 data-pq-theme-gradient="surface"
@@ -305,7 +305,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
 
             {/* Pattern 8 Scrollytelling-style Interactive Search Stage Panels + Pattern 3 Staggered Reveal */}
             <div
-              data-sr-group=""
+              data-sr-group="" suppressHydrationWarning
               data-sr="up"
               data-sr-stagger="65"
               className="grid grid-cols-1 gap-3.5 md:grid-cols-3"
@@ -313,7 +313,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
               {SEARCH_GUIDE_STEPS.map((step, idx) => (
                 <div
                   key={step.num}
-                  data-sr-item=""
+                  data-sr-item="" suppressHydrationWarning
                   data-stage-active={activeGuideIdx === idx ? "true" : "false"}
                   onMouseEnter={() => setActiveGuideIdx(idx)}
                   className="pq-scrolly-panel rounded-2xl border p-4 sm:p-5"
@@ -340,7 +340,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
           data.matchingModules.length === 0 ? (
           /* Zero matches state */
           <div
-            data-sr="scale"
+            data-sr="scale" suppressHydrationWarning
             className="rounded-3xl border border-[#ddead1] bg-[#F8FAF6] px-5 py-12 text-center"
           >
             <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#c7ddb5] bg-[#EEF3E9] text-[#245A1F]">
@@ -381,7 +381,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
                 </div>
 
                 <div
-                  data-sr-group=""
+                  data-sr-group="" suppressHydrationWarning
                   data-sr="up"
                   data-sr-stagger="60"
                   className="space-y-4"
@@ -391,7 +391,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
                       key={group.slug}
                       id={`search-group-${group.slug}`}
                       data-sr-spy-section=""
-                      data-sr-item=""
+                      data-sr-item="" suppressHydrationWarning
                       className={`${gIdx > 0 ? "pq-search-anchor " : ""}overflow-hidden rounded-3xl border border-[#ddead1] bg-white shadow-news transition-colors hover:border-[#95bb72]`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EEF3E9] bg-[#F8FAF6] px-4 py-3 sm:px-5">
@@ -470,10 +470,10 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
                 </div>
 
                 <div
-                  data-sr-group=""
+                  data-sr-group="" suppressHydrationWarning
                   data-sr="up"
                   data-sr-stagger="55"
-                  className="pq-scroll-x flex gap-4 pb-2 md:grid md:grid-cols-2 md:overflow-visible md:pb-0 xl:grid-cols-3"
+                  className="pq-scroll-x flex gap-4 md:grid md:grid-cols-2 md:overflow-visible md:pb-0 xl:grid-cols-3"
                 >
                   {data.matchingModules.map((mod) => (
                     <div

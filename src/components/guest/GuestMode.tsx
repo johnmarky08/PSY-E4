@@ -41,17 +41,19 @@ export function GuestPrompt({
   const loginHref = withNext("/login", pathname);
 
   const buttons = (
-    <div className={`flex flex-wrap items-center gap-2 ${compact ? "" : "mt-4"}`}>
+    // Wraps instead of overflowing on narrow screens; on phones the buttons share the
+    // full width (each stays on one line), from sm up they keep their natural size.
+    <div className={`flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto ${compact ? "" : "mt-4"}`}>
       <Link
         href={signupHref}
-        className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[#245A1F] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#3F7A2E] active:scale-[0.98] cursor-pointer"
+        className="inline-flex min-h-10 grow items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#245A1F] sm:grow-0 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#3F7A2E] active:scale-[0.98] cursor-pointer"
       >
         <UserPlus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-        <span>Create an account</span>
+        <span>Create an Account</span>
       </Link>
       <Link
         href={loginHref}
-        className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-white px-4 py-2 text-sm font-semibold text-[#245A1F] transition-colors hover:bg-[#F4F8F0] active:scale-[0.98] dark:border-white/15 dark:bg-[#152818] dark:text-[#DCEBCA] dark:hover:bg-[#1D3521] cursor-pointer"
+        className="inline-flex min-h-10 grow items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#c7ddb5] sm:grow-0 bg-white px-4 py-2 text-sm font-semibold text-[#245A1F] transition-colors hover:bg-[#F4F8F0] active:scale-[0.98] dark:border-white/15 dark:bg-[#152818] dark:text-[#DCEBCA] dark:hover:bg-[#1D3521] cursor-pointer"
       >
         <LogIn className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
         <span>Log in</span>
@@ -63,9 +65,9 @@ export function GuestPrompt({
     return (
       <div
         role="note"
-        className={`flex flex-col gap-3 rounded-2xl border border-[#c7ddb5] bg-[#F4F8F0] px-4 py-3 sm:flex-row sm:items-center sm:justify-between dark:border-white/12 dark:bg-[#152818] ${className}`}
+        className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-2xl border border-[#c7ddb5] bg-[#F4F8F0] px-4 py-3 dark:border-white/12 dark:bg-[#152818] ${className}`}
       >
-        <div className="min-w-0">
+        <div className="min-w-[min(100%,14rem)] flex-1 basis-56">
           <p className="text-sm font-semibold text-[#0F2E12] dark:text-[#ECF6E5]">{title}</p>
           <p className="mt-0.5 text-xs leading-relaxed text-[#4b6043] dark:text-[#CFE1B9] sm:text-sm">{message}</p>
         </div>

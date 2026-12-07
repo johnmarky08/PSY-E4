@@ -35,13 +35,13 @@ export function AdminUserProgressDetails({
         className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#c7ddb5] bg-white px-3.5 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E]"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        Back to accounts
+        Back to Accounts
       </Link>
 
       <section className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#3F7A2E]">Account details</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#3F7A2E]">Account Details</p>
             <h1 className="mt-1 break-words text-2xl font-bold text-[#0F2E12]">{user.display_name}</h1>
             <p className="mt-1 text-sm text-[#606F49]">
               @{user.username} · {user.email ?? "No email"}
@@ -55,7 +55,7 @@ export function AdminUserProgressDetails({
               </span>
               {user.course && <span className="text-[#606F49]">{user.course}</span>}
               {user.year_level && <span className="text-[#606F49]">Year {user.year_level}{user.section ? ` · Section ${user.section}` : ""}</span>}
-              {isPreviewMode && <span className="rounded-full bg-amber-50 px-2.5 py-1 font-semibold text-amber-800">Preview data</span>}
+              {isPreviewMode && <span className="rounded-full bg-amber-50 px-2.5 py-1 font-semibold text-amber-800">Preview Data</span>}
             </div>
           </div>
           <div className="flex items-center gap-3 rounded-2xl border border-[#ddead1] bg-[#F8FAF6] p-3.5">
@@ -66,7 +66,7 @@ export function AdminUserProgressDetails({
               ariaLabel={`Average reading progress: ${summary.progressPercent}%`}
             />
             <div>
-              <p className="text-sm font-bold text-[#0F2E12]">Average reading progress</p>
+              <p className="text-sm font-bold text-[#0F2E12]">Average Reading Progress</p>
               <p className="mt-1 text-xs text-[#606F49]">
                 Across {summary.totalModules} published modules
               </p>
@@ -91,7 +91,7 @@ export function AdminUserProgressDetails({
           <div className="rounded-2xl border border-[#EEF3E9] bg-[#FAFDF8] p-4">
             <div className="flex items-center gap-2 text-[#245A1F]">
               <Trophy className="h-4 w-4" aria-hidden="true" />
-              <span className="text-xs font-semibold">Challenge points</span>
+              <span className="text-xs font-semibold">Challenge Points</span>
             </div>
             <p className="mt-2 text-2xl font-bold text-[#0F2E12]">{summary.challengePoints.toLocaleString()}</p>
             <p className="mt-0.5 text-[11px] text-[#728359]">Best score per active challenge</p>
@@ -109,7 +109,7 @@ export function AdminUserProgressDetails({
       <section className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-[#0F2E12]">Module progress</h2>
+            <h2 className="text-lg font-bold text-[#0F2E12]">Module Progress</h2>
             <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[#606F49]">
               A module is complete only when reading reaches 100% and the user gets at least {passPercent}% of that module’s questions correct in a finished challenge run that included it.
             </p>
@@ -127,12 +127,12 @@ export function AdminUserProgressDetails({
               const status = module.completed
                 ? { label: "Completed", style: "bg-[#E6F0DF] text-[#245A1F]" }
                 : module.readingPercent >= 100 && !module.challengePassed
-                  ? { label: "Challenge required", style: "bg-amber-50 text-amber-800" }
+                  ? { label: "Challenge Required", style: "bg-amber-50 text-amber-800" }
                   : module.challengePassed && module.readingPercent < 100
                     ? { label: "Challenge passed · keep reading", style: "bg-blue-50 text-blue-800" }
                     : module.hasReadingProgress || module.challengeStarted
-                      ? { label: "In progress", style: "bg-[#EEF3E9] text-[#4b6043]" }
-                      : { label: "Not started", style: "bg-slate-100 text-slate-600" };
+                      ? { label: "In Progress", style: "bg-[#EEF3E9] text-[#4b6043]" }
+                      : { label: "Not Started", style: "bg-slate-100 text-slate-600" };
               return (
                 <li key={module.moduleId} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center">
                   <ProgressRing

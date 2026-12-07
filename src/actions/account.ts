@@ -56,7 +56,7 @@ export async function completeTutorialOnboarding(): Promise<ActionResult<null>> 
         .eq("id", user.id);
       if (isMissingTutorialPromptColumn(result.error)) {
         // During a rolling deployment, keep the user's choice durable until
-        // migration 0024 is applied. The cookie is scoped to this account ID.
+        // migration 0002 (tutorial_prompt_completed) is applied. The cookie is scoped to this account ID.
         const cookieStore = await cookies();
         cookieStore.set(TUTORIAL_PROMPT_COMPLETED_COOKIE, user.id, {
           path: "/",

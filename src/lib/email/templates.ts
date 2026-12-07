@@ -86,7 +86,7 @@ function layout(opts: { preheader: string; heading: string; subheading: string; 
         <tr>
           <td align="center" style="padding:22px 16px 0;font-size:11px;line-height:1.6;color:${C.sage};">
             <div style="font-weight:600;color:${C.olive};">PSY E4 &middot; Bachelor of Science in Psychology</div>
-            <div style="margin-top:4px;">Read, practice, and master core psychology.</div>
+            <div style="margin-top:4px;">Read, Practice, and Master Core Psychology.</div>
             <div style="margin-top:4px;">This is an automated message &mdash; replies are not monitored.</div>
           </td>
         </tr>

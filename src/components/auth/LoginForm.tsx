@@ -272,7 +272,7 @@ export function LoginForm({
         </div>
       </form>
 
-      <div className="border-t border-[#EEF3E9] pt-4 text-center text-xs text-[#606F49] sm:text-sm">
+      <div className="text-center text-xs text-[#606F49] sm:text-sm dark:text-[#B5C99A]">
         New to PSY E4?{" "}
         <Link
           href={signupHref}

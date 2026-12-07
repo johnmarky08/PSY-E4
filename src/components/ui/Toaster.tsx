@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { useOverlayRoot } from "@/hooks/useOverlayRoot";
 import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
 
 export type ToastKind = "success" | "error" | "info";
@@ -55,21 +57,26 @@ export function Toaster() {
     };
   }, []);
 
+  // Toasts must render inside the fullscreen element while one is active.
+  const overlayRoot = useOverlayRoot();
+  if (!overlayRoot) return null;
+
   if (items.length === 0) {
-    return (
+    return createPortal(
       <div
         id="pq-toaster"
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-3 top-[calc(3.75rem+env(safe-area-inset-top))] z-[9999] md:inset-x-auto md:bottom-6 md:right-6 md:top-auto"
-      />
+        className="pointer-events-none fixed inset-x-3 top-[calc(3.75rem+env(safe-area-inset-top))] z-[10080] md:inset-x-auto md:bottom-6 md:right-6 md:top-auto"
+      />,
+      overlayRoot,
     );
   }
 
-  return (
+  return createPortal(
     <div
       id="pq-toaster"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-3 top-[calc(3.75rem+env(safe-area-inset-top))] z-[9999] flex flex-col gap-2 md:inset-x-auto md:bottom-6 md:right-6 md:top-auto md:w-96"
+      className="pointer-events-none fixed inset-x-3 top-[calc(3.75rem+env(safe-area-inset-top))] z-[10080] flex flex-col gap-2 md:inset-x-auto md:bottom-6 md:right-6 md:top-auto md:w-96"
     >
       {items.map((item) => {
         const tone =
@@ -118,6 +125,7 @@ export function Toaster() {
           </div>
         );
       })}
-    </div>
+    </div>,
+    overlayRoot,
   );
 }

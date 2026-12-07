@@ -48,7 +48,7 @@ function AppChromeSkeleton() {
       <div className="h-14 border-b border-white/10 bg-[#0F2E12] md:h-16" />
       <CompactStatusSkeleton
         fullScreen
-        label="Loading your workspace"
+        label="Loading Your Workspace"
         sublabel="Preparing your page…"
       />
     </div>

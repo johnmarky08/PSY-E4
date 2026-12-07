@@ -86,6 +86,8 @@ export function DashboardDirectoryNav({
 }) {
   const isGuest = useIsGuest();
   const [entered, setEntered] = useState(false);
+  // Stagger only during the entrance; afterwards color/hover respond immediately.
+  const [staggerDone, setStaggerDone] = useState(false);
   const [activeIdx, setActiveIdx] = useState(0);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const [jumpingIdx, setJumpingIdx] = useState<number | null>(null);
@@ -99,7 +101,11 @@ export function DashboardDirectoryNav({
 
   useEffect(() => {
     const raf = requestAnimationFrame(() => setEntered(true));
-    return () => cancelAnimationFrame(raf);
+    const staggerTimer = window.setTimeout(() => setStaggerDone(true), 1200);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(staggerTimer);
+    };
   }, []);
 
   // Sync mobile jump-rail pills (`[data-sr-spy-link]`) whenever activeIdx changes
@@ -326,7 +332,8 @@ export function DashboardDirectoryNav({
                 onFocus={() => setHoverIdx(idx)}
                 onBlur={handleListLeave}
                 style={{
-                  transitionDelay: entered ? `${20 + idx * 24}ms` : "0ms",
+                  transitionDelay:
+                    entered && !staggerDone ? `0ms, ${20 + idx * 24}ms, ${20 + idx * 24}ms` : "0ms",
                 }}
                 className={`cursor-pointer pq-sidenav-item group flex min-h-10 items-center justify-between gap-2.5 rounded-xl px-3.5 py-2.5 text-sm ${
                   entered

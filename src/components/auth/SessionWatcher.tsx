@@ -7,7 +7,7 @@ import type { SessionStatus } from "@/app/api/session/route";
 
 const CHECK_INTERVAL_MS = 30_000;
 
-export const SESSION_REPLACED_TITLE = "Signed in on another device";
+export const SESSION_REPLACED_TITLE = "Signed In on Another Device";
 export const SESSION_REPLACED_MESSAGE =
   "Your account was just signed in on another device, so you've been signed out here. Only one device can use an account at a time. If this wasn't you, sign in again and change your password.";
 
@@ -38,7 +38,7 @@ export function SessionWatcher() {
         await dialog.alert({
           title: SESSION_REPLACED_TITLE,
           message: SESSION_REPLACED_MESSAGE,
-          confirmLabel: "Back to sign in",
+          confirmLabel: "Back to Sign In",
           tone: "warning",
         });
         // A full load on purpose: drop every cached page of the signed-out account.

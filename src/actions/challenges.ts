@@ -45,7 +45,7 @@ async function saveChallenge(input: unknown, requireId: boolean): Promise<{ id: 
       .from("challenge_modules")
       .insert(Array.from(new Set(v.moduleIds)).map((module_id) => ({ challenge_id: row.id, module_id }))),
   );
-  await audit({ actorId: ctx.user.id, action: v.id ? "challenge_updated" : "challenge_created", target: row.id });
+  await audit({ actorId: ctx.user.id, action: v.id ? "challenge_updated" : "challenge_created", target: row.id, details: { title: v.title } });
   revalidateChallenges();
   return row;
 }
@@ -70,11 +70,11 @@ export async function updateChallengeTimer(input: unknown): Promise<ActionResult
         .from("challenges")
         .update({ time_limit_seconds: timeLimitSeconds })
         .eq("id", id)
-        .select("id")
+        .select("id, title")
         .maybeSingle(),
-    );
+    ) as { id: string; title: string } | null;
     if (!row) throw new ActionError("NOT_FOUND");
-    await audit({ actorId: ctx.user.id, action: "challenge_timer_updated", target: id });
+    await audit({ actorId: ctx.user.id, action: "challenge_timer_updated", target: id, details: { title: row.title, timeLimitSeconds } });
     revalidateChallenges();
     return null;
   });
@@ -85,9 +85,10 @@ export async function setChallengeActive(input: unknown): Promise<ActionResult<n
     const ctx = await requireAdmin();
     const { id, active } = z.object({ id: uuid, active: z.boolean() }).parse(input);
     const row = check(
-      await ctx.supabase.from("challenges").update({ is_active: active }).eq("id", id).select("id").maybeSingle(),
-    );
+      await ctx.supabase.from("challenges").update({ is_active: active }).eq("id", id).select("id, title").maybeSingle(),
+    ) as { id: string; title: string } | null;
     if (!row) throw new ActionError("NOT_FOUND");
+    await audit({ actorId: ctx.user.id, action: active ? "challenge_activated" : "challenge_paused", target: id, details: { title: row.title } });
     revalidateChallenges();
     return null;
   });
@@ -98,9 +99,9 @@ export async function deleteChallenge(challengeId: unknown): Promise<ActionResul
   return runAction("deleteChallenge", async () => {
     const ctx = await requireAdmin();
     const id = uuid.parse(challengeId);
-    const row = check(await ctx.supabase.from("challenges").delete().eq("id", id).select("id").maybeSingle());
+    const row = check(await ctx.supabase.from("challenges").delete().eq("id", id).select("id, title").maybeSingle()) as { id: string; title: string } | null;
     if (!row) throw new ActionError("NOT_FOUND");
-    await audit({ actorId: ctx.user.id, action: "challenge_deleted", target: id });
+    await audit({ actorId: ctx.user.id, action: "challenge_deleted", target: id, details: { title: row.title } });
     revalidateChallenges();
     return null;
   });

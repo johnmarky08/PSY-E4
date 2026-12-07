@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight, List } from "lucide-react";
 import type { EnrichedReaderModule } from "@/lib/data/study";
 
@@ -20,8 +21,20 @@ export function FullscreenSectionNavigation({
   onToggle: () => void;
   onJump: (index: number) => void;
 }) {
-  const activeSection = sections[activeIndex];
   const labelColor = darkSurface ? "text-[#E6F2DC]" : "text-[#19391D]";
+  const railRef = useRef<HTMLElement | null>(null);
+
+  // Collapsed rail: keep the current section's number in view as the reader moves on.
+  useEffect(() => {
+    if (expanded) return;
+    const rail = railRef.current;
+    const current = rail?.querySelector<HTMLElement>('[aria-current="location"]');
+    if (!rail || !current) return;
+    const top = current.offsetTop - rail.offsetTop;
+    if (top < rail.scrollTop || top + current.offsetHeight > rail.scrollTop + rail.clientHeight) {
+      rail.scrollTop = Math.max(0, top - rail.clientHeight / 2 + current.offsetHeight / 2);
+    }
+  }, [activeIndex, expanded]);
 
   return (
     <aside
@@ -97,6 +110,7 @@ export function FullscreenSectionNavigation({
                     type="button"
                     onClick={() => onJump(index)}
                     aria-current={selected ? "location" : undefined}
+                    title={section.title ?? `Section ${index + 1}`}
                     className={`group flex min-h-10 w-full items-start gap-2 rounded-xl border px-2.5 py-2 text-left text-xs leading-snug transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E] cursor-pointer ${
                       selected
                         ? "pq-reader-toc-current font-semibold"
@@ -108,7 +122,7 @@ export function FullscreenSectionNavigation({
                     <span className={`mt-px shrink-0 font-bold tabular-nums ${selected ? "pq-reader-toc-current-number" : "text-[#3F7A2E] dark:text-[#9BE086]"}`}>
                       {String(index + 1).padStart(2, "0")}
                     </span>
-                    <span className="min-w-0 flex-1 break-words">
+                    <span className="line-clamp-3 min-w-0 flex-1 break-words">
                       {section.title ?? `Section ${index + 1}`}
                     </span>
                   </button>
@@ -118,15 +132,40 @@ export function FullscreenSectionNavigation({
           </ol>
         </nav>
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col items-center justify-start gap-2 overflow-hidden px-1 py-3">
-          <span className="text-[10px] font-bold uppercase tracking-wide text-[#728359] dark:text-[#A8C293]">Now</span>
-          <span
-            title={activeSection?.title ?? `Section ${activeIndex + 1}`}
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#245A1F] text-xs font-bold tabular-nums text-white dark:bg-[#3F7A2E]"
-          >
-            {String(activeIndex + 1).padStart(2, "0")}
-          </span>
-        </div>
+        // Collapsed rail: every section stays reachable as a numbered button
+        // (title on hover), with the current one highlighted.
+        <nav
+          ref={railRef}
+          aria-label="Jump to section"
+          className="pq-reader-toc-rail pq-scroll-y min-h-0 flex-1 overflow-y-auto px-1.5 py-2"
+        >
+          <ol className="flex flex-col items-center gap-1.5">
+            {sections.map((section, index) => {
+              const selected = index === activeIndex;
+              const title = section.title ?? `Section ${index + 1}`;
+              return (
+                <li key={section.id}>
+                  <button
+                    type="button"
+                    onClick={() => onJump(index)}
+                    aria-current={selected ? "location" : undefined}
+                    aria-label={`Section ${index + 1}: ${title}`}
+                    title={title}
+                    className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl border text-xs font-bold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E] cursor-pointer ${
+                      selected
+                        ? "pq-reader-toc-current"
+                        : darkSurface
+                          ? "border-transparent text-[#9BE086] hover:border-white/10 hover:bg-[#203A24] hover:text-white"
+                          : "border-transparent text-[#3F7A2E] hover:border-[#b3cf99] hover:bg-[#E8F1E1] hover:text-[#0F2E12]"
+                    }`}
+                  >
+                    {String(index + 1).padStart(2, "0")}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
       )}
     </aside>
   );

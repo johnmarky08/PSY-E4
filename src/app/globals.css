@@ -164,6 +164,15 @@ textarea,
   height: 4px;
 }
 
+/* Room between a horizontal rail's content and its scrollbar, the same on every page.
+   In the components layer so a utility can still override it (e.g. md:pb-0 where a
+   rail becomes a grid). */
+@layer components {
+  .pq-scroll-x {
+    padding-bottom: 0.75rem;
+  }
+}
+
 .pq-scroll-x::-webkit-scrollbar-track {
   background-color: #EEF3E9;
   border-radius: 9999px;
@@ -1825,9 +1834,10 @@ html.dark .pq-skeleton::after {
 }
 
 .pq-sidenav-item {
+  /* No color delay: the label recolors in step with the gliding highlight pill. */
   transition:
-    color 200ms var(--pq-ease-out) 25ms,
-    transform 220ms var(--pq-ease-out) 35ms,
+    color 200ms var(--pq-ease-out),
+    transform 220ms var(--pq-ease-out),
     opacity 260ms var(--pq-ease-out);
 }
 
@@ -2123,6 +2133,8 @@ html.dark .pq-reader-toc-current {
   min-width: 0;
   flex: 0 0 auto;
   margin-bottom: 1rem;
+  /* The spacing the scroller no longer has at the top. */
+  padding-top: clamp(0.75rem, 2vw, 1.5rem);
 }
 
 :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-fullscreen-toc {
@@ -2186,6 +2198,11 @@ html.dark .pq-reader-toc-current {
     border-radius: 1rem;
   }
 
+  /* Phones: the collapsed nav is just the floating button; the number rail is desktop-only. */
+  :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-fullscreen-toc[data-open="false"] .pq-reader-toc-rail {
+    display: none;
+  }
+
   :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-fullscreen-toc[data-open="false"] > div:first-child {
     height: 100%;
     min-height: 0;
@@ -2217,6 +2234,9 @@ html.dark .pq-reader-toc-current {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: clamp(0.75rem, 2vw, 1.5rem);
+  /* No top padding: the sticky "Reading Progress" bar must pin flush to the top edge.
+     With padding it pinned below a gap that text scrolled through, so it overlapped. */
+  padding-top: 0;
   scrollbar-width: thin;
   scrollbar-color: #3f7a2e #e3eed8;
 }
@@ -2240,11 +2260,20 @@ html.dark .pq-reader-toc-current {
 :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-sticky-handoff {
   top: 0;
   z-index: 30;
+  /* Pinned flush to the top edge: give its contents room to breathe. */
+  padding-top: 0.75rem;
 }
 
 :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) [data-pq-reader-body] {
   min-height: 0;
-  flex: 1 1 auto;
+  flex: 1 0 auto;
+}
+
+/* The fullscreen reader column scrolls; its blocks must keep their full height.
+   Shrinking squeezed the open "Key Terms in Module" drawer below its content
+   height, so its terms spilled over Section 1. */
+:is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-fullscreen-main > * {
+  flex-shrink: 0;
 }
 
 :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-frame-wrapper {
@@ -2337,6 +2366,41 @@ html.dark .pq-user-menu-surface {
 
 html.dark .pq-user-menu-summary {
   background-color: #1b3320 !important;
+}
+
+/* Challenge countdown sits on the dark quiz surface (themed to --pq-theme-header),
+   so it follows the header text colour instead of the light-surface accent overrides. */
+.pq-quiz-timer {
+  color: #a9c78b;
+}
+
+.pq-quiz-timer-warning {
+  color: #fcd34d;
+}
+
+html[data-pq-site-theme="active"] .pq-quiz-timer {
+  color: var(--pq-theme-header-text, #a9c78b);
+}
+
+/* No-picture avatar tile: own class so site-theme colour overrides can't paint icon and tile the same green. */
+.pq-user-menu-avatar-fallback {
+  background-color: #dcebca;
+  color: #163f18;
+}
+
+html.dark .pq-user-menu-avatar-fallback {
+  background-color: #28462d;
+  color: #dcebca;
+}
+
+html[data-pq-site-theme="active"] .pq-user-menu-avatar-fallback {
+  background-color: var(--pq-site-accent-light, #245a1f);
+  color: var(--pq-site-accent-text-light, #fff);
+}
+
+html.dark[data-pq-site-theme="active"] .pq-user-menu-avatar-fallback {
+  background-color: var(--pq-site-accent-dark, #3f7a2e);
+  color: var(--pq-site-accent-text-dark, #fff);
 }
 
 html.dark .pq-user-menu-option:not([aria-current="page"]) {
@@ -4129,6 +4193,46 @@ html[data-pq-site-theme="active"] [aria-selected="true"].pq-nav-active-text {
   color: var(--pq-theme-accent-text) !important;
 }
 
+/* Count badges in GlidingTabs (e.g. admin All / Published / Drafts). Own classes so the
+   generic colour overrides can't paint the active badge the same colour as its pill. */
+.pq-tab-badge {
+  background-color: #eef3e9;
+  color: #3f5a35;
+}
+
+.pq-tab-badge-active {
+  background-color: #245a1f;
+  color: #fff;
+}
+
+html.dark .pq-tab-badge {
+  background-color: rgba(169, 199, 139, 0.16);
+  color: #cfe1b9;
+}
+
+html[data-pq-site-theme="active"] .pq-tab-badge {
+  background-color: color-mix(in srgb, var(--pq-theme-accent) 12%, transparent);
+  color: var(--pq-theme-text);
+}
+
+/* The active pill is filled with the accent here, so the badge inverts it. */
+html[data-pq-site-theme="active"] .pq-tab-badge-active {
+  background-color: var(--pq-theme-accent-text, #fff);
+  color: var(--pq-theme-accent, #245a1f);
+}
+
+/* Role line under the name on the highlighted Profile button. Own class: the generic
+   text-[#1E4D1B] overrides (dark mode, site themes) would paint it the pill's colour. */
+.pq-nav-active-role,
+html.dark .pq-nav-active-role {
+  color: #1e4d1b !important;
+}
+
+html[data-pq-site-theme="active"] .pq-nav-active-role {
+  color: var(--pq-theme-accent-text, #fff) !important;
+  opacity: 0.85;
+}
+
 html[data-pq-site-theme="active"] .pq-contrast-check {
   color: var(--pq-theme-text) !important;
 }
@@ -4250,4 +4354,24 @@ html[data-pq-site-theme="active"] .pq-flashcard-explanation {
 html.dark[data-pq-site-theme="active"] .pq-flashcard-explanation {
   background-color: color-mix(in srgb, var(--pq-site-soft-surface-dark) 78%, transparent) !important;
   color: var(--pq-site-muted-dark) !important;
+}
+
+/* Key-term highlights in module text keep their own color. The generic site-theme
+   remaps above turn bg-[#E2F0DA] into the near-white soft surface (and bg-[#234727]
+   into the solid accent), which washed the highlights out. These come last so they win. */
+html[data-pq-site-theme="active"] [data-term][data-term-surface="light"] {
+  background-color: var(--pq-site-term-bg-light, #E2F0DA) !important;
+  color: var(--pq-site-term-text-light, #0F2E12) !important;
+}
+html[data-pq-site-theme="active"] [data-term][role="button"][data-term-surface="light"]:hover {
+  background-color: var(--pq-site-term-hover-light, #CFE4C3) !important;
+}
+html.dark[data-pq-site-theme="active"] [data-term][data-term-surface="light"],
+html[data-pq-site-theme="active"] [data-term][data-term-surface="dark"] {
+  background-color: var(--pq-site-term-bg-dark, #234727) !important;
+  color: var(--pq-site-term-text-dark, #E6F5DE) !important;
+}
+html.dark[data-pq-site-theme="active"] [data-term][role="button"][data-term-surface="light"]:hover,
+html[data-pq-site-theme="active"] [data-term][role="button"][data-term-surface="dark"]:hover {
+  background-color: var(--pq-site-term-hover-dark, #2E5C33) !important;
 }

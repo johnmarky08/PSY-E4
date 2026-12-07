@@ -9,7 +9,7 @@ describe("formatOriginalStorageError", () => {
     );
 
     expect(message).toContain("active admin account");
-    expect(message).toContain("0011_module_original_files.sql");
+    expect(message).toContain("0007_storage.sql");
     expect(message).toContain("new row violates row-level security policy");
     expect(message).toContain("HTTP 403");
   });
@@ -21,7 +21,7 @@ describe("formatOriginalStorageError", () => {
     );
 
     expect(message).toContain("private document bucket is missing");
-    expect(message).toContain("0011_module_original_files.sql");
+    expect(message).toContain("0007_storage.sql");
     expect(message).toContain("Bucket not found");
   });
 

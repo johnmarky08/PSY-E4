@@ -349,7 +349,7 @@ export function UserMenu({
                     className="h-10 w-10 shrink-0 rounded-full border border-[#c7ddb5] object-cover"
                   />
                 ) : (
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#DCEBCA] text-[#163F18]">
+                  <span className="pq-user-menu-avatar-fallback flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
                     <CircleUser
                       className="h-5 w-5"
                       strokeWidth={2}
@@ -580,7 +580,7 @@ export function UserMenu({
           <span
             className={`block text-[10.5px] font-medium ${
               isActiveHighlight
-                ? "pq-nav-active-accent-text text-[#1E4D1B]"
+                ? "pq-nav-active-role"
                 : "text-[#B5C99A]"
             }`}
           >
@@ -624,7 +624,7 @@ export function UserMenu({
                 className="h-8 w-8 shrink-0 rounded-full border border-[#c7ddb5] object-cover"
               />
             ) : (
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#DCEBCA] text-[#163F18]">
+              <span className="pq-user-menu-avatar-fallback flex h-8 w-8 shrink-0 items-center justify-center rounded-lg">
                 <CircleUser
                   className="h-4 w-4"
                   strokeWidth={2}

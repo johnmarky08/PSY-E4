@@ -46,7 +46,7 @@ await db.exec(stubs);
 const migDir = join(root, "supabase/migrations");
 for (const f of readdirSync(migDir).sort()) {
   try {
-    if (f === "0011_module_original_files.sql") {
+    if (f === "0007_storage.sql") {
       await db.exec(`insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('module-originals', 'module-originals', true, 104857600, array['text/html'])`);
     }
     await db.exec(readFileSync(join(migDir, f), "utf8"));
@@ -96,7 +96,7 @@ await db.query(
   [draftSearchModuleId],
 );
 
-// ---- anon (guest mode, migration 0027: published content only, read-only)
+// ---- anon (guest mode, migration 0006: published content only, read-only)
 await as("anon");
 ok((await db.query(`select id from modules`)).rows.length === 10, "guest sees the 10 published modules (not drafts)");
 ok((await db.query(`select id from modules where id=$1`, [draftSearchModuleId])).rows.length === 0, "guest cannot read draft modules");
@@ -261,18 +261,21 @@ ok((await db.query(`select * from quiz_attempt_items where attempt_id=$1`, [prac
 await as("authenticated", admin);
 ok((await db.query(`select * from quiz_attempt_items where attempt_id=$1`, [practice])).rows.length === 2, "admin can read items");
 
-// challenge without end date: answers never visible to the student
+// challenge: answers hidden while the attempt runs, shown once it is finished
 await as("service_role");
 const chId = "e4000000-0000-4000-8006-000000000004"; // seeded "Timed Challenge"
 const challenge = (await one(`select public.create_attempt($1::jsonb, $2::jsonb) as id`, [JSON.stringify({ user_id: student, mode: "challenge", challenge_id: chId, module_ids: [], question_types: ["identification"], question_count: 2, time_limit_seconds: 120 }), items])).id;
 const citem = (await one(`select id from quiz_attempt_items where attempt_id=$1 and position=1`, [challenge])).id;
 await db.query(`select public.record_answer($1,$2,$3,'conditioning',true)`, [challenge, citem, student]);
+await as("authenticated", student);
+ok((await db.query(`select * from quiz_attempt_items where attempt_id=$1`, [challenge])).rows.length === 0, "challenge answers hidden while the attempt is in progress");
+await as("service_role");
 const cfin = await one(`select * from public.finalize_attempt($1)`, [challenge]);
 ok(cfin.score > 100 && cfin.score <= 150 && cfin.counts_for_weekly === true && cfin.week_start !== null, `challenge scored with speed bonus: ${cfin.score}, weekly=${cfin.counts_for_weekly}`);
 await as("authenticated", student);
-ok((await db.query(`select * from quiz_attempt_items where attempt_id=$1`, [challenge])).rows.length === 0, "challenge answers hidden (no end date)");
+ok((await db.query(`select * from quiz_attempt_items where attempt_id=$1`, [challenge])).rows.length === 2, "challenge answers shown once the attempt is finished");
 const lb = (await db.query(`select * from public.get_leaderboard(null,'all',50)`)).rows;
-ok(lb.length === 1 && lb[0].is_me && lb[0].name === "student_one", "leaderboard shows username and is_me");
+ok(lb.length === 1 && lb[0].is_me && lb[0].name === "student_one" && lb[0].username === "student_one", "leaderboard shows name, username and is_me");
 const lbw = (await db.query(`select * from public.get_leaderboard($1,'weekly',50)`, [chId])).rows;
 ok(lbw.length === 1, "weekly leaderboard counts first attempt");
 

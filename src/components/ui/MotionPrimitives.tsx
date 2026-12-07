@@ -154,6 +154,7 @@ export function GlidingTabs<T extends string>({
   ariaLabel,
   variant = "light",
   size = "md",
+  fullWidth = false,
   className = "",
 }: {
   items: readonly GlidingTabItem<T>[];
@@ -162,22 +163,30 @@ export function GlidingTabs<T extends string>({
   ariaLabel: string;
   variant?: "light" | "moss" | "dark";
   size?: "sm" | "md";
+  /** One row of equal-width tabs filling the container (no wrapping on narrow screens). */
+  fullWidth?: boolean;
   className?: string;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const btnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const [pill, setPill] = useState<{ left: number; width: number } | null>(
-    null,
-  );
+  const [pill, setPill] = useState<{
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  } | null>(null);
 
   useLayoutEffect(() => {
     const update = () => {
       const activeBtn = btnRefs.current[value];
       const container = containerRef.current;
       if (!activeBtn || !container) return;
+      // Track the row too: a wrapped strip puts tabs on a second line.
       setPill({
         left: activeBtn.offsetLeft,
+        top: activeBtn.offsetTop,
         width: activeBtn.offsetWidth,
+        height: activeBtn.offsetHeight,
       });
     };
 
@@ -213,16 +222,19 @@ export function GlidingTabs<T extends string>({
       ref={containerRef}
       role="tablist"
       aria-label={ariaLabel}
-      className={`cursor-pointer relative inline-flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border p-1 ${shellClass} ${className}`}
+      className={`cursor-pointer relative max-w-full items-center gap-1 rounded-xl border p-1 ${
+        fullWidth ? "flex w-full flex-nowrap" : "inline-flex flex-wrap justify-center"
+      } ${shellClass} ${className}`}
     >
       {pill && (
         <span
           aria-hidden="true"
           style={{
-            transform: `translate3d(${pill.left}px, 0, 0)`,
+            transform: `translate3d(${pill.left}px, ${pill.top}px, 0)`,
             width: `${pill.width}px`,
+            height: `${pill.height}px`,
           }}
-          className={`pointer-events-none absolute bottom-1 left-0 top-1 rounded-lg transition-all duration-260 ease-[var(--pq-ease-out)] ${pillClass}`}
+          className={`pointer-events-none absolute left-0 top-0 rounded-lg transition-all duration-260 ease-[var(--pq-ease-out)] ${pillClass}`}
         />
       )}
 
@@ -248,19 +260,27 @@ export function GlidingTabs<T extends string>({
             aria-selected={active}
             onClick={() => onChange(item.id)}
             className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-lg text-center font-semibold transition-colors duration-200 outline-none focus:outline-none cursor-pointer ${
+              fullWidth ? "min-w-0 flex-1 leading-tight" : ""
+            } ${
               size === "sm"
-                ? "min-h-8 px-3 py-1 text-xs"
-                : "min-h-9 px-3.5 py-1.5 text-xs sm:text-sm"
+                ? fullWidth
+                  ? "min-h-8 px-1.5 py-1 text-[11px] sm:px-3 sm:text-xs"
+                  : "min-h-8 px-3 py-1 text-xs"
+                : fullWidth
+                  ? "min-h-9 px-2 py-1.5 text-xs sm:px-3.5 sm:text-sm"
+                  : "min-h-9 px-3.5 py-1.5 text-xs sm:text-sm"
             } ${active ? activeText : idleText}`}
           >
             {item.icon}
             <span>{item.label}</span>
             {item.badge !== undefined && (
               <span
-                className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                className={`inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums transition-colors duration-200 ${
                   active
-                    ? `bg-[#163F18]/12 pq-nav-active-text ${variant === "moss" ? "" : "pq-nav-active-accent-text"} text-[#0F2E12]`
-                    : "bg-black/5 text-current"
+                    ? "pq-tab-badge-active"
+                    : variant === "dark"
+                      ? "bg-white/12 text-current"
+                      : "pq-tab-badge"
                 }`}
               >
                 {item.badge}

@@ -10,6 +10,7 @@ import React, {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { useOverlayRoot } from "@/hooks/useOverlayRoot";
 import { Check, ChevronDown, Search } from "lucide-react";
 
 export type SelectOption = {
@@ -22,7 +23,7 @@ export type SelectOption = {
 
 /**
  * AnimatedSelect (inspired by reactbits.dev GlideSelect + StaggeredMenu):
- * - Smooth spring-open & animated-exit popover portaled to document.body
+ * - Smooth spring-open & animated-exit popover portaled to document.body (or the active fullscreen element)
  *   so it is never clipped inside cards, modals, or sticky headers.
  * - Gliding botanical highlight pill (#EEF3E9) follows pointer & keyboard focus.
  * - Staggered option entrance, 180deg rotating ChevronDown, full keyboard
@@ -42,6 +43,7 @@ export function AnimatedSelect({
   variant = "default",
   searchableThreshold = 8,
   align = "left",
+  truncateLabel = false,
   className = "",
 }: {
   id?: string;
@@ -56,8 +58,12 @@ export function AnimatedSelect({
   variant?: "default" | "subtle" | "dark";
   searchableThreshold?: number;
   align?: "left" | "right";
+  /** Keep the closed trigger on one line with an ellipsis; the menu still shows full labels. */
+  truncateLabel?: boolean;
   className?: string;
 }) {
+  // Inside a fullscreen surface the menu must render within it, or it opens invisibly.
+  const overlayRoot = useOverlayRoot();
   const reactId = useId();
   const triggerId = id ?? `pq-select-${reactId}`;
   const listboxId = `${triggerId}-listbox`;
@@ -303,7 +309,7 @@ export function AnimatedSelect({
       : "min-h-11 rounded-xl px-3.5 py-2 text-sm";
 
   const popover =
-    mounted && coords && typeof document !== "undefined"
+    mounted && coords && overlayRoot
       ? createPortal(
           <div
             ref={menuRef}
@@ -318,7 +324,7 @@ export function AnimatedSelect({
               width: `${coords.width}px`,
             }}
             data-variant={variant}
-            className={`pq-animated-select-popover z-[110] rounded-2xl border p-1.5 shadow-overlay transition-all duration-200 ease-[var(--pq-ease-out)] ${
+            className={`pq-animated-select-popover z-[10070] rounded-2xl border p-1.5 shadow-overlay transition-all duration-200 ease-[var(--pq-ease-out)] ${
               variant === "dark"
                 ? "border-white/12 bg-[#162C19] text-[#E6F5DE]"
                 : "border-[#c7ddb5] bg-white text-[#0F2E12]"
@@ -463,7 +469,7 @@ export function AnimatedSelect({
               )}
             </div>
           </div>,
-          document.body,
+          overlayRoot,
         )
       : null;
 
@@ -486,7 +492,10 @@ export function AnimatedSelect({
           visible ? "border-[#245A1F] ring-2 ring-[#A9C78B]/45" : ""
         }`}
       >
-        <span className="min-w-0 flex-1 break-words leading-snug">
+        <span
+          title={truncateLabel ? selectedOption?.label : undefined}
+          className={`min-w-0 flex-1 leading-snug ${truncateLabel ? "truncate" : "break-words"}`}
+        >
           {selectedOption ? selectedOption.label : placeholder}
         </span>
         <ChevronDown

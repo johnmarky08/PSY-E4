@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/MotionPrimitives";
 import type { ChallengeCenterPayload } from "@/lib/data/practice";
 import type { LeaderboardRow } from "@/lib/data/quiz";
+import { leaderboardHandle } from "@/lib/leaderboard-handle";
 import { formatChallengeTimer, parseChallengeTimerInput } from "@/lib/quiz/timer";
 import {
   createPreviewAttempt,
@@ -53,9 +54,9 @@ function formatQuestionTypesList(types: QuestionType[]) {
 type ChallengeScope = "all" | "one" | "custom";
 
 const SCOPE_TABS = [
-  { id: "all", label: "All modules" },
-  { id: "one", label: "One module" },
-  { id: "custom", label: "Pick modules" },
+  { id: "all", label: "All Modules" },
+  { id: "one", label: "One Module" },
+  { id: "custom", label: "Pick Modules" },
 ] as const;
 
 const noopSub = () => () => {};
@@ -292,14 +293,14 @@ export function ChallengeCenterClient({
       <section data-pq-page-header className="relative overflow-hidden bg-[#0F2E12] px-4 pb-12 pt-6 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
-          data-sr-parallax="0.26"
+          data-sr-parallax="0.26" suppressHydrationWarning
           className="pq-page-header-glow pointer-events-none absolute -inset-y-10 inset-x-0"
           style={{
             backgroundImage:
               "radial-gradient(circle at 80% 25%, rgba(169,199,139,0.22) 0%, transparent 48%), linear-gradient(135deg, #0F2E12 0%, #1C4A1E 58%, #2E6B27 100%)",
           }}
         />
-        <div className="relative mx-auto max-w-7xl" data-sr="up">
+        <div className="relative mx-auto max-w-7xl" data-sr="up" suppressHydrationWarning>
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#CFE1B9] sm:text-xs">
             Challenge Center
           </p>
@@ -336,7 +337,7 @@ export function ChallengeCenterClient({
           {/* TIMED CHALLENGE LAUNCHER CARD */}
           {!leaderboardOnly && (
             <section
-              data-sr="left"
+              data-sr="left" suppressHydrationWarning
               aria-labelledby="timed-challenge-heading"
               className="min-w-0 overflow-hidden rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7 lg:sticky lg:top-22 lg:col-span-5"
             >
@@ -395,6 +396,7 @@ export function ChallengeCenterClient({
                     <div className="mt-2">
                       <GlidingTabs
                         ariaLabel="Challenge modules"
+                        fullWidth
                         size="sm"
                         variant="moss"
                         items={SCOPE_TABS}
@@ -606,7 +608,7 @@ export function ChallengeCenterClient({
 
           {/* LEADERBOARD CARD */}
           <section
-            data-sr="right"
+            data-sr="right" suppressHydrationWarning
             aria-labelledby="leaderboard-card-heading"
             className={`min-w-0 rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7 ${
               leaderboardOnly ? "" : "lg:col-span-7"
@@ -681,7 +683,7 @@ export function ChallengeCenterClient({
               <GuestPrompt
                 compact
                 className="mt-3.5"
-                title="To view the full leaderboard, log in"
+                title="To View the Full Leaderboard, Log In"
                 message="Guests see the top 5 with names hidden. Log in or create an account to see every rank and names, and to join the board. Guest challenge runs aren't ranked."
               />
             )}
@@ -828,9 +830,14 @@ export function ChallengeCenterClient({
                               </span>
                             </div>
 
-                            <p className="w-full truncate px-1 text-xs font-bold text-[#0F2E12]">
+                            <p className="w-full truncate px-1 text-xs font-bold text-[#0F2E12]" title={entry.name}>
                               {entry.name}
                             </p>
+                            {leaderboardHandle(entry) && (
+                              <p className="-mt-0.5 w-full truncate px-1 text-[10px] font-medium text-[#606F49]">
+                                {leaderboardHandle(entry)}
+                              </p>
+                            )}
                             <p className="text-[11px] font-semibold text-[#245A1F]">
                               <CountUp value={entry.score} /> pts
                             </p>
@@ -899,10 +906,12 @@ export function ChallengeCenterClient({
                             )}
 
                             <div className="min-w-0 flex-1">
-                              <p className="break-words font-bold leading-snug text-[#0F2E12]">
-                                {row.name}
+                              <p className="flex min-w-0 items-center font-bold leading-snug text-[#0F2E12]">
+                                <span className="min-w-0 truncate" title={row.name}>
+                                  {row.name}
+                                </span>
                                 {row.is_me && (
-                                  <span className="ml-1.5 inline-flex items-center gap-1 rounded-full bg-[#245A1F] px-2 py-0.5 text-[10px] font-bold text-white">
+                                  <span className="ml-1.5 inline-flex shrink-0 items-center gap-1 rounded-full bg-[#245A1F] px-2 py-0.5 text-[10px] font-bold text-white">
                                     <Sparkles
                                       className="h-2.5 w-2.5 text-[#DCEBCA]"
                                       strokeWidth={2.2}
@@ -912,6 +921,11 @@ export function ChallengeCenterClient({
                                   </span>
                                 )}
                               </p>
+                              {leaderboardHandle(row) && (
+                                <p className="truncate text-[11px] font-medium text-[#728359]">
+                                  {leaderboardHandle(row)}
+                                </p>
+                              )}
                               <p className="text-[11px] text-[#606F49]">
                                 {formatDurationSec(row.duration_ms)}
                               </p>

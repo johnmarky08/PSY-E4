@@ -30,7 +30,7 @@ export type AuthContext = {
 /**
  * Whoever is viewing a public page: a signed-in account, or a guest (no account).
  * Guests read through the same cookie client, which then runs as the anon role, so
- * the guest read policies (migration 0027) decide what they see.
+ * the guest read policies (migration 0006) decide what they see.
  */
 export type ViewerContext =
   | AuthContext

@@ -60,9 +60,9 @@ function Icon({ node }: { node: IconNode }) {
 }
 
 const FEATURES: { icon: IconNode; label: string }[] = [
-  { icon: BOOK_OPEN, label: "Course modules" },
+  { icon: BOOK_OPEN, label: "Course Modules" },
   { icon: LAYERS, label: "Flashcards" },
-  { icon: TIMER, label: "Timed sprints" },
+  { icon: TIMER, label: "Timed Sprints" },
 ];
 
 export default async function Image() {
@@ -165,7 +165,7 @@ export default async function Image() {
                 color: "#DCEBCA",
               }}
             >
-              Read, practice, and master.
+              Read, Practice, and Master.
             </div>
 
             <div

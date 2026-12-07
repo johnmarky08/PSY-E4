@@ -34,6 +34,8 @@ Everything you need to do, in order. Each item links to the section with the det
 
 **Later, whenever the migrations or default modules change:** run `npm run db:bundle` and run `setup.sql` again. It keeps all data.
 
+> **Migrations were squashed (December 2026):** the 28 earlier migrations are now 11 files that create the final schema directly. Use them on a **new** Supabase project. A database built from the old files can't simply re-run the new `setup.sql` (for example, `get_leaderboard` now returns an extra `username` column, which `create or replace` can't change); start a fresh project, or run `supabase/reset.sql` first.
+
 ---
 
 ## 1. Create the Supabase project (dashboard)
@@ -123,9 +125,9 @@ The full fresh start is: `reset.sql`, then `setup.sql` (both in the SQL Editor),
 
 **After `reset.sql`:** all accounts are gone; running `setup.sql` again recreates the default admin. Uploaded files stay in Storage; empty the `avatars` and `module-originals` buckets in **Storage** if you want those gone too (keep `module-images`: it holds the default modules' pictures).
 
-**Schema changes later:** edit or add files in `supabase/migrations/`, keep them re-runnable (`create table if not exists`, `alter table … add column if not exists`, `create or replace function`, `drop policy if exists` + `create policy`), then run `npm run db:bundle` and run `setup.sql` again. In RLS policies, wrap helper calls in a sub-select, `(select public.is_admin())`, so Postgres runs them once per query instead of once per row (see migration `0016_rls_performance.sql`).
+**Schema changes later:** edit or add files in `supabase/migrations/`, keep them re-runnable (`create table if not exists`, `alter table … add column if not exists`, `create or replace function`, `drop policy if exists` + `create policy`), then run `npm run db:bundle` and run `setup.sql` again. In RLS policies, wrap helper calls in a sub-select, `(select public.is_admin())`, so Postgres runs them once per query instead of once per row (see migration `0006_rls.sql`).
 
-**Upload error: “Bucket not found”**: uploaded source documents use the private `module-originals` Storage bucket. Deploying the app does not apply database migrations. From the repository root, run `npm run db:bundle`, then run the refreshed `supabase/.bundle/setup.sql` in the **same Supabase project's SQL Editor** using step 3A. The setup is re-runnable and preserves data; migration `0011_module_original_files.sql` creates the bucket and its access policies. Alternatively, if the project is linked to the Supabase CLI, run `npx supabase db push --remote`. In **Storage → Buckets**, verify `module-originals` exists and is private, then retry the upload.
+**Upload error: “Bucket not found”**: uploaded source documents use the private `module-originals` Storage bucket. Deploying the app does not apply database migrations. From the repository root, run `npm run db:bundle`, then run the refreshed `supabase/.bundle/setup.sql` in the **same Supabase project's SQL Editor** using step 3A. The setup is re-runnable and preserves data; migration `0007_storage.sql` creates the bucket and its access policies. Alternatively, if the project is linked to the Supabase CLI, run `npx supabase db push --remote`. In **Storage → Buckets**, verify `module-originals` exists and is private, then retry the upload.
 
 ### 3B. Supabase CLI (optional, needs open Postgres ports)
 
@@ -140,7 +142,7 @@ npx supabase db push --remote
 If you set up the database with 3A and later want to use the CLI, first tell it the migrations are already applied:
 
 ```bash
-npx supabase migration repair --status applied 0001 0002 0003 0004 0005 0006 0007 0008 0009 0010 0011 0012 0013 0014 0015 0016 0017 0018 0019 0020 0021 0022 0023 0024 0025 0026 0027 --remote
+npx supabase migration repair --status applied 0001 0002 0003 0004 0005 0006 0007 0008 0009 0010 0011 --remote
 ```
 
 ### 3C. Security check (dashboard)
@@ -204,8 +206,8 @@ The default admin shows the PSY E4 logo as its profile picture; every other acco
 Quick smoke test:
 
 - Signed in: **Study** shows the 10 Recruitment and Selection modules with pictures; **Practice** starts a quiz; **Challenges** lists the Timed Challenge (all modules, one module, or your own mix).
-- As a guest (a private window): the dashboard says you're browsing as a guest, modules open, a practice quiz runs, and the leaderboard shows only the top 5 with names like `J*** M***` and a "To view the full leaderboard, log in" prompt. **Account** pages send you to the sign-in page.
-- One device per account: sign in as the same user in a second browser. The first one shows "Signed in on another device" and is signed out.
+- As a guest (a private window): the dashboard says you're browsing as a guest, modules open, a practice quiz runs, and the leaderboard shows only the top 5 with names like `J*** M***` and a "To View the Full Leaderboard, Log In" prompt. **Account** pages send you to the sign-in page.
+- One device per account: sign in as the same user in a second browser. The first one shows "Signed In on Another Device" and is signed out.
 
 ## 6. Netlify
 
@@ -265,14 +267,13 @@ npm run db:types   # writes src/types/database.ts
 | "This email domain is not allowed" | Check **/admin/settings → Allowed email domains** (empty = anyone). |
 | Email or reset link opens `/login?error=link` | The link expired or was opened in a different browser. Request a new one, and check that `NEXT_PUBLIC_SITE_URL` is your real site address. |
 | "Invalid username or password" right after sign-up | If **Confirm email** is ON, click the link in the email first. |
-| The SQL Editor shows `?column?` / `1` after `setup.sql` | It worked: an older bundle ended a no-op migration with `select 1`. Rebuild with `npm run db:bundle` to get the normal message. |
 | The SQL Editor warns about "destructive operations" or "tables without RLS" | Run the query as written. See §3A step 4. |
 | The default admin can't sign in | Check the email and password in `.env`, then run `select email from auth.users;` in the SQL Editor. If the account exists with a different password, use **Forgot password**; re-running `setup.sql` never changes an existing password. If there's no account, run `npm run db:bundle` and `setup.sql` again. |
 | Students get "Too many attempts" when a whole class signs in | Raise the Supabase rate limits (§4: 600 sign-ins, 1800 token refreshes per 5 min). |
 | Pages load slowly | Put the Netlify functions in the same region as Supabase (§6), and switch to asymmetric JWT keys (§4). |
-| Guests see no modules, or an empty leaderboard; the server log says "permission denied" | The database is missing the guest-access migration (0027). Run `npm run db:bundle` and `setup.sql` again. |
-| Someone is signed out with "Signed in on another device" | Expected: an account can be used on one device at a time, and the newest sign-in wins. If it wasn't them, they should sign in again and change their password. |
-| The default admin shows an initial instead of the logo | `setup.sql` sets the logo only when the admin has no picture. Run `setup.sql` again (it needs migration 0017). |
+| Guests see no modules, or an empty leaderboard; the server log says "permission denied" | The database is missing the guest-access policies (migration 0006). Run `npm run db:bundle` and `setup.sql` again. |
+| Someone is signed out with "Signed In on Another Device" | Expected: an account can be used on one device at a time, and the newest sign-in wins. If it wasn't them, they should sign in again and change their password. |
+| The default admin shows an initial instead of the logo | `setup.sql` sets the logo only when the admin has no picture. Run `setup.sql` again (it needs migration 0002). |
 
 ## Launch checklist
 

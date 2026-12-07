@@ -4,7 +4,7 @@ export default function ChallengeAttemptLoading() {
   return (
     <CompactStatusSkeleton
       fullScreen
-      label="Starting timed challenge"
+      label="Starting Timed Challenge"
       sublabel="Synchronizing the timer and topic questions."
     />
   );

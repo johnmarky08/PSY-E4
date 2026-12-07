@@ -4,7 +4,7 @@ export default function FlashcardsLoading() {
   return (
     <CompactStatusSkeleton
       fullScreen
-      label="Shuffling flashcard deck"
+      label="Shuffling Flashcard Deck"
       sublabel="Loading cards and spaced-repetition progress."
     />
   );

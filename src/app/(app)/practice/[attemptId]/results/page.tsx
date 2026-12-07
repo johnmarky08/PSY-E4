@@ -39,7 +39,7 @@ export default function PracticeResultsPage({
       fallback={
         <CompactStatusSkeleton
           fullScreen
-          label="Loading practice results"
+          label="Loading Practice Results"
           sublabel="Gathering your answers and progress."
         />
       }

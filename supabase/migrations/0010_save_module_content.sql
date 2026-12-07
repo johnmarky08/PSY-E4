@@ -1,4 +1,4 @@
--- 0009 -- save_module_content, duplicate_module
+-- 0010 -- save_module_content, duplicate_module
 -- Both are SECURITY INVOKER: they run as the calling admin, so RLS still applies,
 -- and they raise unless is_admin(). Each call is one transaction.
 

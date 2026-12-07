@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin, type AuthContext } from "@/lib/auth/guards";
 import { ActionError, check, runAction } from "@/lib/server/action";
+import { audit } from "@/lib/security/audit";
 import { deleteImages } from "@/lib/server/modules";
 import { isModuleImagePath } from "@/lib/content/image-paths";
 import { buildPool } from "@/lib/quiz/pool";
@@ -74,6 +75,12 @@ export async function createQuestion(input: unknown): Promise<ActionResult<{ id:
         .select("id")
         .single(),
     ) as { id: string };
+    await audit({
+      actorId: ctx.user.id,
+      action: "question_created",
+      target: row.id,
+      details: { moduleId: q.moduleId, type: q.type, prompt: q.prompt.slice(0, 80) },
+    });
     revalidateQuestions(q.moduleId);
     return { id: row.id };
   });
@@ -93,6 +100,12 @@ export async function updateQuestion(input: unknown): Promise<ActionResult<null>
     if (!old || old.module_id !== q.moduleId) throw new ActionError("NOT_FOUND");
     check(await ctx.supabase.from("manual_questions").update(toRow(q)).eq("id", id));
     if (old.prompt_image_path && old.prompt_image_path !== q.promptImagePath) await deleteImages([old.prompt_image_path]);
+    await audit({
+      actorId: ctx.user.id,
+      action: "question_updated",
+      target: id,
+      details: { moduleId: q.moduleId, type: q.type, prompt: q.prompt.slice(0, 80) },
+    });
     revalidateQuestions(q.moduleId);
     return null;
   });
@@ -103,10 +116,16 @@ export async function deleteQuestion(questionId: unknown): Promise<ActionResult<
     const ctx = await requireAdmin();
     const id = uuid.parse(questionId);
     const row = check(
-      await ctx.supabase.from("manual_questions").delete().eq("id", id).select("module_id, prompt_image_path").maybeSingle(),
-    ) as { module_id: string; prompt_image_path: string | null } | null;
+      await ctx.supabase.from("manual_questions").delete().eq("id", id).select("module_id, prompt, prompt_image_path").maybeSingle(),
+    ) as { module_id: string; prompt: string; prompt_image_path: string | null } | null;
     if (!row) throw new ActionError("NOT_FOUND");
     if (row.prompt_image_path) await deleteImages([row.prompt_image_path]);
+    await audit({
+      actorId: ctx.user.id,
+      action: "question_deleted",
+      target: id,
+      details: { moduleId: row.module_id, prompt: row.prompt.slice(0, 80) },
+    });
     revalidateQuestions(row.module_id);
     return null;
   });
@@ -131,9 +150,15 @@ export async function setQuestionHidden(input: unknown): Promise<ActionResult<nu
     const ctx = await requireAdmin();
     const { id, hidden } = z.object({ id: uuid, hidden: z.boolean() }).parse(input);
     const row = check(
-      await ctx.supabase.from("manual_questions").update({ is_hidden: hidden }).eq("id", id).select("module_id").maybeSingle(),
-    ) as { module_id: string } | null;
+      await ctx.supabase.from("manual_questions").update({ is_hidden: hidden }).eq("id", id).select("module_id, prompt").maybeSingle(),
+    ) as { module_id: string; prompt: string } | null;
     if (!row) throw new ActionError("NOT_FOUND");
+    await audit({
+      actorId: ctx.user.id,
+      action: hidden ? "question_hidden" : "question_shown",
+      target: id,
+      details: { moduleId: row.module_id, prompt: row.prompt.slice(0, 80) },
+    });
     revalidateQuestions(row.module_id);
     return null;
   });

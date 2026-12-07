@@ -589,7 +589,7 @@ export function ModuleHorizontalTrack({
         role="region"
         aria-label="Module library. Scroll horizontally to browse."
         tabIndex={0}
-        className="pq-scroll-x flex w-full max-w-full min-w-0 snap-x snap-proximity gap-3 pb-3 pt-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3F7A2E] sm:gap-4"
+        className="pq-scroll-x flex w-full max-w-full min-w-0 snap-x snap-proximity gap-3 pt-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3F7A2E] sm:gap-4"
       >
         {modules.map((module) => {
           const progress = guestAwareProgress(isGuest, guestReading, module.id, module.progress);

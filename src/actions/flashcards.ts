@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/guards";
 import { ActionError, check, runAction } from "@/lib/server/action";
+import { audit } from "@/lib/security/audit";
 import { deleteImages } from "@/lib/server/modules";
 import { isModuleImagePath } from "@/lib/content/image-paths";
 import { uuid } from "@/lib/validation/common";
@@ -50,6 +51,12 @@ export async function createFlashcard(input: unknown): Promise<ActionResult<{ id
         .select("id")
         .single(),
     ) as { id: string };
+    await audit({
+      actorId: ctx.user.id,
+      action: "flashcard_created",
+      target: row.id,
+      details: { moduleId: v.moduleId, front: v.front.slice(0, 80) },
+    });
     revalidateCards(v.moduleId);
     return { id: row.id };
   });
@@ -71,6 +78,12 @@ export async function updateFlashcard(input: unknown): Promise<ActionResult<null
       (p): p is string => Boolean(p) && p !== v.frontImagePath && p !== v.backImagePath,
     );
     await deleteImages(stale);
+    await audit({
+      actorId: ctx.user.id,
+      action: "flashcard_updated",
+      target: id,
+      details: { moduleId: v.moduleId, front: v.front.slice(0, 80) },
+    });
     revalidateCards(v.moduleId);
     return null;
   });
@@ -85,10 +98,16 @@ export async function deleteFlashcard(flashcardId: unknown): Promise<ActionResul
         .from("manual_flashcards")
         .delete()
         .eq("id", id)
-        .select("module_id, front_image_path, back_image_path")
+        .select("module_id, front, front_image_path, back_image_path")
         .maybeSingle(),
-    ) as { module_id: string; front_image_path: string | null; back_image_path: string | null } | null;
+    ) as { module_id: string; front: string; front_image_path: string | null; back_image_path: string | null } | null;
     if (!row) throw new ActionError("NOT_FOUND");
+    await audit({
+      actorId: ctx.user.id,
+      action: "flashcard_deleted",
+      target: id,
+      details: { moduleId: row.module_id, front: row.front.slice(0, 80) },
+    });
     await deleteImages([row.front_image_path, row.back_image_path].filter((p): p is string => Boolean(p)));
     revalidateCards(row.module_id);
     return null;

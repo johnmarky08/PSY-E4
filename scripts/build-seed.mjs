@@ -378,7 +378,7 @@ ${mods.map((m) => `  (${q(ids.module(m.week))}::uuid, ${m.week})`).join(",\n")}
 where m.id = v.id and m.status = 'published' and m.published_at = m.created_at;
 `);
 
-  // One timed challenge over every module (same id as migration 0015).
+  // One timed challenge over every module.
   // Students pick all modules, one module, or their own mix when starting it.
   out.push("-- ===================================================== timed challenge (all modules)");
   out.push(`insert into public.challenges (id, title, description, question_types, question_count, time_limit_seconds) values

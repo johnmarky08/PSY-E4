@@ -18,7 +18,7 @@ npm run dev
 ## Layout
 
 ```
-supabase/migrations/   SQL schema, RLS, functions (0001–0027, re-runnable)
+supabase/migrations/   SQL schema, RLS, functions (0001–0011, re-runnable)
 supabase/seed.sql      the 10 PSY E4 default modules (generated from supabase/seed/; npm run db:seed)
 supabase/seed/         module sources, pictures, and how to edit them (see its README)
 supabase/wipe-content.sql  optional content wipe (keeps users); run setup.sql after it
@@ -38,7 +38,7 @@ src/app/               App Router pages (student app, admin, auth, API routes)
 - Writes go through Server Actions in `src/actions/*`; reads go through `src/lib/data/*` with the cookie client, so RLS applies. Never import `src/lib/supabase/admin.ts` (service role) or `src/lib/email/*` outside server code.
 - Never render HTML strings: module content is TipTap JSON rendered with `<RichText doc={...} />`.
 - Pages call a guard first, even when the layout does, because layouts and pages render in parallel. The guard is memoized per request.
-  - Public pages (dashboard, study, search, practice, flashcards, challenges, leaderboard): `getPageViewer()`. It returns the signed-in user, or a guest (`user: null`) whose reads run as the anon role, so the guest read policies (migration 0027) apply.
+  - Public pages (dashboard, study, search, practice, flashcards, challenges, leaderboard): `getPageViewer()`. It returns the signed-in user, or a guest (`user: null`) whose reads run as the anon role, so the guest read policies (migration 0006_rls) apply.
   - Account pages (`/account/*`, `/onboarding`): `requireUserPage()`. Admin pages: `requireAdminPage()`.
   - Anything that needs a user must handle the guest case: skip user-only queries, and in the UI show `<GuestPrompt>` ("Create an account or log in"). Client components read `useIsGuest()`.
 - Guests never get answers before grading: guest quizzes come from `src/actions/guest-quiz.ts`, which seals the answer key (`src/lib/guest/seal.ts`) and grades on the server.

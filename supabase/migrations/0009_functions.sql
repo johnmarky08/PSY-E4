@@ -1,12 +1,15 @@
--- 0008 -- functions
+-- 0009 -- functions
 
 -- Leaderboard: per challenge (p_challenge_id) or overall (null); all-time best or weekly first attempt.
+-- `name` follows the leaderboard_show_real_names setting; `username` is always returned so the
+-- board can show "Display Name" with "@username" under it. Guests may view boards: the anon
+-- role can't call this, the server reads it with the service role (auth.uid() is null).
 create or replace function public.get_leaderboard(
   p_challenge_id uuid default null,
   p_period       text default 'all', -- 'all' | 'weekly'
   p_limit        int  default 50
 )
-returns table (rank bigint, user_id uuid, name text, avatar_url text,
+returns table (rank bigint, user_id uuid, name text, username text, avatar_url text,
                score int, duration_ms int, is_me boolean)
 language sql stable security definer set search_path = public as $$
   with params as (
@@ -43,11 +46,77 @@ language sql stable security definer set search_path = public as $$
          case when coalesce((select value::boolean from app_settings
                              where key = 'leaderboard_show_real_names'), false)
               then p.display_name else p.username::text end,
+         p.username::text,
          p.avatar_url, r.score, r.duration_ms, r.user_id = auth.uid()
   from ranked r
   join profiles p on p.id = r.user_id
   cross join params
-  where public.is_active_user()
+  -- Active users, or the server (service role: auth.uid() is null) showing guests the board.
+  where (public.is_active_user() or auth.uid() is null)
+    and (r.rnk <= params.lim or r.user_id = auth.uid())
+  order by r.rnk;
+$$;
+
+-- Per-module leaderboard. Only points earned on that module's questions count: 100 per
+-- correct answer plus the attempt's time bonus share (same formula as finalize_attempt), from
+-- any challenge run that included the module. Each student's best run ranks; ties break on
+-- time spent on that module's questions.
+create or replace function public.get_module_leaderboard(
+  p_module_id uuid,
+  p_limit     int default 50
+)
+returns table (rank bigint, user_id uuid, name text, username text, avatar_url text,
+               score int, duration_ms int, is_me boolean)
+language sql stable security definer set search_path = public as $$
+  with params as (
+    select least(greatest(coalesce(p_limit, 50), 1), 100) as lim
+  ),
+  per_attempt as (
+    select a.id, a.user_id, a.finished_at,
+           count(*) filter (where i.is_correct)            as correct,
+           coalesce(sum(i.time_ms), 0)::bigint             as module_ms,
+           a.time_limit_seconds::bigint * 1000             as limit_ms,
+           least(coalesce(a.duration_ms, 0)::bigint,
+                 a.time_limit_seconds::bigint * 1000)      as attempt_ms
+    from quiz_attempts a
+    join challenges c on c.id = a.challenge_id and c.is_active
+    join quiz_attempt_items i on i.attempt_id = a.id
+    left join key_terms k         on k.id  = i.key_term_id
+    left join manual_questions mq on mq.id = i.manual_question_id
+    left join sections s          on s.id  = i.section_id
+    where a.mode = 'challenge' and a.status = 'finished'
+      and a.module_ids @> array[p_module_id]
+      and coalesce(k.module_id, mq.module_id, s.module_id) = p_module_id
+    group by a.id
+  ),
+  scored as (
+    select user_id, finished_at, module_ms,
+           (correct * 100 + round(correct * 50 * greatest(0, limit_ms - attempt_ms)::numeric
+                                  / nullif(limit_ms, 0)))::int as score
+    from per_attempt
+    where correct > 0
+  ),
+  best as (
+    select distinct on (user_id) user_id, score, module_ms
+    from scored
+    order by user_id, score desc, module_ms asc, finished_at asc
+  ),
+  ranked as (
+    select b.*, rank() over (order by b.score desc, b.module_ms asc) as rnk
+    from best b
+    join profiles p on p.id = b.user_id and p.is_active
+  )
+  select r.rnk, r.user_id,
+         case when coalesce((select value::boolean from app_settings
+                             where key = 'leaderboard_show_real_names'), false)
+              then p.display_name else p.username::text end,
+         p.username::text,
+         p.avatar_url, r.score, least(r.module_ms, 2147483647)::int, r.user_id = auth.uid()
+  from ranked r
+  join profiles p on p.id = r.user_id
+  cross join params
+  -- Active users, or the server (service role: auth.uid() is null) showing guests the board.
+  where (public.is_active_user() or auth.uid() is null)
     and (r.rnk <= params.lim or r.user_id = auth.uid())
   order by r.rnk;
 $$;
@@ -104,7 +173,8 @@ begin
     limit 20;
 end $$;
 
--- Search across visible modules and sections (security invoker: RLS applies).
+-- Search across published modules and sections. Security invoker, so RLS applies too; admin
+-- RLS allows reading drafts, so the function applies the student visibility rules itself.
 create or replace function public.search_content(q text, p_limit int default 20)
 returns table (module_id uuid, slug text, module_title text, section_id uuid,
                section_title text, snippet text, rank real)
@@ -117,27 +187,33 @@ language sql stable security invoker set search_path = public as $$
   from sections s
   join modules m on m.id = s.module_id
   cross join query
-  where s.deleted_at is null and m.deleted_at is null
+  where s.deleted_at is null
+    and m.deleted_at is null
+    and m.status = 'published'
     and (m.search || s.search) @@ query.tsq
   order by 7 desc
   limit least(greatest(coalesce(p_limit, 20), 1), 50);
 $$;
 
 revoke execute on function public.get_leaderboard(uuid, text, int),
+  public.get_module_leaderboard(uuid, int),
   public.get_weak_items(uuid[]), public.get_most_missed_terms(uuid, int),
   public.search_content(text, int) from anon, public;
 grant execute on function public.get_leaderboard(uuid, text, int),
+  public.get_module_leaderboard(uuid, int),
   public.get_weak_items(uuid[]), public.get_most_missed_terms(uuid, int),
   public.search_content(text, int) to authenticated;
+-- The server (service role) reads the boards for guests.
+grant execute on function public.get_leaderboard(uuid, text, int),
+  public.get_module_leaderboard(uuid, int) to service_role;
+-- Guests may search the published library (the function filters to published content).
+grant execute on function public.search_content(text, int) to anon;
 
 -- ---------------------------------------------------------------------------
 -- Quiz engine write functions (service role only). Each runs in one
 -- transaction and locks the attempt row, so answers, finishing and stale
 -- finalization can never interleave.
 -- ---------------------------------------------------------------------------
-
-create index if not exists quiz_attempts_overdue_idx on public.quiz_attempts (started_at)
-  where status = 'in_progress' and mode = 'challenge';
 
 create or replace function public.create_attempt(p_attempt jsonb, p_items jsonb)
 returns uuid language plpgsql security definer set search_path = public as $$

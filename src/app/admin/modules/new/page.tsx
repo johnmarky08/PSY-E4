@@ -8,36 +8,15 @@ export const metadata: Metadata = {
   title: "Create Module",
 };
 
-async function NewModuleContent({
-  searchParams,
-}: {
-  searchParams: Promise<{ mode?: string }>;
-}) {
-  const [labels, params] = await Promise.all([loadAdminLabelsData(), searchParams]);
-  const catMap = new Map(labels.categories.map((category) => [category.id, category.name]));
-  const subjects = labels.subjects.map((subject) => ({
-    id: subject.id,
-    name: subject.name,
-    categoryName: catMap.get(subject.category_id),
-  }));
-
-  return (
-    <NewModuleClient
-      isPreviewMode={labels.isPreviewMode}
-      initialMode={params.mode === "blank" ? "blank" : "upload"}
-      subjects={subjects}
-    />
-  );
+async function NewModuleContent() {
+  const labels = await loadAdminLabelsData();
+  return <NewModuleClient isPreviewMode={labels.isPreviewMode} />;
 }
 
-export default function AdminNewModulePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ mode?: string }>;
-}) {
+export default function AdminNewModulePage() {
   return (
     <Suspense fallback={<AdminWorkspaceSkeleton rows={2} />}>
-      <NewModuleContent searchParams={searchParams} />
+      <NewModuleContent />
     </Suspense>
   );
 }

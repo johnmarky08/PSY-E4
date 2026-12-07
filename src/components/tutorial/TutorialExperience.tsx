@@ -10,6 +10,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
+import { useOverlayRoot } from "@/hooks/useOverlayRoot";
 import {
   ArrowRight,
   BookOpenCheck,
@@ -272,6 +273,8 @@ function TutorialExperience({
   const closeTimerRef = useRef<number | null>(null);
   const closeStartedRef = useRef(false);
   const [isVisible, setIsVisible] = useState(false);
+  // Opened from the profile menu it may sit over a fullscreen reader: render inside it.
+  const overlayRoot = useOverlayRoot();
   const titleId = useId();
   const descriptionId = useId();
 
@@ -371,10 +374,10 @@ function TutorialExperience({
   const title = step === "invite"
     ? "Welcome to PSY E4"
     : step === "choose"
-      ? "Choose your device"
+      ? "Choose Your Device"
       : step === "video"
-        ? `${currentDevice === "mobile" ? "Mobile" : "Desktop"} tutorial`
-        : "Thanks for joining us";
+        ? `${currentDevice === "mobile" ? "Mobile" : "Desktop"} Tutorial`
+        : "Thanks for Joining Us";
   const subtitle = step === "invite"
     ? "Your psychology study workspace is ready. We’ll help you find your way around."
     : step === "choose"
@@ -383,12 +386,14 @@ function TutorialExperience({
         ? "Follow along at your own pace. You can finish whenever you’re ready."
         : "You’re all set to explore your study workspace.";
 
+  if (!overlayRoot) return null;
+
   return createPortal(
     <div
       className={`${
         isFirstLogin
           ? "pq-tutorial-gate fixed inset-0 z-[10020] flex items-center justify-center overflow-y-auto bg-[#F3F6F0] px-4 py-6 dark:bg-[#0B170D] sm:px-6"
-          : "pq-tutorial-modal fixed inset-0 z-[220] flex items-end justify-center overflow-y-auto p-3 sm:items-center sm:p-6"
+          : "pq-tutorial-modal fixed inset-0 z-[10030] flex items-end justify-center overflow-y-auto p-3 sm:items-center sm:p-6"
       } transition-opacity duration-300 ease-out motion-reduce:transition-none ${
         isVisible ? "opacity-100" : "pointer-events-none opacity-0"
       }`}
@@ -474,7 +479,7 @@ function TutorialExperience({
                   disabled={saving}
                   className="h-4 w-4 shrink-0 cursor-pointer accent-[#245A1F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E] dark:accent-[#9BE086]"
                 />
-                <span>Don’t show this again</span>
+                <span>Don’t Show This Again</span>
               </label>
               <div className="mt-5 flex flex-col justify-center gap-2.5 sm:flex-row">
                 <button
@@ -517,7 +522,7 @@ function TutorialExperience({
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-base font-bold text-[#0F2E12] dark:text-[#F1F8EB]">Mobile</span>
-                    <span className="mt-1 block text-xs leading-relaxed text-[#606F49] dark:text-[#B7CCA6]">Phone or tablet</span>
+                    <span className="mt-1 block text-xs leading-relaxed text-[#606F49] dark:text-[#B7CCA6]">Phone or Tablet</span>
                   </span>
                   <ChevronRight className="h-4 w-4 shrink-0 text-[#728359] transition-transform group-hover:translate-x-0.5 dark:text-[#A8C293]" aria-hidden="true" />
                 </button>
@@ -532,7 +537,7 @@ function TutorialExperience({
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-base font-bold text-[#0F2E12] dark:text-[#F1F8EB]">Desktop</span>
-                    <span className="mt-1 block text-xs leading-relaxed text-[#606F49] dark:text-[#B7CCA6]">Laptop or desktop computer</span>
+                    <span className="mt-1 block text-xs leading-relaxed text-[#606F49] dark:text-[#B7CCA6]">Laptop or Desktop Computer</span>
                   </span>
                   <ChevronRight className="h-4 w-4 shrink-0 text-[#728359] transition-transform group-hover:translate-x-0.5 dark:text-[#A8C293]" aria-hidden="true" />
                 </button>
@@ -550,7 +555,7 @@ function TutorialExperience({
                   className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-[#4b6043] transition-colors hover:bg-[#EEF3E9] hover:text-[#0F2E12] dark:text-[#CFE1B9] dark:hover:bg-white/8 dark:hover:text-white cursor-pointer"
                 >
                   <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                  <span>Choose another device</span>
+                  <span>Choose Another Device</span>
                 </button>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[#d5e4ca] bg-[#F4F7F1] px-2.5 py-1 text-[11px] font-semibold text-[#365D2D] dark:border-white/10 dark:bg-[#1B311F] dark:text-[#DCEBCA]">
                   {device === "mobile" ? <Smartphone className="h-3.5 w-3.5" aria-hidden="true" /> : <Monitor className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -595,7 +600,7 @@ function TutorialExperience({
                 onClick={() => setStep("thanks")}
                 className="shrink-0 rounded-lg px-2.5 py-1.5 font-semibold underline underline-offset-2 cursor-pointer"
               >
-                Continue anyway
+                Continue Anyway
               </button>
             </div>
           )}
@@ -641,7 +646,7 @@ function TutorialExperience({
 
       </section>
     </div>,
-    document.body,
+    overlayRoot,
   );
 }
 

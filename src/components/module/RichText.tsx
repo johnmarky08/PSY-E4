@@ -103,7 +103,7 @@ function ModuleContentImage({
       height={height}
       loading="lazy"
       decoding="async"
-      data-sr-zoom=""
+      data-sr-zoom="" suppressHydrationWarning
       data-sr-zoom-min="0.96"
       data-sr-zoom-max="1.03"
       onError={() => setFailedSrc(src)}
@@ -290,22 +290,34 @@ function applyMarks(
         const normalized = normalizeTerm(text);
         if (terms && terms.has(normalized)) {
           node = onTermSelect ? (
-            <button
-              type="button"
+            // An inline span (not a <button>): a button is an atomic box, so a long
+            // term jumped to its own line. This wraps across lines like normal words,
+            // and box-decoration-break keeps the highlight on every line fragment.
+            <span
+              role="button"
+              tabIndex={0}
               data-term=""
+              data-term-surface={darkSurface ? "dark" : "light"}
               onClick={() => onTermSelect(normalized, text)}
-              className={`inline rounded-md px-1.5 py-0.5 text-left font-bold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6E9A47] cursor-pointer ${
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  onTermSelect(normalized, text);
+                }
+              }}
+              className={`inline rounded-md px-1.5 py-0.5 font-bold transition-colors duration-150 [box-decoration-break:clone] [-webkit-box-decoration-break:clone] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6E9A47] cursor-pointer ${
                 darkSurface
                   ? "bg-[#234727] text-[#E6F5DE] hover:bg-[#2E5C33]"
                   : "bg-[#E2F0DA] text-[#0F2E12] hover:bg-[#CFE4C3]"
               }`}
             >
               {node}
-            </button>
+            </span>
           ) : (
             <mark
               data-term=""
-              className={`rounded-md px-1.5 py-0.5 font-bold ${
+              data-term-surface={darkSurface ? "dark" : "light"}
+              className={`rounded-md px-1.5 py-0.5 font-bold [box-decoration-break:clone] [-webkit-box-decoration-break:clone] ${
                 darkSurface
                   ? "bg-[#234727] text-[#E6F5DE]"
                   : "bg-[#E2F0DA] text-[#0F2E12]"

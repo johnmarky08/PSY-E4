@@ -24,7 +24,7 @@ export function Footer({
               ·
             </span>
             <span className="font-medium text-[#4b6043]">
-              Read, practice, and master
+              Read, Practice, and Master
             </span>
           </p>
         </div>
