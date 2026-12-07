@@ -81,10 +81,12 @@ export function FullscreenSectionNavigation({
                 strokeWidth={2}
                 aria-hidden="true"
               />
-              <span className="pq-reader-toc-expand-mobile relative inline-flex">
+              <span className="pq-reader-toc-expand-mobile flex-col items-center gap-0.5">
                 <List className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                 <span
-                  className="absolute -right-2 -top-2 grid h-4 min-w-4 place-items-center rounded-full bg-[#DCEBCA] px-1 text-[9px] font-bold leading-none text-[#245A1F] dark:bg-[#3F7A2E] dark:text-white"
+                  className={`text-[10px] font-bold leading-none tabular-nums ${
+                    darkSurface ? "text-[#9BE086]" : "text-[#3F7A2E]"
+                  }`}
                   aria-hidden="true"
                 >
                   {String(activeIndex + 1).padStart(2, "0")}
