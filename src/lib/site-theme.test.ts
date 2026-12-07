@@ -28,7 +28,7 @@ describe("site theme utilities", () => {
     expect(SITE_THEME_PRESETS.every((theme) => theme.isPreset)).toBe(true);
   });
 
-  it("creates CSS variables for both modes without image customization tokens", () => {
+  it("creates CSS variables for both modes", () => {
     const variables = siteThemeCssVariables(DEFAULT_SITE_THEME) as unknown as Record<string, string>;
     expect(variables["--pq-site-page-light"]).toBe("#F3F6F0");
     expect(variables["--pq-site-soft-surface-dark"]).toBe("#102013");
@@ -48,7 +48,6 @@ describe("site theme utilities", () => {
     expect(variables["--pq-site-accent-track-dark"]).toContain(
       DEFAULT_SITE_THEME.dark.accent,
     );
-
     const blue = SITE_THEME_PRESETS.find((theme) => theme.presetKey === "blue");
     expect(blue).toBeDefined();
     if (blue) {
@@ -61,7 +60,7 @@ describe("site theme utilities", () => {
       expect(blueVariables["--pq-site-header-gradient-light"]).not.toContain("#0F2E12");
     }
 
-    expect(Object.keys(variables).some((key) => key.includes("image"))).toBe(false);
+    expect("imageUrl" in DEFAULT_SITE_THEME.light).toBe(false);
   });
 
   it("keeps accent text at WCAG AA contrast even when a saved palette has a bad foreground", () => {

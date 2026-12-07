@@ -1034,31 +1034,6 @@ html[data-pq-logo-gate="1"] .pq-route-enter {
   }
 }
 
-@keyframes pqSkeletonRunner {
-  0% {
-    transform: translate3d(-110%, 0, 0);
-  }
-  50% {
-    transform: translate3d(190%, 0, 0);
-  }
-  100% {
-    transform: translate3d(-110%, 0, 0);
-  }
-}
-
-@keyframes pqSkeletonDotWave {
-  0%,
-  80%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(0.85);
-    opacity: 0.55;
-  }
-  40% {
-    transform: translate3d(0, -3.5px, 0) scale(1.15);
-    opacity: 1;
-  }
-}
-
 .pq-skeleton {
   position: relative;
   overflow: hidden;
@@ -1129,17 +1104,6 @@ html[data-pq-logo-gate="1"] .pq-route-enter {
   animation: pqSkeletonStretch 2.9s var(--pq-ease-in-out) infinite;
   animation-delay: var(--sk-delay, 0ms);
   will-change: transform;
-}
-
-.pq-skeleton-runner {
-  animation: pqSkeletonRunner 2.8s var(--pq-ease-in-out) infinite;
-  animation-delay: var(--sk-delay, 0ms);
-  will-change: transform;
-}
-
-.pq-skeleton-dot {
-  animation: pqSkeletonDotWave 1.25s var(--pq-ease-in-out) infinite;
-  animation-delay: var(--sk-delay, 0ms);
 }
 
 /* ==========================================================================
@@ -1277,10 +1241,10 @@ html[data-pq-logo-gate="1"] .pq-route-enter {
    ========================================================================== */
 @keyframes pqClickedRing {
   0% {
-    box-shadow: 0 0 0 0 rgba(76, 166, 68, 0.48);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--pq-theme-accent, #4ca644) 48%, transparent);
   }
   100% {
-    box-shadow: 0 0 0 7px rgba(76, 166, 68, 0);
+    box-shadow: 0 0 0 7px transparent;
   }
 }
 
@@ -1296,7 +1260,7 @@ html[data-pq-logo-gate="1"] .pq-route-enter {
 
 [data-pq-loading="true"] {
   position: relative;
-  box-shadow: 0 0 0 2px rgba(76, 166, 68, 0.55) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--pq-theme-accent, #4ca644) 55%, transparent) !important;
   transition: box-shadow 160ms var(--pq-ease-out), opacity 160ms var(--pq-ease-out);
 }
 
@@ -2015,8 +1979,6 @@ html.dark .pq-flip-card-face p {
   .pq-skeleton-sway,
   .pq-skeleton-move-x,
   .pq-skeleton-stretch,
-  .pq-skeleton-runner,
-  .pq-skeleton-dot,
   .pq-struct-trace,
   .pq-svg-wipe-out,
   .pq-svg-wipe-up,
@@ -2294,12 +2256,16 @@ html.dark :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fa
   scrollbar-color: #4ca644 #102013;
 }
 
-.pq-mobile-zoom-entry {
+.pq-zoom-pan-entry {
+  display: inline-flex;
+}
+
+.pq-zoom-pan-orientation-control {
   display: none;
 }
 
 @media (pointer: coarse) and (max-width: 1024px) {
-  .pq-mobile-zoom-entry {
+  .pq-zoom-pan-orientation-control {
     display: inline-flex;
   }
 }
@@ -3073,6 +3039,34 @@ html.dark[data-pq-site-theme="active"] .pq-user-menu-option:not([aria-current="p
   background-color: color-mix(in srgb, var(--pq-site-accent-dark, #3f7a2e) 34%, var(--pq-site-surface-dark, #132516)) !important;
 }
 
+/* The reader's gliding contents hover uses the same palette as its active item. */
+html[data-pq-site-theme="active"] .pq-reader-toc-hover-pill {
+  border-color: color-mix(in srgb, var(--pq-site-accent-light, #245a1f) 52%, var(--pq-site-border-light, #ddead1)) !important;
+  background-color: color-mix(in srgb, var(--pq-site-accent-light, #245a1f) 22%, var(--pq-site-surface-light, #fff)) !important;
+}
+
+html.dark[data-pq-site-theme="active"] .pq-reader-toc-hover-pill {
+  border-color: color-mix(in srgb, var(--pq-site-accent-dark, #3f7a2e) 60%, var(--pq-site-border-dark, #28462d)) !important;
+  background-color: color-mix(in srgb, var(--pq-site-accent-dark, #3f7a2e) 34%, var(--pq-site-surface-dark, #132516)) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-reader-toc-item:not([aria-current="location"]):is(:hover, :focus-visible) {
+  color: var(--pq-theme-text) !important;
+}
+
+/* Fullscreen has its own section buttons rather than the gliding hover pill. */
+html[data-pq-site-theme="active"] .pq-fullscreen-toc-item:not([aria-current="location"]):is(:hover, :focus-visible) {
+  border-color: color-mix(in srgb, var(--pq-site-accent-light, #245a1f) 52%, var(--pq-site-border-light, #ddead1)) !important;
+  background-color: color-mix(in srgb, var(--pq-site-accent-light, #245a1f) 22%, var(--pq-site-surface-light, #fff)) !important;
+  color: var(--pq-site-text-light, #0f2e12) !important;
+}
+
+html.dark[data-pq-site-theme="active"] .pq-fullscreen-toc-item:not([aria-current="location"]):is(:hover, :focus-visible) {
+  border-color: color-mix(in srgb, var(--pq-site-accent-dark, #3f7a2e) 60%, var(--pq-site-border-dark, #28462d)) !important;
+  background-color: color-mix(in srgb, var(--pq-site-accent-dark, #3f7a2e) 34%, var(--pq-site-surface-dark, #132516)) !important;
+  color: var(--pq-site-text-dark, #e6f2dc) !important;
+}
+
 /* Map the legacy fixed botanical utilities through the active palette once. */
 html[data-pq-site-theme="active"] {
   --pq-theme-page: var(--pq-site-page-light);
@@ -3104,6 +3098,15 @@ html.dark[data-pq-site-theme="active"] {
   --pq-theme-border: var(--pq-site-border-dark);
   --pq-theme-header: var(--pq-site-header-dark);
   --pq-theme-header-text: var(--pq-site-header-text-dark);
+}
+
+html[data-pq-site-theme="active"] .pq-module-workspace-tabs {
+  border-top-color: color-mix(in srgb, var(--pq-theme-accent) 70%, transparent) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-module-workspace-tab[aria-current="page"] {
+  border-color: var(--pq-theme-accent) !important;
+  --tw-ring-color: var(--pq-theme-accent) !important;
 }
 
 /* The inline PSY E4 mark keeps its white tile, while its botanical vector layers
@@ -3688,27 +3691,27 @@ html[data-pq-site-theme="active"] [class~="ring-[#A9C78B]/45"] {
 }
 
 /* Keep the module section workspace's drag and keyboard-focus indicators in
-   the selected site palette, including the dark mobile zoom controls. */
-[data-pq-mobile-section-workspace] button:focus-visible {
+   the selected site palette, including the dark zoom and pan controls. */
+[data-pq-section-workspace] button:focus-visible {
   outline: 2px solid #6e9a47;
   outline-offset: 2px;
 }
 
-html[data-pq-site-theme="active"] [data-pq-mobile-section-workspace] button:focus-visible {
+html[data-pq-site-theme="active"] [data-pq-section-workspace] button:focus-visible {
   outline-color: var(--pq-theme-accent) !important;
   border-color: var(--pq-theme-accent) !important;
 }
 
-html[data-pq-site-theme="active"] [data-pq-mobile-section-workspace] .pq-section-drag-highlight {
+html[data-pq-site-theme="active"] [data-pq-section-workspace] .pq-section-drag-highlight {
   border-color: var(--pq-theme-accent) !important;
 }
 
-html[data-pq-site-theme="active"] [data-pq-mobile-section-workspace] [class~="border-white/15"],
-html[data-pq-site-theme="active"] [data-pq-mobile-section-workspace] [class~="border-white/20"] {
+html[data-pq-site-theme="active"] [data-pq-section-workspace] [class~="border-white/15"],
+html[data-pq-site-theme="active"] [data-pq-section-workspace] [class~="border-white/20"] {
   border-color: color-mix(in srgb, var(--pq-theme-accent) 54%, var(--pq-theme-border)) !important;
 }
 
-html[data-pq-site-theme="active"] [data-pq-mobile-section-workspace] [class~="hover:bg-white/10"]:hover {
+html[data-pq-site-theme="active"] [data-pq-section-workspace] [class~="hover:bg-white/10"]:hover {
   background-color: color-mix(in srgb, var(--pq-theme-accent) 18%, var(--pq-theme-header)) !important;
 }
 
@@ -4374,4 +4377,284 @@ html[data-pq-site-theme="active"] [data-term][data-term-surface="dark"] {
 html.dark[data-pq-site-theme="active"] [data-term][role="button"][data-term-surface="light"]:hover,
 html[data-pq-site-theme="active"] [data-term][role="button"][data-term-surface="dark"]:hover {
   background-color: var(--pq-site-term-hover-dark, #2E5C33) !important;
+}
+
+/* Theme-aware focus, selection, and controls requested for the refreshed UI. */
+html[data-pq-site-theme="active"] ::selection {
+  background-color: var(--pq-theme-accent-soft) !important;
+  color: var(--pq-theme-text) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-guest-prompt {
+  border-color: var(--pq-theme-border) !important;
+  background-color: color-mix(in srgb, var(--pq-theme-accent) 6%, var(--pq-theme-surface)) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-guest-prompt-title {
+  color: var(--pq-theme-text) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-guest-prompt-message {
+  color: var(--pq-theme-muted) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-guest-prompt-signup {
+  border-color: var(--pq-theme-accent) !important;
+  background-color: var(--pq-theme-accent) !important;
+  color: var(--pq-theme-accent-text) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-guest-prompt-signup:hover {
+  background-color: color-mix(in srgb, var(--pq-theme-accent) 84%, var(--pq-theme-page)) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-guest-prompt-login {
+  border-color: var(--pq-theme-border) !important;
+  background-color: var(--pq-theme-surface) !important;
+  color: var(--pq-theme-accent-foreground) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-guest-prompt-login:hover {
+  background-color: color-mix(in srgb, var(--pq-theme-accent) 10%, var(--pq-theme-surface)) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-guest-prompt-signup:focus-visible,
+html[data-pq-site-theme="active"] .pq-guest-prompt-login:focus-visible {
+  outline: 2px solid var(--pq-theme-accent) !important;
+  outline-offset: 2px;
+}
+
+html[data-pq-site-theme="active"] .pq-question-availability-card {
+  border-color: color-mix(in srgb, var(--pq-theme-accent) 32%, var(--pq-theme-border)) !important;
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--pq-theme-accent) 10%, var(--pq-theme-surface)) 0%,
+    var(--pq-theme-surface) 78%
+  ) !important;
+  color: var(--pq-theme-text) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-question-availability-icon {
+  background-color: var(--pq-theme-accent) !important;
+  color: var(--pq-theme-accent-text) !important;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--pq-theme-accent) 12%, transparent) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-question-availability-count,
+html[data-pq-site-theme="active"] .pq-question-availability-label {
+  color: var(--pq-theme-accent-foreground) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-question-availability-note {
+  color: var(--pq-theme-muted) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-question-count-preset[aria-pressed="true"] {
+  border-color: var(--pq-theme-accent) !important;
+  background-color: var(--pq-theme-accent) !important;
+  color: var(--pq-theme-accent-text) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-question-count-preset[aria-pressed="false"] {
+  border-color: var(--pq-theme-border) !important;
+  background-color: var(--pq-theme-surface) !important;
+  color: var(--pq-theme-accent-foreground) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-question-count-preset[aria-pressed="false"]:hover {
+  border-color: var(--pq-theme-accent) !important;
+  background-color: color-mix(in srgb, var(--pq-theme-accent) 10%, var(--pq-theme-surface)) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-question-count-preset:focus-visible {
+  outline: 2px solid var(--pq-theme-accent) !important;
+  outline-offset: 2px;
+}
+
+html[data-pq-site-theme="active"] .pq-admin-mobile-sections .pq-admin-mobile-section-link {
+  border-color: var(--pq-theme-border) !important;
+  background-color: color-mix(in srgb, var(--pq-theme-accent) 4%, var(--pq-theme-surface)) !important;
+  color: var(--pq-theme-accent-foreground) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-admin-mobile-sections .pq-admin-mobile-section-link:hover:not([aria-current="page"]),
+html[data-pq-site-theme="active"] .pq-admin-mobile-sections .pq-admin-mobile-section-link:focus-visible:not([aria-current="page"]) {
+  border-color: var(--pq-theme-accent) !important;
+  background-color: color-mix(in srgb, var(--pq-theme-accent) 12%, var(--pq-theme-surface)) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-admin-mobile-sections .pq-admin-mobile-section-link[aria-current="page"] {
+  border-color: transparent !important;
+  background-color: var(--pq-theme-accent) !important;
+  color: var(--pq-theme-accent-text) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-admin-mobile-sections .pq-admin-mobile-section-link[aria-current="page"] svg {
+  color: var(--pq-theme-accent-text) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-admin-mobile-section-link:focus-visible {
+  outline: 2px solid var(--pq-theme-accent) !important;
+  outline-offset: 2px;
+}
+
+html[data-pq-site-theme="active"] [data-pq-section-workspace] .pq-section-drop-target {
+  border-color: var(--pq-theme-accent) !important;
+  background-color: color-mix(in srgb, var(--pq-theme-accent) 7%, var(--pq-theme-surface)) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--pq-theme-accent) 24%, transparent) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-scrolly-panel .pq-panel-cta:focus-visible {
+  outline: 2px solid var(--pq-theme-accent) !important;
+  outline-offset: 3px;
+}
+
+html[data-pq-site-theme="active"] .pq-scrolly-panel .pq-panel-cta:active {
+  border-color: var(--pq-theme-accent) !important;
+  background-color: var(--pq-theme-accent) !important;
+  color: var(--pq-theme-accent-text) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pq-theme-accent) 18%, transparent) !important;
+}
+
+@media (max-width: 39.999rem) {
+  .pq-admin-mobile-sections > [data-pq-admin-unpaired="true"] {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: calc((100% - 0.5rem) / 2);
+  }
+
+  .pq-site-theme-save-panel {
+    position: sticky;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom));
+    z-index: 30;
+    margin-inline: -0.25rem;
+    border-color: color-mix(in srgb, var(--pq-theme-accent, #245a1f) 30%, var(--pq-theme-border, #ddead1));
+    background-color: color-mix(in srgb, var(--pq-theme-surface, #fff) 88%, transparent);
+    box-shadow: 0 12px 28px -14px color-mix(in srgb, var(--pq-theme-header, #0f2e12) 35%, transparent);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+}
+
+/* Subtle, theme-aware scrollbars for the sticky side panels. */
+.pq-subtle-panel-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--pq-theme-accent, #3f7a2e) 32%, transparent) transparent !important;
+}
+
+html[data-pq-site-theme="active"] .pq-subtle-panel-scrollbar::-webkit-scrollbar-track,
+.pq-subtle-panel-scrollbar::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+
+html[data-pq-site-theme="active"] .pq-subtle-panel-scrollbar::-webkit-scrollbar-thumb,
+.pq-subtle-panel-scrollbar::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--pq-theme-accent, #3f7a2e) 32%, transparent) !important;
+  border-color: transparent !important;
+}
+
+html[data-pq-site-theme="active"] .pq-subtle-panel-scrollbar::-webkit-scrollbar-thumb:is(:hover, :active),
+.pq-subtle-panel-scrollbar::-webkit-scrollbar-thumb:is(:hover, :active) {
+  background: color-mix(in srgb, var(--pq-theme-accent, #3f7a2e) 50%, transparent) !important;
+}
+
+/* Keep scrollbars understated throughout the site, including fullscreen readers
+   and editors. Use translucent theme colors rather than fading the content. */
+html {
+  --pq-scrollbar-thumb: color-mix(in srgb, var(--pq-theme-accent, #3f7a2e) 32%, transparent);
+  --pq-scrollbar-thumb-active: color-mix(in srgb, var(--pq-theme-accent, #3f7a2e) 50%, transparent);
+}
+
+html.dark {
+  --pq-scrollbar-thumb: color-mix(in srgb, var(--pq-theme-accent, #4ca644) 32%, transparent);
+  --pq-scrollbar-thumb-active: color-mix(in srgb, var(--pq-theme-accent, #4ca644) 50%, transparent);
+}
+
+html, html *,
+html[data-pq-site-theme="active"] :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback, .pq-editor-fullscreen-root:fullscreen, .pq-editor-fullscreen-root.pq-fullscreen-fallback),
+html[data-pq-site-theme="active"] :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-fullscreen-main {
+  scrollbar-color: var(--pq-scrollbar-thumb) transparent !important;
+}
+
+html::-webkit-scrollbar-track, html *::-webkit-scrollbar-track,
+html[data-pq-site-theme="active"] :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback, .pq-editor-fullscreen-root:fullscreen, .pq-editor-fullscreen-root.pq-fullscreen-fallback)::-webkit-scrollbar-track,
+html[data-pq-site-theme="active"] :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-fullscreen-main::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+
+html::-webkit-scrollbar-thumb, html *::-webkit-scrollbar-thumb,
+html[data-pq-site-theme="active"] :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback, .pq-editor-fullscreen-root:fullscreen, .pq-editor-fullscreen-root.pq-fullscreen-fallback)::-webkit-scrollbar-thumb,
+html[data-pq-site-theme="active"] :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-fullscreen-main::-webkit-scrollbar-thumb {
+  background: var(--pq-scrollbar-thumb) !important;
+  border-color: transparent !important;
+}
+
+html::-webkit-scrollbar-thumb:is(:hover, :active), html *::-webkit-scrollbar-thumb:is(:hover, :active),
+html[data-pq-site-theme="active"] :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback, .pq-editor-fullscreen-root:fullscreen, .pq-editor-fullscreen-root.pq-fullscreen-fallback)::-webkit-scrollbar-thumb:is(:hover, :active),
+html[data-pq-site-theme="active"] :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-fullscreen-main::-webkit-scrollbar-thumb:is(:hover, :active) {
+  background: var(--pq-scrollbar-thumb-active) !important;
+}
+
+/* A short, layered card shuffle: separate the pack, exchange layers, and settle. */
+.pq-flashcard-shuffle { position: relative; }
+
+/* The incoming card is already in place under the animation, so it can be
+   revealed without restarting the normal card-change transition. */
+.pq-flashcard-shuffle .pq-shuffle-no-swap {
+  animation: none;
+}
+
+.pq-shuffle-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  background: var(--pq-theme-surface, #f5f9f1);
+  animation: pq-shuffle-scene-in 1100ms ease both;
+  pointer-events: none;
+}
+
+.pq-shuffle-deck {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.pq-shuffle-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  backface-visibility: hidden;
+}
+
+.pq-shuffle-layer-back { animation: pq-shuffle-back 1100ms cubic-bezier(.45, 0, .25, 1) both; }
+.pq-shuffle-layer-middle { animation: pq-shuffle-middle 1100ms cubic-bezier(.45, 0, .25, 1) both; }
+.pq-shuffle-layer-front { animation: pq-shuffle-front 1100ms cubic-bezier(.45, 0, .25, 1) both; }
+
+@keyframes pq-shuffle-scene-in {
+  0%, 82% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes pq-shuffle-front {
+  0% { transform: translate(0, 0) rotate(0); z-index: 3; }
+  26% { transform: translate(10%, -2%) rotate(3deg) scale(.82); z-index: 3; }
+  48% { transform: translate(9%, -1%) rotate(2deg) scale(.82); z-index: 1; }
+  72%, 100% { transform: translate(0, 4%) rotate(0); z-index: 1; }
+}
+@keyframes pq-shuffle-middle {
+  0% { transform: translate(0, 2%); z-index: 2; }
+  28% { transform: translate(-10%, 2%) rotate(-3deg) scale(.82); z-index: 2; }
+  53% { transform: translate(-9%, -1%) rotate(-2deg) scale(.82); z-index: 3; }
+  78%, 100% { transform: translate(0, 0) rotate(0); z-index: 3; }
+}
+@keyframes pq-shuffle-back {
+  0% { transform: translate(0, 4%); z-index: 1; }
+  35% { transform: translate(0, 3%) scale(.82); z-index: 1; }
+  70%, 100% { transform: translate(0, 2%) scale(1); z-index: 2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pq-shuffle-scene, .pq-shuffle-layer { animation: none; }
 }

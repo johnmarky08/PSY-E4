@@ -70,7 +70,7 @@ async function AdminChrome({ children }: { children: React.ReactNode }) {
         {/* Mobile-first edge-to-edge sheet -> desktop 12-col console */}
         <div className="pq-admin-workspace-sheet relative z-10 -mt-5 w-full max-w-full rounded-t-[26px] border-t border-[#ddead1] bg-[#FCFDFB] px-4 pb-14 pt-4 shadow-sheet sm:mx-auto sm:-mt-10 sm:max-w-7xl sm:rounded-[30px] sm:border-0 sm:bg-transparent sm:px-6 sm:pb-16 sm:pt-10 sm:shadow-none lg:px-8 lg:pb-20">
           <div className="flex flex-col items-start gap-6 lg:grid lg:grid-cols-12">
-            <div className="contents lg:sticky lg:top-22 lg:col-span-4 lg:block xl:col-span-3">
+            <div className="pq-subtle-panel-scrollbar contents lg:sticky lg:top-22 lg:self-start lg:col-span-4 lg:block lg:max-h-[calc(100dvh-6.5rem)] lg:overflow-y-auto lg:overscroll-contain xl:col-span-3">
               <div className="contents lg:flex lg:flex-col">
                 <AdminSidebar />
                 <div

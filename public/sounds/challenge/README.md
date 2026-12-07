@@ -6,9 +6,11 @@ The OGG clips in this directory are Kenney sound effects from the CC0 asset coll
 | --- | --- | --- |
 | `quiz-start.ogg` | `Audio (295 files)/RPG sounds (50 sounds)/bookOpen.ogg` | Challenge begins |
 | `question-turn.ogg` | `Audio (295 files)/RPG sounds (50 sounds)/bookFlip1.ogg` | Quiz advances to the next question; flashcard flips |
+| `card-shuffle.ogg` | `Audio (295 files)/Casino sounds (50 sounds)/cardShuffle.ogg` | Flashcard deck shuffle |
+| `card-slide.ogg` | `Audio (295 files)/Casino sounds (50 sounds)/cardSlide1.ogg` | Flashcard changes to another card |
 | `answer-correct.ogg` | `Audio (295 files)/Digital sounds (60 sounds)/highUp.ogg` | Correct practice or weak-spot answer |
 | `answer-incorrect.ogg` | `Audio (295 files)/Digital sounds (60 sounds)/lowDown.ogg` | Incorrect practice or weak-spot answer |
 | `challenge-complete.ogg` | `Audio (295 files)/Jingle sounds (85 sounds)/jingles_HIT/jingles_HIT06.ogg` | Passed quiz or challenge result |
 | `assessment-not-passed.ogg` | `Audio (295 files)/Digital sounds (60 sounds)/highDown.ogg` | Not-passed quiz or challenge result |
 
-Quiz audio can be muted or re-enabled from the quiz header. Result cues respect that same toggle. Flashcard flips reuse `question-turn.ogg` and have their own mute control. Browsers that block the initial autoplay cue can retry playback when the sound control is enabled by the user.
+Quiz audio can be muted or re-enabled from the quiz header. Result cues respect that same toggle. Flashcard flips reuse `question-turn.ogg`; card changes use `card-slide.ogg`. Shuffling uses `card-shuffle.ogg`. All three respect the flashcard sound control. Browsers that block the initial autoplay cue can retry playback when the sound control is enabled by the user.
