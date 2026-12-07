@@ -1,15 +1,17 @@
 # PSY E4 security notes (OWASP Top 10:2025)
 
-No system is "invulnerable". This document lists what defends against each OWASP Top 10 category, and the residual risks we accepted. `npm run test:db` checks most database controls (78 checks), and CI runs it on every push.
+No system is "invulnerable". This document lists what defends against each OWASP Top 10 category, and the residual risks we accepted. `npm run test:db` checks most database controls (114 checks), and CI runs it on every push.
 
 ## A01 Broken Access Control
 
-- **RLS is enabled on every table**; the anon key can read nothing (`revoke all … from anon`). Policies use `is_admin()` / `is_active_user()` from the database, never JWT claims, so role changes apply on the next request. Policies call them as `(select public.is_admin())` so they run once per query, not once per row (migration 0016); the access rules are the same.
+- **RLS is enabled on every table.** Signing in is optional (guest mode, migration 0027), so the anon role can **read published content only**: published, non-trashed modules and their sections, key terms (reading columns only, never `accepted_answers` / `hidden_types`), editor flashcards, labels and running challenges. It cannot read drafts, manual questions (they hold answers), attempts, progress, profiles, settings or site themes, and it can't write anything. Guests' progress is kept in their browser, never on the server. Policies use `is_admin()` / `is_active_user()` from the database, never JWT claims, so role changes apply on the next request. Policies call them as `(select public.is_admin())` so they run once per query, not once per row (migration 0016); the access rules are the same.
 - Column-level grants: students can update only `username, display_name, course, year_level, section` of their own profile. They cannot change `role`, `is_active`, `onboarded` or `avatar_url`.
 - Quiz rows (`quiz_attempts`, `quiz_attempt_items`) have **no** insert/update grants for API roles. Only service-role SQL functions write them, after the server re-reads ownership.
 - **Answers are never sent before grading.** Items are invisible through the API while an attempt is in progress. Challenge answers stay hidden until the challenge ends (`attempt_items_visible()`).
+- **Guest quizzes** are generated on the server like an account's, but not stored. The browser receives the prompts and an answer key sealed with AES-256-GCM (`src/lib/guest/seal.ts`); the server opens it to grade each answer. A tampered or foreign token fails authentication. Guest challenge answers stay hidden like an account's, and guest runs are never ranked or imported into an account.
+- **Leaderboards** stay closed to the anon role. The server reads them for guests with the service role and returns only the top 5, with names masked to initials (`J*** M***`) and no user ids.
 - IDOR: every action re-reads rows with `user_id = caller` and never trusts ids or scores from the client. Admin pages 404 for non-admins, and every admin action calls `requireAdmin()`.
-- Storage: users can only write in their own `avatars/{uid}/` folder; only admins can write `module-images`. No SELECT policies, so files can't be listed. Uploaded original documents (`module-originals`) are in a **private** bucket that only admins can write; readers get short-lived signed URLs. Every bucket restricts object names by pattern, MIME type and size.
+- Storage: users can only write in their own `avatars/{uid}/` folder; only admins can write `module-images`. No SELECT policies, so files can't be listed. Uploaded original documents (`module-originals`) are in a **private** bucket that only admins can write; readers get short-lived signed URLs (for guests the server signs them, only for published modules). Every bucket restricts object names by pattern, MIME type and size.
 - Deactivated users fail every RLS check and are **banned in Auth**, which kills their refresh tokens.
 - Open redirects: `?next=` is filtered by `safeNextPath()` (relative paths only).
 
@@ -30,6 +32,7 @@ No system is "invulnerable". This document lists what defends against each OWASP
 
 - Passwords and sessions are handled by Supabase Auth (bcrypt, rotating refresh tokens). HTTPS everywhere (HSTS, `upgrade-insecure-requests`). Cookies are `Secure` in production and `SameSite=Lax`.
 - Rate-limit keys and audit IPs are stored as salted SHA-256 hashes, never raw IPs or emails.
+- Guest quiz answer keys are sealed with AES-256-GCM. The key is `GUEST_QUIZ_SECRET`, or one derived (HKDF) from the service-role key when that isn't set.
 - Backups are encrypted with AES-256 (gpg) before they leave the CI runner.
 
 ## A05 Injection
@@ -47,8 +50,9 @@ No system is "invulnerable". This document lists what defends against each OWASP
 
 ## A07 Authentication Failures
 
-- **Rate limiting** in Postgres (migration 0010): sign-in per IP and per identifier, sign-up, password reset, username checks, re-authentication, attempt starts, answers, and admin user operations. The per-IP limits are sized for a whole class behind one campus IP (e.g. 300 sign-ins per 5 min); password guessing is stopped by the per-account limit (8 tries per account per 15 min).
+- **Rate limiting** in Postgres (migration 0010): sign-in per IP and per identifier, sign-up, password reset, username checks, re-authentication, attempt starts, answers, guest quiz starts and answers (per IP), importing guest progress, and admin user operations. The per-IP limits are sized for a whole class behind one campus IP (e.g. 300 sign-ins per 5 min); password guessing is stopped by the per-account limit (8 tries per account per 15 min).
 - Pages verify the session JWT signature with `getClaims()` (forged or expired tokens fail) and re-read `role` / `is_active` from the database on every request.
+- **One device per account** (migration 0026). Every sign-in records its session as `profiles.active_session_id` (service role only, never user-writable) and revokes the account's other sessions. A request whose JWT `session_id` differs is rejected on the spot; that device is signed out locally and told the account was signed in elsewhere. Sign-out is local only, so a replaced device can't sign out the newer one.
 - The default admin account is created by `setup.sql` from `DEFAULT_ADMIN_*` in `.env` (never committed). `setup.sql` therefore contains that password and is git-ignored; change the password after the first sign-in.
 - Same generic error for every failed login, and unknown usernames still hit Auth (to resist timing-based enumeration). Sign-up and reset never reveal whether an email exists.
 - Password policy: at least 8 characters, with a letter and a digit (app and Supabase settings).
@@ -77,9 +81,11 @@ No system is "invulnerable". This document lists what defends against each OWASP
 
 - CSP allows `'unsafe-inline'` scripts (required by Next.js unless every page is rendered per request with a nonce, which costs Netlify compute). This is mitigated because no user-controlled HTML is ever rendered.
 - Supabase session cookies are readable by JavaScript, because the browser client needs them for Storage uploads. The CSP and the HTML-free rendering mitigate this.
-- Students can read enabled key terms of published modules (sentences and definitions), the same text they can read in the module itself.
+- Anyone, signed in or not, can read published modules and the enabled key terms of published modules (sentences and definitions), the same text the module shows. Drafts, answers and student data stay private.
+- Guest scores are computed by the server, but a guest can replay their own sealed key, so guest results are only as trustworthy as an unranked practice run. They never reach the leaderboard.
+- Guests can see the top 5 of each leaderboard (initials and profile pictures, scores and times).
 - Public buckets: anyone with an image's exact (random UUID) URL can open it, including images in drafts.
 - Per-IP rate limits trust Netlify's `x-nf-client-connection-ip`. On other hosts the code falls back to `X-Real-IP` / `X-Forwarded-For`, which clients can forge; per-identifier limits still apply, but set up a trusted IP header before hosting elsewhere.
 - Supabase Auth sees the Netlify IP for server-side logins. The app's own limiter covers this, but raise the Supabase per-IP limits as described in `SETUP.md`.
-- A session signed out on another device keeps working until its access token expires (at most 1 hour, `jwt_expiry`), because pages verify the JWT locally instead of asking the Auth server each time. Deactivation still applies immediately (the database check), and deactivated users are banned in Auth.
+- Pages verify the JWT locally instead of asking the Auth server each time, so a session revoked only in Auth would keep working until its access token expires (at most 1 hour, `jwt_expiry`). The app closes the common cases itself: a sign-in on another device is rejected immediately (the `active_session_id` check), and deactivation applies immediately (the database check; deactivated users are also banned in Auth). Browser-side reads with the old token (Storage uploads, progress reads) can still work for up to 30 seconds, until the session watcher signs that device out.
 - Per-IP limits are generous so a class on one shared IP is not locked out; one machine can therefore try more accounts per window, each still capped by the per-account limit.

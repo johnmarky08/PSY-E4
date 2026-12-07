@@ -36,6 +36,8 @@ import {
 import { useTheme } from "@/components/layout/ThemeProvider";
 import { useFullscreenSurface } from "@/hooks/useFullscreenSurface";
 import { ReadingTracker } from "@/components/module/ReadingTracker";
+import { useIsGuest } from "@/components/guest/GuestMode";
+import { useGuestReading } from "@/components/guest/GuestProgressViews";
 import { RichText } from "@/components/module/RichText";
 import { FullscreenSectionNavigation } from "@/components/study/FullscreenSectionNavigation";
 import { AnimatedSelect } from "@/components/ui/AnimatedSelect";
@@ -125,6 +127,8 @@ export function ModuleReaderClient({
   adminPreviewBackHref?: string;
 }) {
   const hydrated = useHydrated();
+  const isGuest = useIsGuest();
+  const guestReading = useGuestReading();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { dark: darkReader } = useTheme();
@@ -303,7 +307,19 @@ export function ModuleReaderClient({
             keyTerms: matchedUploadedEntry.terms,
           };
 
-    if (!isPreviewMode || !hydrated) return base;
+    if (!isPreviewMode || !hydrated) {
+      // Guests: their reading progress lives on this device.
+      const guestProgress = isGuest && hydrated ? guestReading[base.id] : undefined;
+      return guestProgress
+        ? {
+            ...base,
+            progress: {
+              percent: Math.max(guestProgress.percent, base.progress?.percent ?? 0),
+              last_section_id: guestProgress.last_section_id,
+            },
+          }
+        : base;
+    }
     const mut = getPreviewModuleMutations();
     const edit = mut.editsById[base.id];
     if (!edit) return base;
@@ -314,7 +330,9 @@ export function ModuleReaderClient({
       ...(edit.sections ? { sections: edit.sections } : {}),
     };
   }, [
+    guestReading,
     hydrated,
+    isGuest,
     isPreviewMode,
     loadedOriginalFormat,
     matchedUploadedEntry,

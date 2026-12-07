@@ -1,7 +1,8 @@
 import "server-only";
 
 import { notFound } from "next/navigation";
-import { requireUserPage } from "@/lib/auth/guards";
+import { getPageViewer, requireUserPage } from "@/lib/auth/guards";
+import { isGuestAttemptId } from "@/lib/guest/ids";
 import { requireViewer } from "@/lib/data/dashboard";
 import { getDeck } from "@/lib/data/flashcards";
 import { listLibraryModules } from "@/lib/data/modules";
@@ -52,6 +53,8 @@ export type PreviewTermWithModule = PoolTerm & {
 
 export type PracticeCenterPayload = {
   isPreviewMode: boolean;
+  /** No account: progress lives on the device; weak spots need an account. */
+  isGuest: boolean;
   modules: PracticeModuleOption[];
   weakSpots: WeakSpotItem[];
   previewTerms: PreviewTermWithModule[];
@@ -59,6 +62,7 @@ export type PracticeCenterPayload = {
 
 export type FlashcardsPagePayload = {
   isPreviewMode: boolean;
+  isGuest: boolean;
   modules: { id: string; slug: string; title: string }[];
   selectedModuleId: string | null;
   selectedTitle: string;
@@ -72,6 +76,8 @@ export type EnrichedPlayItem = PlayData["items"][number] & {
 
 export type QuizPlayPayload = {
   isPreviewMode: boolean;
+  /** A guest attempt: played from the device, graded by the server. */
+  isGuestAttempt: boolean;
   attemptId: string;
   expectedMode: "practice" | "challenge";
   serverPlay:
@@ -88,6 +94,9 @@ export type EnrichedResultItem = NonNullable<ResultsData["items"]>[number] & {
 
 export type QuizResultsPayload = {
   isPreviewMode: boolean;
+  isGuestAttempt: boolean;
+  /** The viewer has no account (shows the "join the leaderboard" prompt). */
+  isGuest: boolean;
   attemptId: string;
   expectedMode: "practice" | "challenge";
   serverResults:
@@ -100,6 +109,8 @@ export type QuizResultsPayload = {
 
 export type ChallengeCenterPayload = {
   isPreviewMode: boolean;
+  /** Guests play unranked and see a prompt to join the leaderboard. */
+  isGuest: boolean;
   /** Active challenges; moduleIds is the pool a student can scope a run to. */
   challenges: (ChallengeListItem & { moduleIds: string[] })[];
   /** Published modules in course order (for scope pickers and module boards). */
@@ -164,13 +175,15 @@ export async function loadPracticeCenterData(): Promise<PracticeCenterPayload> {
 
     return {
       isPreviewMode: true,
+      isGuest: false,
       modules,
       weakSpots: [],
       previewTerms: buildPreviewTerms(),
     };
   }
 
-  const ctx = await requireUserPage("/practice");
+  const ctx = await getPageViewer("/practice");
+  const user = ctx.user;
   const library = await listLibraryModules(ctx, { sort: "az" });
   const moduleIds = library.map((m) => m.id);
   const moduleRowsPromise =
@@ -186,19 +199,24 @@ export async function loadPracticeCenterData(): Promise<PracticeCenterPayload> {
             .select("id, module_id")
             .in("module_id", moduleIds)
             .eq("is_enabled", true),
-          ctx.supabase
-            .from("manual_questions")
-            .select("module_id")
-            .in("module_id", moduleIds)
-            .eq("is_hidden", false),
+          // Manual questions are admin-only reads (guests and students get no rows).
+          user
+            ? ctx.supabase
+                .from("manual_questions")
+                .select("module_id")
+                .in("module_id", moduleIds)
+                .eq("is_hidden", false)
+            : Promise.resolve({ data: [] as { module_id: string }[] }),
           ctx.supabase
             .from("manual_flashcards")
             .select("id, module_id")
             .in("module_id", moduleIds),
-          ctx.supabase
-            .from("flashcard_progress")
-            .select("key_term_id, manual_flashcard_id, box")
-            .eq("user_id", ctx.user.id),
+          user
+            ? ctx.supabase
+                .from("flashcard_progress")
+                .select("key_term_id, manual_flashcard_id, box")
+                .eq("user_id", user.id)
+            : Promise.resolve({ data: [] as { key_term_id: string | null; manual_flashcard_id: string | null; box: number }[] }),
         ])
       : Promise.resolve([
           { data: [] },
@@ -288,6 +306,7 @@ export async function loadPracticeCenterData(): Promise<PracticeCenterPayload> {
 
   return {
     isPreviewMode: false,
+    isGuest: !user,
     modules,
     weakSpots,
     previewTerms: [],
@@ -346,6 +365,7 @@ export async function loadFlashcardsPageData(opts: {
 
     return {
       isPreviewMode: true,
+      isGuest: false,
       modules,
       selectedModuleId: target?.id ?? null,
       selectedTitle: personalOnly
@@ -356,7 +376,7 @@ export async function loadFlashcardsPageData(opts: {
     };
   }
 
-  const ctx = await requireUserPage("/practice/flashcards");
+  const ctx = await getPageViewer("/practice/flashcards");
   const library = await listLibraryModules(ctx, { sort: "az" });
   const modules = library.map((m) => ({
     id: m.id,
@@ -376,9 +396,11 @@ export async function loadFlashcardsPageData(opts: {
     : target
       ? [target.id]
       : library.map((m) => m.id);
+  // Guests have no boxes on the server: send every card and let the device order it.
+  const isGuest = ctx.user === null;
   const deck = await getDeck(ctx, selectedIds, {
-    reviewAll: !opts.stillLearningOnly,
-    stillLearningOnly: Boolean(opts.stillLearningOnly),
+    reviewAll: isGuest || !opts.stillLearningOnly,
+    stillLearningOnly: !isGuest && Boolean(opts.stillLearningOnly),
     personalOnly,
     includeAllPersonal: personalOnly || !target,
   });
@@ -386,6 +408,7 @@ export async function loadFlashcardsPageData(opts: {
 
   return {
     isPreviewMode: false,
+    isGuest: ctx.user === null,
     modules,
     selectedModuleId: target?.id ?? null,
     selectedTitle: personalOnly ? "My Flashcards" : target?.title ?? "All Modules",
@@ -409,11 +432,18 @@ export async function loadQuizPlayData(
   if (!IS_PRODUCTION && !IS_SUPABASE_CONFIGURED) {
     return {
       isPreviewMode: true,
+      isGuestAttempt: false,
       attemptId,
       expectedMode,
       serverPlay: null,
       previewTerms: buildPreviewTerms(),
     };
+  }
+
+  // Guest attempts live on the device (any viewer may still open their own leftovers).
+  if (isGuestAttemptId(attemptId)) {
+    await getPageViewer(`/${expectedMode}/${encodeURIComponent(attemptId)}`);
+    return { isPreviewMode: false, isGuestAttempt: true, attemptId, expectedMode, serverPlay: null, previewTerms: [] };
   }
 
   const ctx = await requireUserPage(
@@ -440,6 +470,7 @@ export async function loadQuizPlayData(
 
   return {
     isPreviewMode: false,
+    isGuestAttempt: false,
     attemptId,
     expectedMode,
     serverPlay: {
@@ -463,10 +494,25 @@ export async function loadQuizResultsData(
   if (!IS_PRODUCTION && !IS_SUPABASE_CONFIGURED) {
     return {
       isPreviewMode: true,
+      isGuestAttempt: false,
+      isGuest: false,
       attemptId,
       expectedMode,
       serverResults: null,
       previewTerms: buildPreviewTerms(),
+    };
+  }
+
+  if (isGuestAttemptId(attemptId)) {
+    const viewer = await getPageViewer(`/${expectedMode}/${encodeURIComponent(attemptId)}/results`);
+    return {
+      isPreviewMode: false,
+      isGuestAttempt: true,
+      isGuest: viewer.user === null,
+      attemptId,
+      expectedMode,
+      serverResults: null,
+      previewTerms: [],
     };
   }
 
@@ -511,6 +557,8 @@ export async function loadQuizResultsData(
 
   return {
     isPreviewMode: false,
+    isGuestAttempt: false,
+    isGuest: false,
     attemptId,
     expectedMode,
     serverResults: {
@@ -569,6 +617,7 @@ export async function loadChallengeCenterData(): Promise<ChallengeCenterPayload>
 
     return {
       isPreviewMode: true,
+      isGuest: false,
       challenges: previewChallenges,
       modules: previewModules,
       overallBoard: sampleStandings,
@@ -589,7 +638,7 @@ export async function loadChallengeCenterData(): Promise<ChallengeCenterPayload>
     };
   }
 
-  const ctx = await requireUserPage("/challenge");
+  const ctx = await getPageViewer("/challenge");
   // getLeaderboard finalizes stale attempts first; module boards run after it.
   const [activeChallenges, overallBoard, weeklyBoard, modulesRes] = await Promise.all([
     listActiveChallenges(ctx),
@@ -626,6 +675,7 @@ export async function loadChallengeCenterData(): Promise<ChallengeCenterPayload>
 
   return {
     isPreviewMode: false,
+    isGuest: ctx.user === null,
     challenges: activeChallenges.map((c) => ({
       ...c,
       moduleIds: moduleIdsByChallenge.get(c.id) ?? [],

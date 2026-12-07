@@ -27,6 +27,21 @@ export type AuthContext = {
   profile: Profile;
 };
 
+/**
+ * Whoever is viewing a public page: a signed-in account, or a guest (no account).
+ * Guests read through the same cookie client, which then runs as the anon role, so
+ * the guest read policies (migration 0027) decide what they see.
+ */
+export type ViewerContext =
+  | AuthContext
+  | { supabase: AuthContext["supabase"]; user: null; profile: null };
+
+export function isGuestViewer(
+  viewer: ViewerContext,
+): viewer is Extract<ViewerContext, { user: null }> {
+  return viewer.user === null;
+}
+
 const PROFILE_COLUMNS_BASE =
   "id, username, display_name, avatar_url, course, year_level, section, role, is_active, onboarded, username_changed_at, created_at";
 /** Columns added by later migrations; each one is dropped (and defaulted) if missing. */
@@ -39,8 +54,14 @@ type ProfileRow = Omit<Profile, "tutorial_prompt_completed"> & {
 };
 
 type AuthState =
-  | { ctx: AuthContext; sessionReplaced: false }
-  | { ctx: null; sessionReplaced: boolean };
+  | { ctx: AuthContext; sessionReplaced: false; staleSession: false; supabase: AuthContext["supabase"] }
+  | {
+      ctx: null;
+      sessionReplaced: boolean;
+      /** A verified JWT whose profile can't be loaded: the cookies must be cleared. */
+      staleSession: boolean;
+      supabase: AuthContext["supabase"];
+    };
 
 function missingOptionalColumn(
   error: { code?: string; message?: string } | null,
@@ -81,7 +102,7 @@ const getAuthState = cache(async (): Promise<AuthState> => {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
   const claims = data?.claims;
-  if (error || !claims?.sub) return { ctx: null, sessionReplaced: false };
+  if (error || !claims?.sub) return { ctx: null, sessionReplaced: false, staleSession: false, supabase };
   const cookieStore = await cookies();
   const tutorialCookieUserId = cookieStore.get(TUTORIAL_PROMPT_COMPLETED_COOKIE)?.value;
 
@@ -103,11 +124,11 @@ const getAuthState = cache(async (): Promise<AuthState> => {
     if (!missing) break;
     columns = columns.filter((column) => column !== missing);
   }
-  if (profileError || !row) return { ctx: null, sessionReplaced: false };
+  if (profileError || !row) return { ctx: null, sessionReplaced: false, staleSession: true, supabase };
 
   const { active_session_id: activeSessionId, ...profileFields } = row;
   if (isSessionReplaced(activeSessionId, claims.session_id)) {
-    return { ctx: null, sessionReplaced: true };
+    return { ctx: null, sessionReplaced: true, staleSession: false, supabase };
   }
 
   // Migration 0024 may be missing, or a stale PostgREST schema cache may hide the
@@ -120,7 +141,12 @@ const getAuthState = cache(async (): Promise<AuthState> => {
       isTutorialPromptCompletedForUser(tutorialCookieUserId, claims.sub),
   };
   const email = typeof claims.email === "string" && claims.email ? claims.email : null;
-  return { ctx: { supabase, user: { id: claims.sub, email }, profile }, sessionReplaced: false };
+  return {
+    ctx: { supabase, user: { id: claims.sub, email }, profile },
+    sessionReplaced: false,
+    staleSession: false,
+    supabase,
+  };
 });
 
 /** The verified user and profile, or null (no session, stale, or replaced elsewhere). */
@@ -167,6 +193,25 @@ export async function requireUserPage(nextPath?: string): Promise<AuthContext> {
   if (!ctx) redirect(nextPath ? `/auth/signout?next=${encodeURIComponent(nextPath)}` : "/auth/signout");
   if (!ctx.profile.is_active) redirect("/auth/signout?reason=inactive");
   return ctx;
+}
+
+/**
+ * Public pages (guest mode): the signed-in viewer, or a guest when nobody is signed in.
+ * Sessions that can't be used are still cleared first: replaced by another device,
+ * deactivated, or stale (a valid JWT whose profile is gone, which would otherwise run
+ * as a profile-less authenticated user and see nothing).
+ */
+export async function getPageViewer(nextPath?: string): Promise<ViewerContext> {
+  const state = await getAuthState();
+  if (state.sessionReplaced) redirect(REPLACED_SIGNOUT_PATH);
+  if (state.staleSession) {
+    redirect(nextPath ? `/auth/signout?next=${encodeURIComponent(nextPath)}` : "/auth/signout");
+  }
+  if (state.ctx) {
+    if (!state.ctx.profile.is_active) redirect("/auth/signout?reason=inactive");
+    return state.ctx;
+  }
+  return { supabase: state.supabase, user: null, profile: null };
 }
 
 /** Admin pages: 404 for everyone else (does not reveal the admin area exists). */

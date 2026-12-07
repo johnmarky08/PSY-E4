@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { useGuestAwareProgress } from "@/components/guest/GuestProgressViews";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { LibraryModule } from "@/lib/data/modules";
@@ -23,6 +24,7 @@ function useHydrated() {
 
 export function ModuleCard({ module }: { module: LibraryModule }) {
   const hydrated = useHydrated();
+  const progress = useGuestAwareProgress(module.id, module.progress);
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
@@ -45,9 +47,9 @@ export function ModuleCard({ module }: { module: LibraryModule }) {
   const displaySubtitle =
     edit?.subtitle !== undefined ? edit.subtitle : module.subtitle;
 
-  const percent = module.progress?.percent ?? 0;
-  const resumeHref = module.progress?.last_section_id
-    ? `/study/${module.slug}?s=${module.progress.last_section_id}`
+  const percent = progress?.percent ?? 0;
+  const resumeHref = progress?.last_section_id
+    ? `/study/${module.slug}?s=${progress.last_section_id}`
     : `/study/${module.slug}`;
 
   return (

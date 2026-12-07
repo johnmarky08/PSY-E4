@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import {
+  ArrowRight,
   BookOpen,
   KeyRound,
   Layers,
@@ -229,6 +230,21 @@ export function AuthShell({
             >
               {children}
             </AnimatedContentSwap>
+            {activeTab !== "recovery" && (
+              <p className="mt-5 border-t border-[#e3eddb] pt-4 text-center text-xs text-[#4b6043] sm:text-sm dark:border-white/10 dark:text-[#CFE1B9]">
+                Just browsing?{" "}
+                <Link
+                  href={nextPath && !nextPath.startsWith("/account") ? nextPath : "/"}
+                  className="inline-flex items-center gap-1 font-semibold text-[#245A1F] underline-offset-2 hover:underline dark:text-[#9BE086] cursor-pointer"
+                >
+                  Continue as a guest
+                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                </Link>
+                <span className="mt-1 block text-[11px] text-[#606F49] sm:text-xs dark:text-[#B5C99A]">
+                  Guest progress is saved on this device only, and guests don&apos;t appear on the leaderboard.
+                </span>
+              </p>
+            )}
           </div>
         </div>
       </div>

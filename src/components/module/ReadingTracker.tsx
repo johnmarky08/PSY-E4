@@ -5,6 +5,8 @@
 // omit currentSectionId to fall back to observing section headings in the document.
 import { useEffect, useRef } from "react";
 import { saveReadingProgress } from "@/actions/progress";
+import { useIsGuest } from "@/components/guest/GuestMode";
+import { recordGuestReading } from "@/lib/guest/store";
 
 export function ReadingTracker({
   moduleId,
@@ -18,6 +20,8 @@ export function ReadingTracker({
   currentSectionId?: string;
   disabled?: boolean;
 }) {
+  // Guests keep their reading progress on this device instead of the account.
+  const isGuest = useIsGuest();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastSent = useRef<string | null>(null);
 
@@ -27,6 +31,10 @@ export function ReadingTracker({
     timer.current = setTimeout(() => {
       if (lastSent.current === sectionId) return;
       lastSent.current = sectionId;
+      if (isGuest) {
+        recordGuestReading(moduleId, sectionIds, sectionId);
+        return;
+      }
       void saveReadingProgress({
         moduleId,
         sectionId,

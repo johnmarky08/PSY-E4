@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { AuthContext } from "@/lib/auth/guards";
+import type { AuthContext, ViewerContext } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { finalizeStaleAttempts } from "@/lib/server/quiz";
 import { weekStart } from "@/lib/dates/week";
@@ -120,12 +120,48 @@ export type LeaderboardRow = {
   is_me: boolean;
 };
 
+/**
+ * Guests may view the boards but the anon role can't call them: read them with the
+ * service role instead (migration 0027 allows it; is_me is then always false).
+ */
+function leaderboardClient(ctx: ViewerContext) {
+  return ctx.user ? ctx.supabase : createAdminClient();
+}
+
+/** Guests see only the top of each board; logging in shows the full board. */
+export const GUEST_LEADERBOARD_LIMIT = 5;
+
+/** "John Marky" -> "J*** M***", "jmarky" -> "J***". */
+export function maskLeaderboardName(name: string): string {
+  const words = name.trim().split(/[\s._-]+/).filter(Boolean);
+  if (words.length === 0) return "***";
+  return words
+    .slice(0, 3)
+    .map((w) => `${w.charAt(0).toUpperCase()}***`)
+    .join(" ");
+}
+
+/**
+ * Guest view of a board, applied on the server so full names and the rest of the list
+ * never reach the browser: top rows only, masked names, no user ids (the profile
+ * picture stays).
+ */
+function forViewer(ctx: ViewerContext, rows: LeaderboardRow[]): LeaderboardRow[] {
+  if (ctx.user) return rows;
+  return rows.slice(0, GUEST_LEADERBOARD_LIMIT).map((r) => ({
+    ...r,
+    user_id: `guest-view-${r.rank}`,
+    name: maskLeaderboardName(r.name),
+    is_me: false,
+  }));
+}
+
 export async function getLeaderboard(
-  ctx: AuthContext,
+  ctx: ViewerContext,
   opts: { challengeId?: string | null; period?: "all" | "weekly" },
 ): Promise<LeaderboardRow[]> {
   await finalizeStaleAttempts(null);
-  const { data, error } = await ctx.supabase.rpc("get_leaderboard", {
+  const { data, error } = await leaderboardClient(ctx).rpc("get_leaderboard", {
     p_challenge_id: opts.challengeId ?? null,
     p_period: opts.period ?? "all",
     p_limit: 50,
@@ -134,7 +170,7 @@ export async function getLeaderboard(
     console.error("[getLeaderboard]", error.message);
     return [];
   }
-  return (data ?? []) as LeaderboardRow[];
+  return forViewer(ctx, (data ?? []) as LeaderboardRow[]);
 }
 
 /**
@@ -143,10 +179,10 @@ export async function getLeaderboard(
  * Callers finalize stale attempts first (see getLeaderboard).
  */
 export async function getModuleLeaderboard(
-  ctx: AuthContext,
+  ctx: ViewerContext,
   moduleId: string,
 ): Promise<LeaderboardRow[]> {
-  const { data, error } = await ctx.supabase.rpc("get_module_leaderboard", {
+  const { data, error } = await leaderboardClient(ctx).rpc("get_module_leaderboard", {
     p_module_id: moduleId,
     p_limit: 50,
   });
@@ -154,7 +190,7 @@ export async function getModuleLeaderboard(
     console.error("[getModuleLeaderboard]", error.message);
     return [];
   }
-  return (data ?? []) as LeaderboardRow[];
+  return forViewer(ctx, (data ?? []) as LeaderboardRow[]);
 }
 
 export type ChallengeListItem = ChallengeRow & {
@@ -163,7 +199,7 @@ export type ChallengeListItem = ChallengeRow & {
 };
 
 /** Active challenges (RLS) with the caller's best score and weekly status. */
-export async function listActiveChallenges(ctx: AuthContext): Promise<ChallengeListItem[]> {
+export async function listActiveChallenges(ctx: ViewerContext): Promise<ChallengeListItem[]> {
   const { data: challenges } = await ctx.supabase
     .from("challenges")
     .select("id, title, description, question_types, question_count, time_limit_seconds, is_active, starts_at, ends_at")
@@ -173,12 +209,15 @@ export async function listActiveChallenges(ctx: AuthContext): Promise<ChallengeL
   const list = (challenges ?? []) as ChallengeRow[];
   if (list.length === 0) return [];
 
-  const { data: attempts } = await ctx.supabase
-    .from("quiz_attempts")
-    .select("challenge_id, score, duration_ms, counts_for_weekly, week_start")
-    .eq("user_id", ctx.user.id)
-    .eq("status", "finished")
-    .in("challenge_id", list.map((c) => c.id));
+  // Guests' runs are unranked and kept in the browser: no server history to show.
+  const { data: attempts } = ctx.user
+    ? await ctx.supabase
+        .from("quiz_attempts")
+        .select("challenge_id, score, duration_ms, counts_for_weekly, week_start")
+        .eq("user_id", ctx.user.id)
+        .eq("status", "finished")
+        .in("challenge_id", list.map((c) => c.id))
+    : { data: [] as { challenge_id: string; score: number; duration_ms: number | null; counts_for_weekly: boolean; week_start: string | null }[] };
 
   const thisWeek = weekStart();
   return list
@@ -195,7 +234,8 @@ export async function listActiveChallenges(ctx: AuthContext): Promise<ChallengeL
 }
 
 /** Recent attempts for the account history page. */
-export async function listMyAttempts(ctx: AuthContext, limit = 50) {
+export async function listMyAttempts(ctx: ViewerContext, limit = 50) {
+  if (!ctx.user) return [];
   const { data } = await ctx.supabase
     .from("quiz_attempts")
     .select("id, mode, status, started_at, finished_at, correct_count, question_count, score, challenge_id")
@@ -206,7 +246,8 @@ export async function listMyAttempts(ctx: AuthContext, limit = 50) {
 }
 
 /** Weak-spot summary (term names / question prompts) for the weak-spots page. */
-export async function getWeakSummary(ctx: AuthContext, moduleIds?: string[]) {
+export async function getWeakSummary(ctx: ViewerContext, moduleIds?: string[]) {
+  if (!ctx.user) return []; // weak spots need an account
   const { data } = await ctx.supabase.rpc("get_weak_items", { p_module_ids: moduleIds ?? null });
   const rows = (data ?? []) as { key_term_id: string | null; manual_question_id: string | null; misses: number }[];
   const termIds = rows.map((r) => r.key_term_id).filter((x): x is string => Boolean(x));

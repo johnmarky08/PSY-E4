@@ -25,6 +25,11 @@ import { ProgressRing } from "@/components/module/ProgressRing";
 import { DashboardPageSkeleton } from "@/components/ui/AnimatedSkeleton";
 import { Badge } from "@/components/ui/Badge";
 import { loadDashboardData } from "@/lib/data/dashboard";
+import { GuestPrompt } from "@/components/guest/GuestMode";
+import {
+  GuestContinueReading,
+  GuestLocalCount,
+} from "@/components/guest/GuestProgressViews";
 import {
   normalizeCourseName,
   PSYCHOLOGY_COURSE_NAME,
@@ -45,6 +50,8 @@ function formatQuestionType(qt: string) {
 
 async function DashboardContent() {
   const data = await loadDashboardData();
+  const profile = data.profile;
+  const isGuest = data.isGuest || !profile;
 
   const primaryReading = data.continueReading[0] ?? null;
   const primaryHref = primaryReading
@@ -112,15 +119,17 @@ async function DashboardContent() {
   ];
 
   const profileCourse =
-    normalizeCourseName(data.profile.course) || PSYCHOLOGY_COURSE_NAME;
+    normalizeCourseName(profile?.course) || PSYCHOLOGY_COURSE_NAME;
 
-  const profileSubline = [
-    profileCourse,
-    data.profile.year_level ? `Year ${data.profile.year_level}` : null,
-    data.profile.section ? `Section ${data.profile.section}` : null,
-  ]
-    .filter(Boolean)
-    .join(" / ");
+  const profileSubline = profile
+    ? [
+        profileCourse,
+        profile.year_level ? `Year ${profile.year_level}` : null,
+        profile.section ? `Section ${profile.section}` : null,
+      ]
+        .filter(Boolean)
+        .join(" / ")
+    : "Browsing as a guest. Your progress is saved on this device only.";
 
   return (
     <div className="w-full max-w-full overflow-x-clip sm:pb-14">
@@ -145,7 +154,7 @@ async function DashboardContent() {
             </div>
 
             <h1 className="mt-1.5 text-xl font-bold text-white sm:mt-2 sm:text-2xl lg:text-[1.75rem]">
-              Welcome back, {data.profile.display_name}
+              {profile ? `Welcome back, ${profile.display_name}` : "Welcome to PSY E4"}
             </h1>
             <p className="mt-1 break-words text-xs leading-relaxed text-[#CFE1B9]/85 sm:text-sm">
               {profileSubline}
@@ -176,6 +185,14 @@ async function DashboardContent() {
       {/* ELEVATED SHEET - Mobile full-bleed rounded-t sheet -> sm+/lg+ 4.webp floating card */}
       <div className="relative z-10 -mt-5 w-full max-w-full sm:mx-auto sm:-mt-12 sm:max-w-7xl sm:px-6 lg:px-8">
         <div className="min-w-0 w-full max-w-full rounded-t-[26px] border-t border-[#ddead1] bg-white px-4 pb-8 pt-6 shadow-sheet sm:rounded-3xl sm:border sm:p-8 sm:shadow-card">
+          {isGuest && (
+            <GuestPrompt
+              compact
+              className="mb-6"
+              title="You're browsing as a guest"
+              message="Everything works, and your progress is saved on this device. Create an account or log in to keep it everywhere and join the leaderboard."
+            />
+          )}
           {/* SPOTLIGHT - Pattern 3: Scroll Triggered + Pattern 5: Zoom on Scroll */}
           <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-12 lg:gap-8">
             <div data-sr="up" className="min-w-0 space-y-4 md:col-span-7">
@@ -206,7 +223,7 @@ async function DashboardContent() {
                       </strong>{" "}
                       with{" "}
                       <strong className="font-semibold text-[#245A1F]">
-                        {data.dueFlashcards} flashcards
+                        {isGuest ? <GuestLocalCount kind="due" /> : data.dueFlashcards} flashcards
                       </strong>{" "}
                       ready for spaced-repetition review today.
                     </>
@@ -240,7 +257,7 @@ async function DashboardContent() {
                 >
                   <Layers className="h-4 w-4 shrink-0" strokeWidth={1.9} aria-hidden="true" />
                   <span>
-                    Flashcards ({data.dueFlashcards})
+                    Flashcards ({isGuest ? <GuestLocalCount kind="due" /> : data.dueFlashcards})
                   </span>
                 </Link>
               </div>
@@ -261,7 +278,7 @@ async function DashboardContent() {
                     Reading
                   </p>
                   <p className="mt-0.5 text-lg font-bold text-[#0F2E12] sm:text-xl">
-                    {data.continueReading.length}
+                    {isGuest ? <GuestLocalCount kind="reading" /> : data.continueReading.length}
                   </p>
                   <p className="hidden text-[11px] text-[#606F49] sm:block">
                     In progress
@@ -277,7 +294,7 @@ async function DashboardContent() {
                     Due
                   </p>
                   <p className="mt-0.5 text-lg font-bold text-[#245A1F] sm:text-xl">
-                    {data.dueFlashcards}
+                    {isGuest ? <GuestLocalCount kind="due" /> : data.dueFlashcards}
                   </p>
                   <p className="hidden text-[11px] text-[#606F49] sm:block">
                     Review deck
@@ -427,7 +444,11 @@ async function DashboardContent() {
                   </Link>
                 </div>
 
-                {data.continueReading.length === 0 ? (
+                {isGuest ? (
+                  <GuestContinueReading
+                    modules={data.libraryModules.map((m) => ({ id: m.id, slug: m.slug, title: m.title }))}
+                  />
+                ) : data.continueReading.length === 0 ? (
                   <div className="rounded-2xl border border-[#ddead1] bg-[#F8FAF6] p-4 text-xs text-[#606F49] sm:p-5 sm:text-sm">
                     <p className="font-semibold text-[#0F2E12]">
                       No modules in progress yet.
@@ -652,11 +673,18 @@ async function DashboardContent() {
                   </span>
                 </div>
 
-                <div data-sr="up">
+                <div data-sr="up" className="space-y-3">
                   <LeaderboardTable
                     rows={data.weeklyLeaderboard}
                     weeklyRank={data.weeklyRank}
                   />
+                  {isGuest && (
+                    <GuestPrompt
+                      compact
+                      title="To view the full leaderboard, log in"
+                      message="Guests see the top 5 with names hidden, and guest runs aren't ranked. Log in or create an account to see every rank and join the board."
+                    />
+                  )}
                 </div>
               </section>
 

@@ -2,8 +2,12 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { IS_PRODUCTION, IS_SUPABASE_CONFIGURED, SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/env";
 
-/** Paths reachable without a session. Everything else requires sign-in. */
-const PUBLIC_PREFIXES = ["/login", "/signup", "/forgot-password", "/reset-password", "/auth/"];
+/**
+ * Signing in is optional (guest mode): only these need an account. Everything else is
+ * open to guests, whose progress stays on their device. Admin pages 404 for
+ * non-admins in their own guard; sending guests to /login first is just friendlier.
+ */
+const ACCOUNT_PREFIXES = ["/account", "/admin", "/onboarding"];
 /** Guest-only pages: signed-in users are sent home. */
 const GUEST_ONLY = ["/login", "/signup", "/forgot-password"];
 
@@ -48,7 +52,7 @@ export async function updateSession(request: NextRequest) {
 
   if (pathname.startsWith("/api/")) return response; // route handlers do their own checks
 
-  if (!isSignedIn && !matches(pathname, PUBLIC_PREFIXES)) {
+  if (!isSignedIn && matches(pathname, ACCOUNT_PREFIXES)) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";

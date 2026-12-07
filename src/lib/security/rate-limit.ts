@@ -26,6 +26,10 @@ export const LIMITS = {
   submitAnswerUser: { limit: 240, window: 60 },
   adminUserOps: { limit: 60, window: 600 },
   lockBeaconIp: { limit: 300, window: 60 },
+  // Guests have no account, so their quizzes are limited per (often shared) IP.
+  guestStartAttemptIp: { limit: 600, window: 600 },
+  guestAnswerIp: { limit: 3000, window: 60 },
+  importGuestProgressUser: { limit: 10, window: 600 },
 } as const;
 
 export type LimitName = keyof typeof LIMITS;

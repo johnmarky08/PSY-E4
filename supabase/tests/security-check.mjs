@@ -96,10 +96,29 @@ await db.query(
   [draftSearchModuleId],
 );
 
-// ---- anon
+// ---- anon (guest mode, migration 0027: published content only, read-only)
 await as("anon");
-await expectError(`select * from modules`, [], /permission denied/, "anon cannot read modules");
-await expectError(`select public.get_leaderboard()`, [], /permission denied/, "anon cannot call leaderboard");
+ok((await db.query(`select id from modules`)).rows.length === 10, "guest sees the 10 published modules (not drafts)");
+ok((await db.query(`select id from modules where id=$1`, [draftSearchModuleId])).rows.length === 0, "guest cannot read draft modules");
+ok((await db.query(`select id from sections where module_id=$1`, [draftSearchModuleId])).rows.length === 0, "guest cannot read draft sections");
+ok((await db.query(`select id, term, definition from key_terms limit 1`)).rows.length === 1, "guest can read key-term reading columns");
+await expectError(`select accepted_answers from key_terms limit 1`, [], /permission denied/, "guest cannot read key-term grading columns");
+await expectError(`select id from manual_questions`, [], /permission denied/, "guest cannot read manual questions (answers)");
+await expectError(`select id from quiz_attempts`, [], /permission denied/, "guest cannot read attempts");
+await expectError(`select id from profiles`, [], /permission denied/, "guest cannot read profiles");
+await expectError(`select key from app_settings`, [], /permission denied/, "guest cannot read settings");
+await expectError(`select id from flashcard_progress`, [], /permission denied/, "guest cannot read progress");
+await expectError(`insert into modules (slug, title) values ('guest-x','x')`, [], /permission denied/, "guest cannot create modules");
+await expectError(`update modules set title='x'`, [], /permission denied/, "guest cannot edit modules");
+ok(
+  (await db.query(`select * from public.search_content('draftvisibilitymarker')`)).rows.length === 0,
+  "guest search never returns draft content",
+);
+await expectError(`select public.get_leaderboard()`, [], /permission denied/, "anon cannot call leaderboard (the server reads it for guests)");
+await as("service_role");
+ok(Array.isArray((await db.query(`select * from public.get_leaderboard(null, 'all', 10)`)).rows), "the server (service role) can read the leaderboard for guests");
+ok(Array.isArray((await db.query(`select * from public.get_module_leaderboard('e4000000-0000-4000-8000-000000000001', 10)`)).rows), "the server can read module leaderboards for guests");
+await as("anon");
 await expectError(`select id from public.site_themes`, [], /permission denied/, "anon cannot read site themes");
 await expectError(`select public.activate_site_theme('00000000-0000-4000-8000-000000000001')`, [], /permission denied/, "anon cannot activate a site theme");
 ok((await one(`select public.ping() as p`)).p === 1, "anon can ping (keep-alive)");

@@ -22,6 +22,8 @@ async function ChallengeResultsContent({
       expectedMode="challenge"
       serverResults={data.serverResults}
       isPreviewMode={data.isPreviewMode}
+      isGuestAttempt={data.isGuestAttempt}
+      isGuest={data.isGuest}
       previewTerms={data.previewTerms}
     />
   );

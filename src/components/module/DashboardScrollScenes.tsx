@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useIsGuest } from "@/components/guest/GuestMode";
+import { guestAwareProgress, useGuestReading } from "@/components/guest/GuestProgressViews";
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import type { LibraryModule } from "@/lib/data/modules";
@@ -568,6 +570,8 @@ export function ModuleHorizontalTrack({
 }: {
   modules: LibraryModule[];
 }) {
+  const isGuest = useIsGuest();
+  const guestReading = useGuestReading();
   if (modules.length <= 1) {
     return null;
   }
@@ -588,9 +592,10 @@ export function ModuleHorizontalTrack({
         className="pq-scroll-x flex w-full max-w-full min-w-0 snap-x snap-proximity gap-3 pb-3 pt-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3F7A2E] sm:gap-4"
       >
         {modules.map((module) => {
-          const percent = module.progress?.percent ?? 0;
-          const resumeHref = module.progress?.last_section_id
-            ? `/study/${module.slug}?s=${module.progress.last_section_id}`
+          const progress = guestAwareProgress(isGuest, guestReading, module.id, module.progress);
+          const percent = progress?.percent ?? 0;
+          const resumeHref = progress?.last_section_id
+            ? `/study/${module.slug}?s=${progress.last_section_id}`
             : `/study/${module.slug}`;
 
           return (

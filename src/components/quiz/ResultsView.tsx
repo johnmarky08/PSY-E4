@@ -30,6 +30,9 @@ import {
   getPreviewBreakdown,
 } from "@/lib/preview-store";
 import type { QuestionType } from "@/types/db";
+import { GuestPrompt } from "@/components/guest/GuestMode";
+import { startGuestQuiz } from "@/lib/guest/quiz-client";
+import { getGuestAttempt } from "@/lib/guest/store";
 
 type DisplayResults = Omit<ResultsData, "items"> & {
   items: EnrichedResultItem[] | null;
@@ -38,10 +41,16 @@ type DisplayResults = Omit<ResultsData, "items"> & {
 export function ResultsView({
   data,
   isPreviewMode = false,
+  isGuestAttempt = false,
+  isGuest = false,
   previewTerms = [],
 }: {
   data: DisplayResults;
   isPreviewMode?: boolean;
+  /** A guest attempt (device-only): retries start new guest quizzes. */
+  isGuestAttempt?: boolean;
+  /** No account: challenge runs are unranked, so show the join prompt. */
+  isGuest?: boolean;
   previewTerms?: PreviewTermWithModule[];
 }) {
   const router = useRouter();
@@ -73,6 +82,30 @@ export function ResultsView({
   function handleTryAgain() {
     setErrorMsg(null);
     startTransition(async () => {
+      if (isGuestAttempt) {
+        const types = ((attempt.question_types as QuestionType[])?.length
+          ? attempt.question_types
+          : ["multiple_choice", "identification", "true_false"]) as QuestionType[];
+        const created =
+          isChallenge && attempt.challenge_id
+            ? await startGuestQuiz({
+                mode: "challenge",
+                challengeId: attempt.challenge_id,
+                timeLimitSeconds: attempt.time_limit_seconds ?? undefined,
+              })
+            : await startGuestQuiz({
+                mode: "practice",
+                moduleIds: (attempt.module_ids as string[]) ?? [],
+                types,
+                count: attempt.question_count || 10,
+              });
+        if (!created.ok) {
+          setErrorMsg(created.message);
+          return;
+        }
+        router.push(isChallenge ? `/challenge/${created.attemptId}` : `/practice/${created.attemptId}`);
+        return;
+      }
       if (isPreviewMode) {
         const modIds = (attempt.module_ids as string[])?.length
           ? (attempt.module_ids as string[])
@@ -139,6 +172,33 @@ export function ResultsView({
   function handleRetryMissed() {
     setErrorMsg(null);
     startTransition(async () => {
+      if (isGuestAttempt) {
+        const missed = (items ?? []).filter((i) => !i.is_correct);
+        const onlyTermIds = Array.from(new Set(missed.map((i) => i.key_term_id).filter((x): x is string => Boolean(x))));
+        const onlyManualIds = Array.from(
+          new Set(missed.map((i) => i.manual_question_id).filter((x): x is string => Boolean(x))),
+        );
+        if (onlyTermIds.length + onlyManualIds.length === 0) {
+          setErrorMsg("Nothing to retry — you got everything right!");
+          return;
+        }
+        const created = await startGuestQuiz({
+          mode: "practice",
+          moduleIds: (attempt.module_ids as string[]) ?? [],
+          types: ((attempt.question_types as QuestionType[])?.length
+            ? attempt.question_types
+            : ["multiple_choice", "identification", "true_false"]) as QuestionType[],
+          count: Math.min(100, Math.max(5, onlyTermIds.length + onlyManualIds.length)),
+          onlyTermIds,
+          onlyManualIds,
+        });
+        if (!created.ok) {
+          setErrorMsg(created.message);
+          return;
+        }
+        router.push(`/practice/${created.attemptId}`);
+        return;
+      }
       if (isPreviewMode) {
         const missedTermIds = new Set(
           (items ?? [])
@@ -287,6 +347,17 @@ export function ResultsView({
             </Link>
           </div>
         </section>
+
+        {(isGuest || isGuestAttempt) && isChallenge && (
+          <GuestPrompt
+            title="This run isn't on the leaderboard"
+            message={
+              isGuest
+                ? "Guest challenge runs are practice only. Create an account or log in to join the leaderboard with your next run."
+                : "This run was played as a guest on this device, so it isn't ranked. Your next challenge run counts."
+            }
+          />
+        )}
 
         {/* REVIEW YOUR ANSWERS CARD (Quiz Results.png bottom card) */}
         <section
@@ -461,12 +532,16 @@ export function QuizResultsHost({
   expectedMode,
   serverResults,
   isPreviewMode,
+  isGuestAttempt = false,
+  isGuest = false,
   previewTerms,
 }: {
   attemptId: string;
   expectedMode: "practice" | "challenge";
   serverResults: DisplayResults | null;
   isPreviewMode: boolean;
+  isGuestAttempt?: boolean;
+  isGuest?: boolean;
   previewTerms: PreviewTermWithModule[];
 }) {
   const mounted = useMounted();
@@ -477,6 +552,77 @@ export function QuizResultsHost({
 
   if (!mounted) {
     return <div className="min-h-[70dvh] bg-[#0B220E]" />;
+  }
+
+  if (isGuestAttempt) {
+    const guest = getGuestAttempt(attemptId);
+    if (!guest || guest.status !== "finished") {
+      return (
+        <div className="min-h-[60dvh] bg-[#0B220E] px-4 py-16 text-center text-white">
+          <p className="text-base font-semibold">
+            {guest ? "This quiz isn't finished yet." : "Quiz results not found on this device."}
+          </p>
+          <Link
+            href={guest ? `/${expectedMode}/${guest.id}` : expectedMode === "challenge" ? "/challenge" : "/practice"}
+            className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white cursor-pointer"
+          >
+            <span>{guest ? "Back to the Quiz" : expectedMode === "challenge" ? "Back to Challenge Center" : "Back to Practice Center"}</span>
+          </Link>
+        </div>
+      );
+    }
+    // Challenge answers stay hidden while the challenge runs (as for accounts).
+    const answersHidden = guest.mode === "challenge" && guest.items.some((i) => i.correct_answer === null);
+    const guestDisplay: DisplayResults = {
+      attempt: {
+        id: guest.id,
+        user_id: "guest",
+        mode: guest.mode,
+        challenge_id: guest.challenge_id,
+        module_ids: guest.module_ids,
+        question_types: guest.question_types,
+        question_count: guest.question_count,
+        correct_count: guest.correct_count,
+        score: guest.score,
+        time_limit_seconds: guest.time_limit_seconds,
+        started_at: guest.started_at,
+        last_activity_at: guest.finished_at ?? guest.started_at,
+        finished_at: guest.finished_at,
+        duration_ms: guest.duration_ms,
+        status: "finished",
+        counts_for_weekly: false,
+        week_start: guest.started_at.slice(0, 10),
+      },
+      breakdown: guest.breakdown,
+      challenge: guest.challenge_id
+        ? { id: guest.challenge_id, title: guest.challenge_title ?? "Timed challenge", ends_at: null }
+        : null,
+      answersRevealAt: null,
+      items: answersHidden
+        ? null
+        : guest.items.map((i) => ({
+            id: i.id,
+            attempt_id: guest.id,
+            position: i.position,
+            type: i.type,
+            key_term_id: i.key_term_id,
+            manual_question_id: i.manual_question_id,
+            section_id: i.section_id,
+            prompt: i.prompt,
+            prompt_image_path: i.prompt_image_path,
+            choices: i.choices,
+            correct_answer: i.correct_answer ?? "",
+            accepted_answers: [],
+            explanation: i.explanation,
+            given_answer: i.given_answer,
+            is_correct: i.is_correct,
+            answered_at: guest.finished_at,
+            time_ms: null,
+            link: null,
+            moduleTitle: i.moduleTitle,
+          })),
+    };
+    return <ResultsView data={guestDisplay} isGuestAttempt isGuest={isGuest} />;
   }
 
   let stored = getPreviewAttemptById(attemptId);

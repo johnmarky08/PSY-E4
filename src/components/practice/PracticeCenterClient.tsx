@@ -16,6 +16,8 @@ import {
   Target,
 } from "lucide-react";
 import { startAttempt } from "@/actions/quiz";
+import { GuestPrompt } from "@/components/guest/GuestMode";
+import { startGuestQuiz } from "@/lib/guest/quiz-client";
 import { AnimatedSelect } from "@/components/ui/AnimatedSelect";
 import { CountUp } from "@/components/ui/MotionPrimitives";
 import type {
@@ -255,6 +257,22 @@ export function PracticeCenterClient({
         return;
       }
 
+      if (data.isGuest) {
+        // Guests: generated and graded by the server, kept on this device.
+        const created = await startGuestQuiz({
+          mode: "practice",
+          moduleIds: selectedModuleIds,
+          types: selectedTypes,
+          count: questionCount,
+        });
+        if (!created.ok) {
+          setErrorMsg(created.message);
+          return;
+        }
+        router.push(`/practice/${created.attemptId}`);
+        return;
+      }
+
       const res = await startAttempt({
         mode: "practice",
         moduleIds: selectedModuleIds,
@@ -368,6 +386,13 @@ export function PracticeCenterClient({
         </section>
 
         <div className="relative z-10 -mt-5 w-full max-w-full rounded-t-[26px] border-t border-[#ddead1] bg-[#FCFDFB] px-4 pb-12 pt-6 shadow-sheet sm:mx-auto sm:-mt-9 sm:max-w-5xl sm:rounded-3xl sm:border sm:p-8 sm:shadow-card">
+          {data.isGuest ? (
+            <GuestPrompt
+              title="Weak spots need an account"
+              message="Your weak-spot list is built from every quiz you take, across devices. Create an account or log in to start tracking the terms you miss. You can keep practicing as a guest meanwhile."
+            />
+          ) : (
+          <>
           {errorMsg && (
             <div
               role="alert"
@@ -451,6 +476,8 @@ export function PracticeCenterClient({
                 </li>
               ))}
             </ul>
+          )}
+          </>
           )}
         </div>
       </div>
@@ -810,6 +837,15 @@ export function PracticeCenterClient({
                 remove terms from this list.
               </p>
 
+              {data.isGuest ? (
+                <GuestPrompt
+                  compact
+                  className="mt-4"
+                  title="Needs an account"
+                  message="Create an account or log in to track the terms you miss."
+                />
+              ) : (
+              <>
               <p className="mt-4 text-sm font-medium text-[#0F2E12]">
                 <strong className="font-bold">{effectiveWeakSpots.length}</strong>{" "}
                 {effectiveWeakSpots.length === 1 ? "term" : "terms"} to revisit
@@ -843,6 +879,8 @@ export function PracticeCenterClient({
                   <span>Practice Weak Spots</span>
                 </button>
               </div>
+              </>
+              )}
               </div>
             </section>
             <section

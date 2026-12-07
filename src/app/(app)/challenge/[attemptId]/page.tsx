@@ -28,6 +28,7 @@ async function ChallengeAttemptContent({
       expectedMode="challenge"
       serverPlay={data.serverPlay}
       isPreviewMode={data.isPreviewMode}
+      isGuestAttempt={data.isGuestAttempt}
       previewTerms={data.previewTerms}
     />
   );

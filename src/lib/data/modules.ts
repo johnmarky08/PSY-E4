@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { AuthContext } from "@/lib/auth/guards";
+import type { ViewerContext } from "@/lib/auth/guards";
 import type { DifficultyLevel, ModuleRow, SectionRow } from "@/types/db";
 
 export type LibraryFilters = {
@@ -23,7 +23,7 @@ export type LibraryModule = Pick<
 };
 
 /** Library listing. Reads go through the cookie client, so RLS decides visibility. */
-export async function listLibraryModules(ctx: AuthContext, f: LibraryFilters = {}): Promise<LibraryModule[]> {
+export async function listLibraryModules(ctx: ViewerContext, f: LibraryFilters = {}): Promise<LibraryModule[]> {
   let subjectIds: string[] | null = null;
   if (f.category) {
     const { data: cat } = await ctx.supabase.from("categories").select("id").eq("slug", f.category).maybeSingle();
@@ -51,12 +51,15 @@ export async function listLibraryModules(ctx: AuthContext, f: LibraryFilters = {
   q = f.sort === "az" ? q.order("title") : q.order("published_at", { ascending: false, nullsFirst: false });
 
   // The caller's reading progress does not depend on the module list: fetch both at once.
+  // Guests have none on the server (theirs stays in the browser).
   const [{ data, error }, { data: progress }] = await Promise.all([
     q,
-    ctx.supabase
-      .from("reading_progress")
-      .select("module_id, percent, last_section_id, completed_at")
-      .eq("user_id", ctx.user.id),
+    ctx.user
+      ? ctx.supabase
+          .from("reading_progress")
+          .select("module_id, percent, last_section_id, completed_at")
+          .eq("user_id", ctx.user.id)
+      : Promise.resolve({ data: [] as { module_id: string; percent: number; last_section_id: string | null; completed_at: string | null }[] }),
   ]);
   if (error) {
     console.error("[listLibraryModules]", error.message);
@@ -94,7 +97,7 @@ export type ReaderModule = ModuleRow & {
 };
 
 /** Module for the reader. Admins can open drafts (RLS allows it); trashed modules are hidden. */
-export async function getReaderModule(ctx: AuthContext, slugOrId: { slug?: string; id?: string }): Promise<ReaderModule | null> {
+export async function getReaderModule(ctx: ViewerContext, slugOrId: { slug?: string; id?: string }): Promise<ReaderModule | null> {
   let q = ctx.supabase
     .from("modules")
     .select(
@@ -110,12 +113,14 @@ export async function getReaderModule(ctx: AuthContext, slugOrId: { slug?: strin
   const [{ data: sections }, { data: terms }, { data: progress }] = await Promise.all([
     ctx.supabase.from("sections").select("id, position, title, content").eq("module_id", mod.id).is("deleted_at", null).order("position"),
     ctx.supabase.from("key_terms").select("normalized").eq("module_id", mod.id).eq("is_enabled", true),
-    ctx.supabase
-      .from("reading_progress")
-      .select("percent, last_section_id")
-      .eq("user_id", ctx.user.id)
-      .eq("module_id", mod.id)
-      .maybeSingle(),
+    ctx.user
+      ? ctx.supabase
+          .from("reading_progress")
+          .select("percent, last_section_id")
+          .eq("user_id", ctx.user.id)
+          .eq("module_id", mod.id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
 
   const raw = mod as unknown as Omit<ReaderModule, "tags" | "subject"> & {
@@ -133,7 +138,7 @@ export async function getReaderModule(ctx: AuthContext, slugOrId: { slug?: strin
   };
 }
 
-export async function getLabels(ctx: AuthContext) {
+export async function getLabels(ctx: ViewerContext) {
   const [c, s, t] = await Promise.all([
     ctx.supabase.from("categories").select("id, name, slug, position").order("position").order("name"),
     ctx.supabase.from("subjects").select("id, category_id, name, slug, position").order("position").order("name"),
@@ -157,7 +162,7 @@ export type SearchHit = {
 };
 
 /** search_content results grouped by module. */
-export async function searchContent(ctx: AuthContext, q: string) {
+export async function searchContent(ctx: ViewerContext, q: string) {
   const query = q.trim().slice(0, 200);
   if (!query) return [];
   const { data, error } = await ctx.supabase.rpc("search_content", { q: query, p_limit: 30 });

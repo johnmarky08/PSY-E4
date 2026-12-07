@@ -9,6 +9,8 @@
 
 -- 1. Our tables (profiles first, so deleting users below doesn't hit triggers)
 drop table if exists
+  public.user_flashcards,
+  public.site_themes,
   public.audit_log,
   public.reading_progress,
   public.flashcard_progress,
@@ -59,7 +61,9 @@ begin
       'module_is_visible','attempt_items_visible','enforce_username_cooldown',
       'get_leaderboard','get_weak_items','get_most_missed_terms','search_content',
       'create_attempt','record_answer','finalize_attempt','finalize_stale_attempts',
-      'ping','save_module_content','duplicate_module','rate_limit_hit','rate_limit_reset'])
+      'ping','save_module_content','duplicate_module','rate_limit_hit','rate_limit_reset',
+      'get_module_leaderboard','is_site_theme_palette','activate_site_theme',
+      'protect_site_theme_presets'])
   loop
     execute format('drop function if exists %s cascade', f.sig);
   end loop;

@@ -16,6 +16,8 @@ import {
   Zap,
 } from "lucide-react";
 import { startAttempt } from "@/actions/quiz";
+import { GuestPrompt } from "@/components/guest/GuestMode";
+import { startGuestQuiz } from "@/lib/guest/quiz-client";
 import { AnimatedSelect } from "@/components/ui/AnimatedSelect";
 import {
   AnimatedContentSwap,
@@ -245,6 +247,22 @@ export function ChallengeCenterClient({
           timeLimitSeconds,
           challengeId: selectedChallenge.id,
           challengeTitle: selectedChallenge.title,
+        });
+        if (!created.ok) {
+          setErrorMsg(created.message);
+          return;
+        }
+        router.push(`/challenge/${created.attemptId}`);
+        return;
+      }
+
+      if (data.isGuest) {
+        // Guests play the real challenge, unranked; the run stays on this device.
+        const created = await startGuestQuiz({
+          mode: "challenge",
+          challengeId: selectedChallenge.id,
+          ...(chosenIds ? { moduleIds: chosenIds } : {}),
+          timeLimitSeconds,
         });
         if (!created.ok) {
           setErrorMsg(created.message);
@@ -657,6 +675,15 @@ export function ChallengeCenterClient({
                   run that included it.
                 </p>
               </div>
+            )}
+
+            {data.isGuest && (
+              <GuestPrompt
+                compact
+                className="mt-3.5"
+                title="To view the full leaderboard, log in"
+                message="Guests see the top 5 with names hidden. Log in or create an account to see every rank and names, and to join the board. Guest challenge runs aren't ranked."
+              />
             )}
 
             {data.isPreviewMode && (

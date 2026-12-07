@@ -1,7 +1,8 @@
 import "server-only";
 
 import { notFound } from "next/navigation";
-import { requireUserPage } from "@/lib/auth/guards";
+import { getPageViewer, type ViewerContext } from "@/lib/auth/guards";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { normalizeTerm } from "@/lib/content/normalize";
 import type { DocNode } from "@/lib/content/schema";
 import {
@@ -1136,7 +1137,7 @@ export async function loadStudyLibraryData(
     };
   }
 
-  const ctx = await requireUserPage("/study");
+  const ctx = await getPageViewer("/study");
   const queryText = filters.q?.trim() ?? "";
 
   const [modules, labels, sectionRowsRes, searchGroups] = await Promise.all([
@@ -1255,7 +1256,7 @@ export async function loadReaderModuleData(
     };
   }
 
-  const ctx = await requireUserPage(`/study/${slug}`);
+  const ctx = await getPageViewer(`/study/${slug}`);
   const [mod, libraryList] = await Promise.all([
     getReaderModule(ctx, { slug }),
     listLibraryModules(ctx, { sort: "az" }),
@@ -1272,12 +1273,15 @@ export async function loadReaderModuleData(
     mod.original_projection_path === `${mod.id}/projection.html`
       ? mod.original_projection_path
       : null;
+  // Guests can't read the private originals bucket themselves. The module was loaded
+  // through the guest read policy, so it is published: sign its files server-side.
+  const storage = ctx.user ? ctx.supabase.storage : createAdminClient().storage;
   const [sourceSigned, projectionSigned] = await Promise.all([
     originalSourcePath
-      ? ctx.supabase.storage.from("module-originals").createSignedUrl(originalSourcePath, 3600)
+      ? storage.from("module-originals").createSignedUrl(originalSourcePath, 3600)
       : Promise.resolve(null),
     projectionPath
-      ? ctx.supabase.storage.from("module-originals").createSignedUrl(projectionPath, 3600)
+      ? storage.from("module-originals").createSignedUrl(projectionPath, 3600)
       : Promise.resolve(null),
   ]);
 
@@ -1337,9 +1341,7 @@ function pickSuggestedTerms(terms: string[]): string[] {
 }
 
 /** Suggested search chips drawn from enabled key terms of published modules. */
-async function loadSuggestedTerms(
-  ctx: Awaited<ReturnType<typeof requireUserPage>>,
-): Promise<string[]> {
+async function loadSuggestedTerms(ctx: ViewerContext): Promise<string[]> {
   const { data, error } = await ctx.supabase
     .from("key_terms")
     .select("term, module:modules!inner(status, deleted_at)")
@@ -1379,7 +1381,7 @@ export async function loadSearchPageData(
     };
   }
 
-  const ctx = await requireUserPage("/search");
+  const ctx = await getPageViewer("/search");
   if (!query) {
     return {
       isPreviewMode: false,

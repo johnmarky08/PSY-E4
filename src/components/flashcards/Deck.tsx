@@ -23,9 +23,11 @@ import {
   deleteUserFlashcard,
   reviewFlashcard,
 } from "@/actions/progress";
+import { GuestPrompt, useIsGuest } from "@/components/guest/GuestMode";
+import { getGuestFlashcards, recordGuestFlashcardReview } from "@/lib/guest/store";
 import { AnimatedSelect } from "@/components/ui/AnimatedSelect";
 import { AnimatedContentSwap } from "@/components/ui/MotionPrimitives";
-import type { DeckCard, UserFlashcardType } from "@/lib/flashcards/leitner";
+import { orderDeck, type DeckCard, type UserFlashcardType } from "@/lib/flashcards/leitner";
 import { moduleImageUrl } from "@/lib/images/url";
 import {
   createPreviewUserFlashcard,
@@ -136,6 +138,8 @@ export function Deck({
 }) {
   const router = useRouter();
   const hydrated = useHydrated();
+  // Guests: boxes live on this device; personal flashcards need an account.
+  const isGuest = useIsGuest();
   const [mutationTick, setMutationTick] = useState(0);
 
   useEffect(() => {
@@ -215,6 +219,26 @@ export function Deck({
   const selectedCorrectAnswer = makerChoices.includes(makerBack)
     ? makerBack
     : makerChoices[0] ?? "";
+
+  useEffect(() => {
+    if (!isGuest) return;
+    // Order the deck by this device's boxes once they can be read (after hydration).
+    const syncGuestCards = () => {
+      const progress = getGuestFlashcards();
+      const merged = cards.map((item) => {
+        const state = progress[item.key];
+        return state ? { ...item, box: state.box, next_review_at: state.next_review_at } : item;
+      });
+      setQueue(
+        orderDeck(merged, {
+          reviewAll: !stillLearningOnly,
+          stillLearningOnly,
+        }) as EnrichedDeckCard[],
+      );
+    };
+    const frame = window.requestAnimationFrame(syncGuestCards);
+    return () => window.cancelAnimationFrame(frame);
+  }, [cards, isGuest, stillLearningOnly]);
 
   useEffect(() => {
     if (!isPreviewMode) return;
@@ -381,6 +405,22 @@ export function Deck({
       setMessage(null);
 
       startTransition(async () => {
+        if (isGuest && (card.key_term_id || card.manual_flashcard_id)) {
+          const { box: nextBox } = recordGuestFlashcardReview(card.key, result);
+          setFlipped(false);
+          setAnswerState(EMPTY_CARD_ANSWER_STATE);
+          setReviewedCount((n) => n + 1);
+          if (result === "know") setKnownCount((n) => n + 1);
+          setQueue((prev) => {
+            const [first, ...rest] = prev;
+            if (!first) return prev;
+            if (result === "learning") {
+              rest.splice(Math.min(3, rest.length), 0, { ...first, box: nextBox });
+            }
+            return rest;
+          });
+          return;
+        }
         if (isPreviewMode) {
           const nextBox = recordPreviewFlashcardReview(card.key, result);
           setFlipped(false);
@@ -430,7 +470,7 @@ export function Deck({
         });
       });
     },
-    [card, isPreviewMode, pending],
+    [card, isGuest, isPreviewMode, pending],
   );
 
   const handleCreateCustomCard = (event: React.FormEvent<HTMLFormElement>) => {
@@ -763,6 +803,14 @@ export function Deck({
             makerOpen ? "grid-rows-[1fr] opacity-100" : "pointer-events-none grid-rows-[0fr] opacity-0"
           }`}
         >
+          {isGuest ? (
+            <div className="min-h-0 overflow-hidden">
+              <GuestPrompt
+                title="Personal flashcards need an account"
+                message="Create an account or log in to write your own flashcards and keep them on every device. You can still review every module's flashcards as a guest."
+              />
+            </div>
+          ) : (
           <form
             onSubmit={handleCreateCustomCard}
             className={`min-h-0 overflow-hidden rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card transition-transform duration-300 ease-out sm:p-6 ${
@@ -930,6 +978,7 @@ export function Deck({
               </button>
             </div>
           </form>
+          )}
         </div>
 
         {message && (

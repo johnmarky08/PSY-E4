@@ -22,6 +22,8 @@ async function PracticeResultsContent({
       expectedMode="practice"
       serverResults={data.serverResults}
       isPreviewMode={data.isPreviewMode}
+      isGuestAttempt={data.isGuestAttempt}
+      isGuest={data.isGuest}
       previewTerms={data.previewTerms}
     />
   );

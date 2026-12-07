@@ -27,6 +27,8 @@ import {
   XCircle,
 } from "lucide-react";
 import { finishAttempt, submitAnswer } from "@/actions/quiz";
+import { answerGuestQuiz, finishGuestQuiz } from "@/lib/guest/quiz-client";
+import { getGuestAttempt } from "@/lib/guest/store";
 import { AnimatedContentSwap, BlurText } from "@/components/ui/MotionPrimitives";
 import type { PreviewTermWithModule } from "@/lib/data/practice";
 import { hasPassedAssessment } from "@/lib/quiz/score";
@@ -150,6 +152,7 @@ export function QuizPlayer({
   deadline,
   challengeTitle,
   isPreviewMode = false,
+  isGuestAttempt = false,
 }: {
   attemptId: string;
   items: QuizPlayItem[];
@@ -157,6 +160,8 @@ export function QuizPlayer({
   deadline: string | null;
   challengeTitle?: string | null;
   isPreviewMode?: boolean;
+  /** Guest attempt: kept on the device, graded by the server against its sealed key. */
+  isGuestAttempt?: boolean;
 }) {
   const router = useRouter();
   const isChallenge = mode === "challenge";
@@ -224,7 +229,18 @@ export function QuizPlayer({
     setError(null);
 
     try {
-      if (isPreviewMode) {
+      if (isGuestAttempt) {
+        const finished = await finishGuestQuiz(attemptId);
+        if (!finished.ok) {
+          finalizingQuizAttempts.delete(attemptId);
+          setError(finished.message);
+          return;
+        }
+        playAssessmentResultCue(
+          hasPassedAssessment(finished.attempt.correct_count, finished.attempt.question_count),
+          soundsEnabled,
+        );
+      } else if (isPreviewMode) {
         const finished = finishPreviewAttempt(attemptId);
         if (!finished) {
           finalizingQuizAttempts.delete(attemptId);
@@ -254,7 +270,7 @@ export function QuizPlayer({
       finalizingQuizAttempts.delete(attemptId);
       setError("Quiz could not be finished just now. Please try again.");
     }
-  }, [attemptId, isChallenge, isPreviewMode, router, soundsEnabled]);
+  }, [attemptId, isChallenge, isGuestAttempt, isPreviewMode, router, soundsEnabled]);
 
   const finalizeAndRedirect = useCallback(() => {
     startTransition(async () => {
@@ -286,6 +302,25 @@ export function QuizPlayer({
       setSelectedByItem((prev) => ({ ...prev, [item.id]: rawValue }));
 
       startTransition(async () => {
+        if (isGuestAttempt) {
+          const res = await answerGuestQuiz(attemptId, item.id, rawValue);
+          if (!res.ok) {
+            setError(res.message);
+            if (res.timeUp) await finishAttemptAndNavigate();
+            return;
+          }
+          setAnsweredIds((prev) => new Set(prev).add(item.id));
+          if (res.mode === "practice") {
+            playPracticeAnswerCue(res.feedback.isCorrect, soundsEnabled);
+            setFeedbackByItem((prev) => ({ ...prev, [item.id]: res.feedback }));
+          } else if (index >= items.length - 1) {
+            await finishAttemptAndNavigate();
+          } else {
+            setTypedAnswer("");
+            setIndex((prev) => Math.min(prev + 1, items.length - 1));
+          }
+          return;
+        }
         if (isPreviewMode) {
           const res = submitPreviewAnswer({
             attemptId,
@@ -349,6 +384,7 @@ export function QuizPlayer({
       attemptId,
       index,
       isChallenge,
+      isGuestAttempt,
       isPreviewMode,
       item,
       items.length,
@@ -790,10 +826,12 @@ export function QuizPlayHost({
   expectedMode,
   serverPlay,
   isPreviewMode,
+  isGuestAttempt = false,
   previewTerms,
 }: {
   attemptId: string;
   expectedMode: "practice" | "challenge";
+  isGuestAttempt?: boolean;
   serverPlay: {
     attempt: {
       id: string;
@@ -824,6 +862,55 @@ export function QuizPlayHost({
 
   if (!mounted) {
     return <div className="min-h-[calc(100dvh-4rem)] bg-[#0B220E]" />;
+  }
+
+  if (isGuestAttempt) {
+    const guest = getGuestAttempt(attemptId);
+    if (!guest || guest.status === "finished") {
+      return (
+        <div className="min-h-[60dvh] bg-[#0B220E] px-4 py-16 text-center text-white">
+          <p className="text-base font-semibold">
+            {guest ? "This quiz is already finished." : "This quiz session was not found on this device."}
+          </p>
+          <Link
+            href={
+              guest
+                ? `/${guest.mode === "challenge" ? "challenge" : "practice"}/${guest.id}/results`
+                : expectedMode === "challenge"
+                  ? "/challenge"
+                  : "/practice"
+            }
+            className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white cursor-pointer"
+          >
+            <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            <span>{guest ? "See Results" : "Start a New Quiz"}</span>
+          </Link>
+        </div>
+      );
+    }
+    return (
+      <QuizPlayer
+        attemptId={guest.id}
+        items={guest.items.map((i) => ({
+          id: i.id,
+          position: i.position,
+          type: i.type,
+          prompt: i.prompt,
+          prompt_image_path: i.prompt_image_path,
+          choices: i.choices,
+          given_answer: i.given_answer,
+          moduleTitle: i.moduleTitle,
+        }))}
+        mode={guest.mode}
+        deadline={
+          guest.mode === "challenge" && guest.time_limit_seconds
+            ? new Date(Date.parse(guest.started_at) + guest.time_limit_seconds * 1000).toISOString()
+            : null
+        }
+        challengeTitle={guest.challenge_title}
+        isGuestAttempt
+      />
+    );
   }
 
   let stored = getPreviewAttemptById(attemptId);

@@ -102,12 +102,16 @@ function AppNavInner({
   profile,
   dueFlashcardsCount = 0,
   isPreviewMode = false,
+  guestNav = false,
 }: {
   pathname: string;
   profile?: Profile | null;
   dueFlashcardsCount?: number;
   isPreviewMode?: boolean;
+  /** No account (guest mode, or the sign-in pages): show the full site navigation. */
+  guestNav?: boolean;
 }) {
+  const showTabs = Boolean(profile) || guestNav;
   const { effectivePathname, pendingPath, pendingRouteKey } = useOptimisticPathname(pathname);
   const loadingRoutePath =
     pendingPath ?? (pendingRouteKey ? pendingRouteKey.split("?")[0] : null);
@@ -115,7 +119,7 @@ function AppNavInner({
   const mobileNavShown = hiddenOnPath !== pathname;
 
   useEffect(() => {
-    if (!profile || typeof window === "undefined") return;
+    if (!showTabs || typeof window === "undefined") return;
 
     let lastY = window.scrollY || 0;
     let frame = 0;
@@ -145,7 +149,7 @@ function AppNavInner({
       window.removeEventListener("scroll", onScroll);
       if (frame) window.cancelAnimationFrame(frame);
     };
-  }, [profile, pathname]);
+  }, [showTabs, pathname]);
 
   const isSearchActive = effectivePathname === "/search";
   const isFlashcardsActive = effectivePathname === "/practice/flashcards";
@@ -164,7 +168,7 @@ function AppNavInner({
         <div className="mx-auto flex min-h-14 w-full max-w-7xl items-center justify-between gap-2.5 px-3.5 py-1.5 sm:gap-4 sm:px-6 md:h-16 md:py-0 lg:px-8">
           {/* Brand Identity: Official logo + PSY E4 name (safe mobile truncation prevents collisions) */}
           <Link
-            href={profile ? "/" : "/login"}
+            href="/"
             className="group flex min-h-11 min-w-0 shrink items-center gap-2 rounded-xl outline-none focus:outline-none focus-visible:outline-none sm:gap-2.5 cursor-pointer"
           >
             <PsyE4LogoMark size="sm" priority />
@@ -179,7 +183,7 @@ function AppNavInner({
           </Link>
 
           {/* Desktop/Tablet Center Primary Tabs (md+): tinted label border and separate active underline */}
-          {profile && (
+          {showTabs && (
             <nav
               aria-label="Primary"
               className="hidden h-16 items-center justify-center gap-1.5 md:flex lg:gap-2"
@@ -213,10 +217,11 @@ function AppNavInner({
           )}
 
           {/* Right Touch Controls: Balanced spacing, centered contents, light active highlight, zero click border box */}
-          {profile ? (
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-              <MainNavThemeToggle />
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <MainNavThemeToggle />
 
+            {showTabs && (
+              <>
               <Link
                 href="/search"
                 aria-label="Search modules and key terms"
@@ -260,7 +265,7 @@ function AppNavInner({
                 }
                 aria-current={isFlashcardsActive ? "page" : undefined}
                 aria-busy={loadingRoutePath === "/practice/flashcards" && pathname !== "/practice/flashcards"}
-                className={`cursor-pointer relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-center transition-colors duration-150 active:scale-95 outline-none focus:outline-none focus-visible:outline-none sm:h-10 sm:w-10 ${
+                className={`cursor-pointer relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-center transition-colors duration-150 active:scale-95 outline-none focus:outline-none focus-visible:outline-none sm:h-10 sm:w-10 ${profile ? "" : "max-sm:hidden"} ${
                   isFlashcardsActive
                     ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] text-[#0F2E12]"
                     : "text-[#CFE1B9] hover:bg-white/10 hover:text-white"
@@ -301,13 +306,14 @@ function AppNavInner({
                 )}
               </Link>
 
-              <UserMenu profile={profile} isPreviewMode={isPreviewMode} />
-            </div>
-          ) : (
-            /* Guest Auth Header Actions (/login, /signup, /forgot-password, /reset-password) */
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-              <MainNavThemeToggle />
+              </>
+            )}
 
+            {profile ? (
+              <UserMenu profile={profile} isPreviewMode={isPreviewMode} />
+            ) : (
+              /* No account: Sign In / Register (guest mode and the auth pages) */
+              <>
               {/* /login and /signup already have Sign In / Register tabs in the auth card */}
               {!isAuthTabPage && (
               <>
@@ -349,8 +355,9 @@ function AppNavInner({
               </Link>
               </>
               )}
-            </div>
-          )}
+              </>
+            )}
+          </div>
         </div>
 
         {/* Preview-mode 1-tap screen switcher */}
@@ -393,7 +400,7 @@ function AppNavInner({
       </header>
 
       {/* Mobile-First Fixed Bottom Thumb-Zone Bar: Light-green active pill + contrasting dark icon/text + centered contents */}
-      {profile && (
+      {showTabs && (
         <nav
           aria-label="Mobile primary navigation"
           data-nav-shown={mobileNavShown ? "true" : "false"}
@@ -450,6 +457,7 @@ function AppNavWithPathname(props: {
   profile?: Profile | null;
   dueFlashcardsCount?: number;
   isPreviewMode?: boolean;
+  guestNav?: boolean;
 }) {
   const pathname = usePathname() || "/";
   return <AppNavInner pathname={pathname} {...props} />;
@@ -459,6 +467,7 @@ export function AppNav(props: {
   profile?: Profile | null;
   dueFlashcardsCount?: number;
   isPreviewMode?: boolean;
+  guestNav?: boolean;
 }) {
   return (
     <Suspense fallback={<AppNavInner pathname="/" {...props} />}>

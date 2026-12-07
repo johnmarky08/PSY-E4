@@ -1,7 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
-import type { AuthContext } from "@/lib/auth/guards";
+import type { ViewerContext } from "@/lib/auth/guards";
 import { orderDeck, type DeckCard, type UserFlashcardType } from "@/lib/flashcards/leitner";
 
 /**
@@ -10,7 +10,7 @@ import { orderDeck, type DeckCard, type UserFlashcardType } from "@/lib/flashcar
  * remain governed by module visibility; personal cards are always owner-scoped.
  */
 export async function getDeck(
-  ctx: AuthContext,
+  ctx: ViewerContext,
   moduleIds: string[],
   opts: {
     reviewAll?: boolean;
@@ -20,6 +20,9 @@ export async function getDeck(
   } = {},
 ): Promise<DeckCard[]> {
   const ids = moduleIds.slice(0, 50);
+  // Guests have no saved boxes or personal cards on the server (theirs stay in the browser).
+  const user = ctx.user;
+  if (!user && opts.personalOnly) return [];
   if (ids.length === 0 && !opts.personalOnly) return [];
 
   const { data: modules } =
@@ -39,17 +42,19 @@ export async function getDeck(
     .map((m) => m.id as string);
 
   const emptyRows = () => Promise.resolve({ data: [] as Record<string, unknown>[] });
-  const personalQuery = opts.personalOnly || opts.includeAllPersonal
+  const personalQuery = !user
+    ? emptyRows()
+    : opts.personalOnly || opts.includeAllPersonal
     ? ctx.supabase
         .from("user_flashcards")
         .select("id, module_id, card_type, front, back, choices, explanation, box, next_review_at")
-        .eq("user_id", ctx.user.id)
+        .eq("user_id", user.id)
         .order("created_at", { ascending: false })
     : ids.length > 0
       ? ctx.supabase
           .from("user_flashcards")
           .select("id, module_id, card_type, front, back, choices, explanation, box, next_review_at")
-          .eq("user_id", ctx.user.id)
+          .eq("user_id", user.id)
           .in("module_id", ids)
           .order("created_at", { ascending: false })
       : emptyRows();
@@ -69,11 +74,11 @@ export async function getDeck(
           .in("module_id", manualIds)
           .order("position")
       : emptyRows(),
-    autoIds.length || manualIds.length
+    user && (autoIds.length || manualIds.length)
       ? ctx.supabase
           .from("flashcard_progress")
           .select("key_term_id, manual_flashcard_id, box, next_review_at")
-          .eq("user_id", ctx.user.id)
+          .eq("user_id", user.id)
       : emptyRows(),
     opts.personalOnly || opts.includeAllPersonal || ids.length > 0
       ? personalQuery
@@ -176,7 +181,8 @@ export async function getDeck(
 }
 
 /** Number of visible cards due now; private cards are owner-scoped by RLS. */
-export const countDueFlashcards = cache(async function countDueFlashcards(ctx: AuthContext): Promise<number> {
+export const countDueFlashcards = cache(async function countDueFlashcards(ctx: ViewerContext): Promise<number> {
+  if (!ctx.user) return 0; // a guest's due count is computed in the browser
   const dueAt = new Date().toISOString();
   const [terms, manualCards, personalCards] = await Promise.all([
     ctx.supabase

@@ -1,16 +1,18 @@
 import "server-only";
 
-import type { AuthContext } from "@/lib/auth/guards";
+import type { ViewerContext } from "@/lib/auth/guards";
 import { countDueFlashcards } from "./flashcards";
 import { getLeaderboard, listActiveChallenges } from "./quiz";
 
-export async function getHomeData(ctx: AuthContext) {
+export async function getHomeData(ctx: ViewerContext) {
+  const user = ctx.user;
   const [continueReading, dueFlashcards, weekly, challenges] = await Promise.all([
-    ctx.supabase
+    // A guest's reading progress lives in the browser.
+    !user ? Promise.resolve([]) : ctx.supabase
       .from("reading_progress")
       // Progress rows outlive soft-deleted modules; filter joined modules before LIMIT.
       .select("percent, last_section_id, updated_at, module:modules!inner(id, slug, title, status, deleted_at)")
-      .eq("user_id", ctx.user.id)
+      .eq("user_id", user.id)
       .eq("module.status", "published")
       .is("module.deleted_at", null)
       .lt("percent", 100)

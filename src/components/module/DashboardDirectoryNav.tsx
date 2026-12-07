@@ -19,6 +19,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { notifyWorking } from "@/components/ui/NavigationFeedback";
+import { useIsGuest } from "@/components/guest/GuestMode";
 import { getPreferredScrollBehavior } from "@/lib/scroll-behavior";
 
 export type DashboardDirectoryItem = {
@@ -83,6 +84,7 @@ export function DashboardDirectoryNav({
   items: DashboardDirectoryItem[];
   overallProgress: number;
 }) {
+  const isGuest = useIsGuest();
   const [entered, setEntered] = useState(false);
   const [activeIdx, setActiveIdx] = useState(0);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
@@ -393,12 +395,15 @@ export function DashboardDirectoryNav({
       <div className="border-t border-[#EEF3E9] bg-[#F8FAF6] px-5 py-4">
         <div className="flex items-center justify-between text-xs font-medium text-[#606F49]">
           <span className="font-semibold text-[#0F2E12]">Your Progress</span>
-          <Link
-            href="/account/progress"
-            className="font-semibold text-[#245A1F] hover:underline cursor-pointer"
-          >
-            View History
-          </Link>
+          {/* My Progress is an account page: hidden for guests. */}
+          {!isGuest && (
+            <Link
+              href="/account/progress"
+              className="font-semibold text-[#245A1F] hover:underline cursor-pointer"
+            >
+              View History
+            </Link>
+          )}
         </div>
         <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[#ddead1]">
           <div

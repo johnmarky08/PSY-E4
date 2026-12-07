@@ -3,7 +3,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { requireAdminPage, requireUserPage } from "@/lib/auth/guards";
+import { getPageViewer, requireAdminPage, requireUserPage } from "@/lib/auth/guards";
 import { countDueFlashcards } from "@/lib/data/flashcards";
 import { getHomeData } from "@/lib/data/home";
 import { getLabels, listLibraryModules, type LibraryModule } from "@/lib/data/modules";
@@ -19,8 +19,18 @@ export type ViewerSummary = {
   dueFlashcardsCount: number;
 };
 
+/** The app chrome's viewer: an account, or a guest (profile null, progress on the device). */
+export type AppViewerSummary = {
+  profile: Profile | null;
+  isGuest: boolean;
+  isPreviewMode: boolean;
+  dueFlashcardsCount: number;
+};
+
 export type DashboardPayload = {
-  profile: Profile;
+  /** null for guests. */
+  profile: Profile | null;
+  isGuest: boolean;
   isPreviewMode: boolean;
   continueReading: {
     id: string;
@@ -76,7 +86,7 @@ async function getPreviewProfile(): Promise<Profile> {
   };
 }
 
-const PREVIEW_DASHBOARD: Omit<DashboardPayload, "profile" | "isPreviewMode"> = {
+const PREVIEW_DASHBOARD: Omit<DashboardPayload, "profile" | "isPreviewMode" | "isGuest"> = {
   continueReading: [
     {
       id: "00000000-0000-4000-8000-000000001000",
@@ -259,6 +269,29 @@ export async function requireViewer(nextPath?: string): Promise<ViewerSummary> {
 }
 
 /**
+ * Viewer for the student app chrome. Signing in is optional: guests get profile null
+ * (see getPageViewer). Pages that need an account still call requireUserPage.
+ */
+export async function loadAppViewer(nextPath?: string): Promise<AppViewerSummary> {
+  if (!IS_PRODUCTION && !IS_SUPABASE_CONFIGURED) {
+    return {
+      profile: await getPreviewProfile(),
+      isGuest: false,
+      isPreviewMode: true,
+      dueFlashcardsCount: PREVIEW_DASHBOARD.dueFlashcards,
+    };
+  }
+  const viewer = await getPageViewer(nextPath);
+  return {
+    profile: viewer.profile,
+    isGuest: viewer.user === null,
+    isPreviewMode: false,
+    // The app chrome only needs the due-card badge (0 for guests: computed on the device).
+    dueFlashcardsCount: await countDueFlashcards(viewer),
+  };
+}
+
+/**
  * Guard for Admin `/admin/*` pages/layouts.
  * Matches `requireAdminPage()` in `src/lib/auth/guards.ts`: returns 404 (`notFound()`)
  * for non-admins so the admin area's existence is never revealed to students.
@@ -307,12 +340,13 @@ export async function loadDashboardData(): Promise<DashboardPayload> {
   if (!IS_PRODUCTION && !IS_SUPABASE_CONFIGURED) {
     return {
       profile: await getPreviewProfile(),
+      isGuest: false,
       isPreviewMode: true,
       ...PREVIEW_DASHBOARD,
     };
   }
 
-  const ctx = await requireUserPage();
+  const ctx = await getPageViewer();
   // getHomeData already loads the weekly leaderboard; reuse it instead of a second RPC.
   const [home, libraryModules, labels, recentAttempts] = await Promise.all([
     getHomeData(ctx),
@@ -324,6 +358,7 @@ export async function loadDashboardData(): Promise<DashboardPayload> {
 
   return {
     profile: ctx.profile,
+    isGuest: ctx.user === null,
     isPreviewMode: false,
     continueReading: home.continueReading,
     dueFlashcards: home.dueFlashcards,

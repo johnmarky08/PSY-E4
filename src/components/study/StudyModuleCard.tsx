@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useGuestAwareProgress } from "@/components/guest/GuestProgressViews";
 import Link from "next/link";
 import { ArrowRight, BookOpen, CheckCircle2 } from "lucide-react";
 import type { StudyLibraryItem } from "@/lib/data/study";
@@ -12,13 +13,14 @@ function formatDifficulty(level: string | null) {
 }
 
 export function StudyModuleCard({ module }: { module: StudyLibraryItem }) {
-  const percent = module.progress?.percent ?? 0;
+  const progress = useGuestAwareProgress(module.id, module.progress);
+  const percent = progress?.percent ?? 0;
   const isResuming = percent > 0 && percent < 100;
   const isCompleted = percent >= 100;
   const coverUrl = moduleImageUrl(module.cover_path);
   const [coverFailed, setCoverFailed] = useState(false);
-  const resumeHref = module.progress?.last_section_id
-    ? `/study/${module.slug}?s=${module.progress.last_section_id}`
+  const resumeHref = progress?.last_section_id
+    ? `/study/${module.slug}?s=${progress.last_section_id}`
     : `/study/${module.slug}`;
 
   const subjectLabel =

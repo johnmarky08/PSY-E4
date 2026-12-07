@@ -5,26 +5,40 @@ import { PageShell } from "@/components/layout/PageShell";
 import { CompactStatusSkeleton } from "@/components/ui/AnimatedSkeleton";
 import { TutorialOnboardingGate } from "@/components/tutorial/TutorialExperience";
 import { SessionWatcher } from "@/components/auth/SessionWatcher";
-import { requireViewer } from "@/lib/data/dashboard";
+import { loadAppViewer } from "@/lib/data/dashboard";
+import { GuestModeProvider } from "@/components/guest/GuestMode";
+import { GuestProgressImporter } from "@/components/guest/GuestProgressImporter";
 
 async function AuthedAppChrome({ children }: { children: React.ReactNode }) {
-  const viewer = await requireViewer();
+  // Signing in is optional: guests get the same pages, with progress on their device.
+  const viewer = await loadAppViewer();
+  const profile = viewer.profile;
 
   return (
-    <div className="flex min-h-dvh min-w-0 w-full max-w-full flex-col overflow-x-clip">
-      <AppNav
-        profile={viewer.profile}
-        dueFlashcardsCount={viewer.dueFlashcardsCount}
-        isPreviewMode={viewer.isPreviewMode}
-      />
-      <TutorialOnboardingGate
-        shouldPrompt={!viewer.isPreviewMode && !viewer.profile.tutorial_prompt_completed}
-        userId={viewer.profile.id}
-      />
-      {!viewer.isPreviewMode && <SessionWatcher />}
-      <PageShell className="flex-1">{children}</PageShell>
-      <Footer hasMobileBottomNav />
-    </div>
+    <GuestModeProvider isGuest={viewer.isGuest}>
+      <div className="flex min-h-dvh min-w-0 w-full max-w-full flex-col overflow-x-clip">
+        <AppNav
+          profile={profile}
+          dueFlashcardsCount={viewer.dueFlashcardsCount}
+          isPreviewMode={viewer.isPreviewMode}
+          guestNav={viewer.isGuest}
+        />
+        {profile && (
+          <TutorialOnboardingGate
+            shouldPrompt={!viewer.isPreviewMode && !profile.tutorial_prompt_completed}
+            userId={profile.id}
+          />
+        )}
+        {profile && !viewer.isPreviewMode && (
+          <>
+            <SessionWatcher />
+            <GuestProgressImporter />
+          </>
+        )}
+        <PageShell className="flex-1">{children}</PageShell>
+        <Footer hasMobileBottomNav />
+      </div>
+    </GuestModeProvider>
   );
 }
 
