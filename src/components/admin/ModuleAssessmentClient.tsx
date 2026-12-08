@@ -46,32 +46,86 @@ export function ModuleAssessmentClient({
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [deletingQuestionId, setDeletingQuestionId] = useState<string | null>(null);
-  const [deletingFlashcardId, setDeletingFlashcardId] = useState<string | null>(null);
-  const [awaitingQuestionRefresh, setAwaitingQuestionRefresh] = useState(false);
-  const [awaitingFlashcardRefresh, setAwaitingFlashcardRefresh] = useState(false);
+  const [selectedQuestionIds, setSelectedQuestionIds] = useState<string[]>([]);
+  const [selectedFlashcardIds, setSelectedFlashcardIds] = useState<string[]>([]);
+  const [deletingQuestionIds, setDeletingQuestionIds] = useState<string[]>([]);
+  const [deletingFlashcardIds, setDeletingFlashcardIds] = useState<string[]>([]);
+  const [deletingQuestionSource, setDeletingQuestionSource] = useState<"single" | "bulk" | null>(null);
+  const [deletingFlashcardSource, setDeletingFlashcardSource] = useState<"single" | "bulk" | null>(null);
+  const [awaitingQuestionRefresh, setAwaitingQuestionRefresh] = useState<{
+    deletedIds: string[];
+    failedIds: string[];
+    source: "single" | "bulk";
+    result: { kind: "error" | "notice"; message: string };
+  } | null>(null);
+  const [awaitingFlashcardRefresh, setAwaitingFlashcardRefresh] = useState<{
+    deletedIds: string[];
+    failedIds: string[];
+    source: "single" | "bulk";
+    result: { kind: "error" | "notice"; message: string };
+  } | null>(null);
+  const selectedQuestionCount = data.manualQuestions.filter((question) =>
+    selectedQuestionIds.includes(question.id),
+  ).length;
+  const selectedFlashcardCount = data.manualFlashcards.filter((flashcard) =>
+    selectedFlashcardIds.includes(flashcard.id),
+  ).length;
 
   useEffect(() => {
-    if (!deletingQuestionId || !awaitingQuestionRefresh) return;
-    if (data.manualQuestions.some((question) => question.id === deletingQuestionId)) return;
+    if (!awaitingQuestionRefresh) return;
+    if (awaitingQuestionRefresh.deletedIds.some((id) =>
+      data.manualQuestions.some((question) => question.id === id),
+    )) return;
 
-    const frame = window.requestAnimationFrame(() => {
-      setDeletingQuestionId(null);
-      setAwaitingQuestionRefresh(false);
+    let secondFrame: number | null = null;
+    const firstFrame = window.requestAnimationFrame(() => {
+      secondFrame = window.requestAnimationFrame(() => {
+        setDeletingQuestionIds([]);
+        setDeletingQuestionSource(null);
+        if (awaitingQuestionRefresh.source === "bulk") {
+          setSelectedQuestionIds(awaitingQuestionRefresh.failedIds);
+        }
+        if (awaitingQuestionRefresh.result.kind === "error") {
+          setError(awaitingQuestionRefresh.result.message);
+        } else {
+          setNotice(awaitingQuestionRefresh.result.message);
+        }
+        setAwaitingQuestionRefresh(null);
+      });
     });
-    return () => window.cancelAnimationFrame(frame);
-  }, [awaitingQuestionRefresh, data.manualQuestions, deletingQuestionId]);
+    return () => {
+      window.cancelAnimationFrame(firstFrame);
+      if (secondFrame !== null) window.cancelAnimationFrame(secondFrame);
+    };
+  }, [awaitingQuestionRefresh, data.manualQuestions]);
 
   useEffect(() => {
-    if (!deletingFlashcardId || !awaitingFlashcardRefresh) return;
-    if (data.manualFlashcards.some((flashcard) => flashcard.id === deletingFlashcardId)) return;
+    if (!awaitingFlashcardRefresh) return;
+    if (awaitingFlashcardRefresh.deletedIds.some((id) =>
+      data.manualFlashcards.some((flashcard) => flashcard.id === id),
+    )) return;
 
-    const frame = window.requestAnimationFrame(() => {
-      setDeletingFlashcardId(null);
-      setAwaitingFlashcardRefresh(false);
+    let secondFrame: number | null = null;
+    const firstFrame = window.requestAnimationFrame(() => {
+      secondFrame = window.requestAnimationFrame(() => {
+        setDeletingFlashcardIds([]);
+        setDeletingFlashcardSource(null);
+        if (awaitingFlashcardRefresh.source === "bulk") {
+          setSelectedFlashcardIds(awaitingFlashcardRefresh.failedIds);
+        }
+        if (awaitingFlashcardRefresh.result.kind === "error") {
+          setError(awaitingFlashcardRefresh.result.message);
+        } else {
+          setNotice(awaitingFlashcardRefresh.result.message);
+        }
+        setAwaitingFlashcardRefresh(null);
+      });
     });
-    return () => window.cancelAnimationFrame(frame);
-  }, [awaitingFlashcardRefresh, data.manualFlashcards, deletingFlashcardId]);
+    return () => {
+      window.cancelAnimationFrame(firstFrame);
+      if (secondFrame !== null) window.cancelAnimationFrame(secondFrame);
+    };
+  }, [awaitingFlashcardRefresh, data.manualFlashcards]);
 
   // Manual Question Form
   const [qType, setQType] = useState<QuestionType>("multiple_choice");
@@ -200,6 +254,154 @@ export function ModuleAssessmentClient({
     });
   }
 
+  function handleDeleteQuestions(questionIds: string[], source: "single" | "bulk" = "single") {
+    const targets = data.manualQuestions.filter((question) => questionIds.includes(question.id));
+    if (targets.length === 0) return;
+
+    startTransition(async () => {
+      const names = targets.slice(0, 3).map((question) => `“${question.prompt}”`).join(", ");
+      const more = targets.length > 3 ? ` and ${targets.length - 3} more` : "";
+      const ok = await dialog.confirm({
+        title: targets.length === 1 ? "Delete Question?" : `Delete ${targets.length} Questions?`,
+        message: targets.length === 1
+          ? "This custom question will be permanently deleted. This can't be undone."
+          : `${names}${more} will be permanently deleted. This can't be undone.`,
+        confirmLabel: targets.length === 1 ? "Delete Question" : `Delete ${targets.length} Questions`,
+        tone: "danger",
+      });
+      if (!ok) return;
+
+      const targetIds = targets.map((question) => question.id);
+      const deletedIds: string[] = [];
+      const failures: { id: string; message: string }[] = [];
+      setError(null);
+      setNotice(null);
+      setDeletingQuestionIds(targetIds);
+      setDeletingQuestionSource(source);
+      setAwaitingQuestionRefresh(null);
+
+      for (const question of targets) {
+        try {
+          const result = await deleteQuestion(question.id);
+          if (result.ok) deletedIds.push(question.id);
+          else failures.push({ id: question.id, message: result.message });
+        } catch (deleteError) {
+          failures.push({
+            id: question.id,
+            message: deleteError instanceof Error ? deleteError.message : "The delete request failed.",
+          });
+        }
+      }
+
+      if (source === "bulk") {
+        setSelectedQuestionIds(failures.length > 0 ? targetIds : []);
+      }
+      const result = failures.length > 0
+        ? {
+          kind: "error" as const,
+          message: `${deletedIds.length > 0 ? `${deletedIds.length} deleted. ` : ""}Could not delete ${failures.length} question${failures.length === 1 ? "" : "s"}. ${failures[0].message}`,
+        }
+        : {
+          kind: "notice" as const,
+          message: `${deletedIds.length} question${deletedIds.length === 1 ? "" : "s"} deleted.`,
+        };
+
+      if (deletedIds.length > 0) {
+        if (source === "bulk") setSelectedQuestionIds(targetIds);
+        setDeletingQuestionIds(deletedIds);
+        setAwaitingQuestionRefresh({
+          deletedIds,
+          failedIds: failures.map((failure) => failure.id),
+          source,
+          result,
+        });
+        router.refresh();
+      } else {
+        if (result.kind === "error") setError(result.message);
+        else setNotice(result.message);
+        setDeletingQuestionIds([]);
+        setDeletingQuestionSource(null);
+        if (source === "bulk") {
+          setSelectedQuestionIds(failures.map((failure) => failure.id));
+        }
+      }
+    });
+  }
+
+  function handleDeleteFlashcards(flashcardIds: string[], source: "single" | "bulk" = "single") {
+    const targets = data.manualFlashcards.filter((flashcard) => flashcardIds.includes(flashcard.id));
+    if (targets.length === 0) return;
+
+    startTransition(async () => {
+      const names = targets.slice(0, 3).map((flashcard) => `“${flashcard.front}”`).join(", ");
+      const more = targets.length > 3 ? ` and ${targets.length - 3} more` : "";
+      const ok = await dialog.confirm({
+        title: targets.length === 1 ? "Delete Flashcard?" : `Delete ${targets.length} Flashcards?`,
+        message: targets.length === 1
+          ? `"${targets[0].front}" will be permanently deleted. This can't be undone.`
+          : `${names}${more} will be permanently deleted. This can't be undone.`,
+        confirmLabel: targets.length === 1 ? "Delete Flashcard" : `Delete ${targets.length} Flashcards`,
+        tone: "danger",
+      });
+      if (!ok) return;
+
+      const targetIds = targets.map((flashcard) => flashcard.id);
+      const deletedIds: string[] = [];
+      const failures: { id: string; message: string }[] = [];
+      setError(null);
+      setNotice(null);
+      setDeletingFlashcardIds(targetIds);
+      setDeletingFlashcardSource(source);
+      setAwaitingFlashcardRefresh(null);
+
+      for (const flashcard of targets) {
+        try {
+          const result = await deleteFlashcard(flashcard.id);
+          if (result.ok) deletedIds.push(flashcard.id);
+          else failures.push({ id: flashcard.id, message: result.message });
+        } catch (deleteError) {
+          failures.push({
+            id: flashcard.id,
+            message: deleteError instanceof Error ? deleteError.message : "The delete request failed.",
+          });
+        }
+      }
+
+      if (source === "bulk") {
+        setSelectedFlashcardIds(failures.length > 0 ? targetIds : []);
+      }
+      const result = failures.length > 0
+        ? {
+          kind: "error" as const,
+          message: `${deletedIds.length > 0 ? `${deletedIds.length} deleted. ` : ""}Could not delete ${failures.length} flashcard${failures.length === 1 ? "" : "s"}. ${failures[0].message}`,
+        }
+        : {
+          kind: "notice" as const,
+          message: `${deletedIds.length} flashcard${deletedIds.length === 1 ? "" : "s"} deleted.`,
+        };
+
+      if (deletedIds.length > 0) {
+        if (source === "bulk") setSelectedFlashcardIds(targetIds);
+        setDeletingFlashcardIds(deletedIds);
+        setAwaitingFlashcardRefresh({
+          deletedIds,
+          failedIds: failures.map((failure) => failure.id),
+          source,
+          result,
+        });
+        router.refresh();
+      } else {
+        if (result.kind === "error") setError(result.message);
+        else setNotice(result.message);
+        setDeletingFlashcardIds([]);
+        setDeletingFlashcardSource(null);
+        if (source === "bulk") {
+          setSelectedFlashcardIds(failures.map((failure) => failure.id));
+        }
+      }
+    });
+  }
+
   return (
     <div className="space-y-5">
       {/* MODULE EDITOR TOP BAR */}
@@ -254,14 +456,14 @@ export function ModuleAssessmentClient({
         </div>
       )}
 
-      {pending && (
+      {(pending || awaitingQuestionRefresh !== null || awaitingFlashcardRefresh !== null) && (
         <div
           role="status"
           aria-live="polite"
           className="flex items-center gap-2 rounded-2xl border border-[#ddead1] bg-[#F8FAF6] px-4 py-3 text-xs font-semibold text-[#245A1F]"
         >
           <Loader2 className="h-4 w-4 shrink-0 animate-spin" strokeWidth={2} aria-hidden="true" />
-          <span>Saving assessment changes…</span>
+          <span>Updating assessment…</span>
         </div>
       )}
 
@@ -485,13 +687,66 @@ export function ModuleAssessmentClient({
             </form>
 
             {data.manualQuestions.length > 0 && (
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
+                <label className="inline-flex min-h-8 items-center gap-2 text-xs font-semibold text-[#4b6043]">
+                  <input
+                    type="checkbox"
+                    checked={selectedQuestionCount === data.manualQuestions.length}
+                    disabled={pending || deletingQuestionIds.length > 0 || deletingFlashcardIds.length > 0}
+                    onChange={() => setSelectedQuestionIds(
+                      selectedQuestionCount === data.manualQuestions.length
+                        ? []
+                        : data.manualQuestions.map((question) => question.id),
+                    )}
+                    aria-label="Select all manual questions"
+                    className="h-4 w-4 rounded accent-[#245A1F]"
+                  />
+                  Select all ({selectedQuestionCount})
+                </label>
+                {selectedQuestionCount > 0 && (
+                  <button
+                    type="button"
+                    disabled={pending || deletingQuestionIds.length > 0 || deletingFlashcardIds.length > 0}
+                    aria-busy={deletingQuestionSource === "bulk"}
+                    onClick={() => handleDeleteQuestions(
+                      data.manualQuestions
+                        .filter((question) => selectedQuestionIds.includes(question.id))
+                        .map((question) => question.id),
+                      "bulk",
+                    )}
+                    className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-red-700 px-3 text-[11px] font-semibold text-white hover:bg-red-800 disabled:opacity-50"
+                  >
+                    {deletingQuestionSource === "bulk" ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    Delete selected ({selectedQuestionCount})
+                  </button>
+                )}
+              </div>
+            )}
+
+            {data.manualQuestions.length > 0 && (
               <ul className="mt-6 divide-y divide-[#EEF3E9] border-t border-[#EEF3E9] pt-4">
                 {data.manualQuestions.map((q) => (
                   <li
                     key={q.id}
                     className="flex items-start justify-between gap-3 py-3.5"
                   >
-                    <div className="min-w-0">
+                    <input
+                      type="checkbox"
+                      checked={selectedQuestionIds.includes(q.id)}
+                      disabled={pending || deletingQuestionIds.length > 0 || deletingFlashcardIds.length > 0}
+                      onChange={() => setSelectedQuestionIds((current) =>
+                        current.includes(q.id)
+                          ? current.filter((id) => id !== q.id)
+                          : [...current, q.id],
+                      )}
+                      aria-label={`Select question for deletion: ${q.prompt}`}
+                      className="mt-1 h-4 w-4 shrink-0 rounded accent-[#245A1F]"
+                    />
+                    <div className="min-w-0 flex-1">
                       <span className="text-[11px] font-bold uppercase text-[#245A1F]">
                         {q.type.replace("_", " ")}
                         {q.is_hidden ? " · Hidden" : ""}
@@ -523,38 +778,13 @@ export function ModuleAssessmentClient({
                       </button>
                       <button
                         type="button"
-                        disabled={pending || deletingQuestionId !== null || deletingFlashcardId !== null}
-                        aria-busy={deletingQuestionId === q.id}
+                        disabled={pending || deletingQuestionIds.length > 0 || deletingFlashcardIds.length > 0}
+                        aria-busy={deletingQuestionIds.includes(q.id)}
                         aria-label="Delete question"
-                        onClick={() =>
-                          startTransition(async () => {
-                            const ok = await dialog.confirm({
-                              title: "Delete Question?",
-                              message: "This custom question will be permanently deleted. This can't be undone.",
-                              confirmLabel: "Delete Question",
-                              tone: "danger",
-                            });
-                            if (!ok) return;
-                            setDeletingQuestionId(q.id);
-                            setAwaitingQuestionRefresh(false);
-                            let waitingForRefresh = false;
-                            try {
-                              const result = await deleteQuestion(q.id);
-                              if (!result.ok) {
-                                setError(result.message);
-                                return;
-                              }
-                              waitingForRefresh = true;
-                              setAwaitingQuestionRefresh(true);
-                              router.refresh();
-                            } finally {
-                              if (!waitingForRefresh) setDeletingQuestionId(null);
-                            }
-                          })
-                        }
+                        onClick={() => handleDeleteQuestions([q.id])}
                         className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E8F1E3] text-[#245A1F] hover:bg-red-100 hover:text-red-700 cursor-pointer"
                       >
-                        {deletingQuestionId === q.id ? (
+                        {deletingQuestionIds.includes(q.id) ? (
                           <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
                         ) : (
                           <Trash2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
@@ -620,13 +850,66 @@ export function ModuleAssessmentClient({
           </form>
 
           {data.manualFlashcards.length > 0 && (
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
+              <label className="inline-flex min-h-8 items-center gap-2 text-xs font-semibold text-[#4b6043]">
+                <input
+                  type="checkbox"
+                  checked={selectedFlashcardCount === data.manualFlashcards.length}
+                  disabled={pending || deletingQuestionIds.length > 0 || deletingFlashcardIds.length > 0}
+                  onChange={() => setSelectedFlashcardIds(
+                    selectedFlashcardCount === data.manualFlashcards.length
+                      ? []
+                      : data.manualFlashcards.map((flashcard) => flashcard.id),
+                  )}
+                  aria-label="Select all manual flashcards"
+                  className="h-4 w-4 rounded accent-[#245A1F]"
+                />
+                Select all ({selectedFlashcardCount})
+              </label>
+              {selectedFlashcardCount > 0 && (
+                <button
+                  type="button"
+                  disabled={pending || deletingQuestionIds.length > 0 || deletingFlashcardIds.length > 0}
+                  aria-busy={deletingFlashcardSource === "bulk"}
+                  onClick={() => handleDeleteFlashcards(
+                    data.manualFlashcards
+                      .filter((flashcard) => selectedFlashcardIds.includes(flashcard.id))
+                      .map((flashcard) => flashcard.id),
+                    "bulk",
+                  )}
+                  className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-red-700 px-3 text-[11px] font-semibold text-white hover:bg-red-800 disabled:opacity-50"
+                >
+                  {deletingFlashcardSource === "bulk" ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  Delete selected ({selectedFlashcardCount})
+                </button>
+              )}
+            </div>
+          )}
+
+          {data.manualFlashcards.length > 0 && (
             <ul className="mt-6 divide-y divide-[#EEF3E9] border-t border-[#EEF3E9] pt-4">
               {data.manualFlashcards.map((fc) => (
                 <li
                   key={fc.id}
                   className="flex items-start justify-between gap-3 py-3.5"
                 >
-                  <div className="min-w-0">
+                  <input
+                    type="checkbox"
+                    checked={selectedFlashcardIds.includes(fc.id)}
+                    disabled={pending || deletingQuestionIds.length > 0 || deletingFlashcardIds.length > 0}
+                    onChange={() => setSelectedFlashcardIds((current) =>
+                      current.includes(fc.id)
+                        ? current.filter((id) => id !== fc.id)
+                        : [...current, fc.id],
+                    )}
+                    aria-label={`Select flashcard for deletion: ${fc.front}`}
+                    className="mt-1 h-4 w-4 shrink-0 rounded accent-[#245A1F]"
+                  />
+                  <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold text-[#0F2E12]">
                       {fc.front}
                     </p>
@@ -634,38 +917,13 @@ export function ModuleAssessmentClient({
                   </div>
                   <button
                     type="button"
-                    disabled={pending || deletingQuestionId !== null || deletingFlashcardId !== null}
-                    aria-busy={deletingFlashcardId === fc.id}
+                    disabled={pending || deletingQuestionIds.length > 0 || deletingFlashcardIds.length > 0}
+                    aria-busy={deletingFlashcardIds.includes(fc.id)}
                     aria-label="Delete flashcard"
-                    onClick={() =>
-                      startTransition(async () => {
-                        const ok = await dialog.confirm({
-                          title: "Delete Flashcard?",
-                          message: `"${fc.front}" will be permanently deleted. This can't be undone.`,
-                          confirmLabel: "Delete Flashcard",
-                          tone: "danger",
-                        });
-                        if (!ok) return;
-                        setDeletingFlashcardId(fc.id);
-                        setAwaitingFlashcardRefresh(false);
-                        let waitingForRefresh = false;
-                        try {
-                          const result = await deleteFlashcard(fc.id);
-                          if (!result.ok) {
-                            setError(result.message);
-                            return;
-                          }
-                          waitingForRefresh = true;
-                          setAwaitingFlashcardRefresh(true);
-                          router.refresh();
-                        } finally {
-                          if (!waitingForRefresh) setDeletingFlashcardId(null);
-                        }
-                      })
-                    }
+                    onClick={() => handleDeleteFlashcards([fc.id])}
                     className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E8F1E3] text-[#245A1F] hover:bg-red-100 hover:text-red-700 cursor-pointer"
                   >
-                    {deletingFlashcardId === fc.id ? (
+                    {deletingFlashcardIds.includes(fc.id) ? (
                       <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
                     ) : (
                       <Trash2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />

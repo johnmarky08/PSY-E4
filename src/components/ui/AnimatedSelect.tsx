@@ -346,7 +346,9 @@ export function AnimatedSelect({
               >
                 <Search
                   className={`pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 ${
-                    variant === "dark" ? "text-[#9FB88C]" : "text-[#606F49]"
+                    variant === "dark"
+                      ? "text-[#9FB88C]"
+                      : "text-[#606F49]"
                   }`}
                   strokeWidth={2}
                   aria-hidden="true"
@@ -361,7 +363,7 @@ export function AnimatedSelect({
                   }}
                   placeholder="Filter options..."
                   aria-label="Filter dropdown options"
-                  className={`h-8 w-full rounded-lg pl-8 pr-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-[#6CC25E] ${
+                  className={`pq-animated-select-search h-8 w-full rounded-lg pl-8 pr-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-[#6CC25E] ${
                     variant === "dark"
                       ? "bg-[#1F3A23] text-white placeholder:text-[#9FB88C]"
                       : "bg-[#F4F7F1] text-[#0F2E12] placeholder:text-[#606F49]"
@@ -386,7 +388,11 @@ export function AnimatedSelect({
               />
 
               {filteredOptions.length === 0 ? (
-                <p className="px-3 py-4 text-center text-xs text-[#606F49]">
+                <p className={`px-3 py-4 text-center text-xs ${
+                  variant === "dark"
+                    ? "text-[#9FB88C]"
+                    : "text-[#606F49]"
+                }`}>
                   No matching options
                 </p>
               ) : (

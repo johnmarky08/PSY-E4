@@ -146,11 +146,14 @@ export function AdminLabelsClient({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [deletingLabel, setDeletingLabel] = useState<{
+  const [deletingLabels, setDeletingLabels] = useState<{
     kind: "category" | "subject" | "tag";
-    id: string;
+    ids: string[];
+    awaitingRefresh: boolean;
+    source: "single" | "bulk";
+    failedIds: string[];
+    resultStatus: { kind: "ok" | "error"; text: string } | null;
   } | null>(null);
-  const [awaitingLabelRefresh, setAwaitingLabelRefresh] = useState(false);
   const [status, setStatusMsg] = useState<{
     kind: "ok" | "error";
     text: string;
@@ -160,28 +163,173 @@ export function AdminLabelsClient({
   const [subCategoryId, setSubCategoryId] = useState(categories[0]?.id ?? "");
   const [subName, setSubName] = useState("");
   const [tagName, setTagName] = useState("");
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([]);
+  const [selectedSubjectIds, setSelectedSubjectIds] = useState<string[]>([]);
+  const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
+
+  const selectedCategoryCount = categories.filter((category) =>
+    selectedCategoryIds.includes(category.id),
+  ).length;
+  const selectedSubjectCount = subjects.filter((subject) =>
+    selectedSubjectIds.includes(subject.id),
+  ).length;
+  const selectedTagCount = tags.filter((tag) =>
+    selectedTagIds.includes(tag.id),
+  ).length;
 
   useEffect(() => {
-    if (!deletingLabel || !awaitingLabelRefresh) return;
-    const stillPresent = deletingLabel.kind === "category"
-      ? categories.some((category) => category.id === deletingLabel.id)
-      : deletingLabel.kind === "subject"
-        ? subjects.some((subject) => subject.id === deletingLabel.id)
-        : tags.some((tag) => tag.id === deletingLabel.id);
+    if (!deletingLabels?.awaitingRefresh) return;
+    const stillPresent = deletingLabels.ids.some((id) =>
+      deletingLabels.kind === "category"
+        ? categories.some((category) => category.id === id)
+        : deletingLabels.kind === "subject"
+          ? subjects.some((subject) => subject.id === id)
+          : tags.some((tag) => tag.id === id),
+    );
     if (stillPresent) return;
 
-    const frame = window.requestAnimationFrame(() => {
-      setDeletingLabel(null);
-      setAwaitingLabelRefresh(false);
+    let secondFrame: number | null = null;
+    const firstFrame = window.requestAnimationFrame(() => {
+      secondFrame = window.requestAnimationFrame(() => {
+        if (deletingLabels.source === "bulk") {
+          if (deletingLabels.kind === "category") {
+            setSelectedCategoryIds(deletingLabels.failedIds);
+          } else if (deletingLabels.kind === "subject") {
+            setSelectedSubjectIds(deletingLabels.failedIds);
+          } else {
+            setSelectedTagIds(deletingLabels.failedIds);
+          }
+        }
+        if (deletingLabels.resultStatus) setStatusMsg(deletingLabels.resultStatus);
+        setDeletingLabels(null);
+      });
     });
-    return () => window.cancelAnimationFrame(frame);
-  }, [awaitingLabelRefresh, categories, deletingLabel, subjects, tags]);
+    return () => {
+      window.cancelAnimationFrame(firstFrame);
+      if (secondFrame !== null) window.cancelAnimationFrame(secondFrame);
+    };
+  }, [categories, deletingLabels, subjects, tags]);
+
+  function toggleLabelSelection(
+    id: string,
+    setSelectedIds: React.Dispatch<React.SetStateAction<string[]>>,
+  ) {
+    setSelectedIds((current) =>
+      current.includes(id)
+        ? current.filter((selectedId) => selectedId !== id)
+        : [...current, id],
+    );
+  }
+
+  function toggleAllLabelSelection(
+    ids: string[],
+    selectedIds: string[],
+    setSelectedIds: React.Dispatch<React.SetStateAction<string[]>>,
+  ) {
+    setSelectedIds(
+      ids.length > 0 && ids.every((id) => selectedIds.includes(id)) ? [] : ids,
+    );
+  }
+
+  function setSelectedIdsForKind(
+    kind: "category" | "subject" | "tag",
+    ids: string[],
+  ) {
+    if (kind === "category") setSelectedCategoryIds(ids);
+    else if (kind === "subject") setSelectedSubjectIds(ids);
+    else setSelectedTagIds(ids);
+  }
+
+  function confirmDeleteLabels(
+    kind: "category" | "subject" | "tag",
+    targets: { id: string; name: string }[],
+    source: "single" | "bulk" = "single",
+  ) {
+    if (targets.length === 0) return;
+    const labelName = kind === "category" ? "Category" : kind === "subject" ? "Subject" : "Tag";
+    const labelNamePlural = kind === "category" ? "Categories" : kind === "subject" ? "Subjects" : "Tags";
+    const statusLabel = kind === "category" ? "category" : kind === "subject" ? "subject" : "tag";
+    const statusLabelPlural = kind === "category" ? "categories" : kind === "subject" ? "subjects" : "tags";
+    const names = targets.slice(0, 3).map((target) => `“${target.name}”`).join(", ");
+    const more = targets.length > 3 ? ` and ${targets.length - 3} more` : "";
+
+    startTransition(async () => {
+      const ok = await dialog.confirm({
+        title: targets.length === 1
+          ? `Delete ${labelName}?`
+          : `Delete ${targets.length} ${labelNamePlural}?`,
+        message: kind === "tag"
+          ? `${names}${more} will be removed from every module that uses them. This can't be undone.`
+          : `${names}${more} will be permanently deleted. This can't be undone.`,
+        confirmLabel: targets.length === 1
+          ? `Delete ${labelName}`
+          : `Delete ${targets.length} ${labelNamePlural}`,
+        tone: "danger",
+      });
+      if (!ok) return;
+
+      const targetIds = targets.map((target) => target.id);
+      const deletedIds: string[] = [];
+      const failures: { id: string; message: string }[] = [];
+      setStatusMsg(null);
+      setDeletingLabels({
+        kind,
+        ids: targetIds,
+        awaitingRefresh: false,
+        source,
+        failedIds: [],
+        resultStatus: null,
+      });
+
+      for (const target of targets) {
+        try {
+          const result = await deleteLabel({ kind, id: target.id });
+          if (result.ok) deletedIds.push(target.id);
+          else failures.push({ id: target.id, message: result.message });
+        } catch (error) {
+          failures.push({
+            id: target.id,
+            message: error instanceof Error ? error.message : "The delete request failed.",
+          });
+        }
+      }
+
+      const resultStatus = failures.length > 0
+        ? {
+          kind: "error",
+          text: `${deletedIds.length > 0 ? `${deletedIds.length} deleted. ` : ""}Could not delete ${failures.length} ${failures.length === 1 ? statusLabel : statusLabelPlural}. ${failures[0].message}`,
+        } as const
+        : {
+          kind: "ok",
+          text: `${deletedIds.length} ${deletedIds.length === 1 ? statusLabel : statusLabelPlural} deleted.`,
+        } as const;
+
+      if (deletedIds.length > 0) {
+        if (source === "bulk") setSelectedIdsForKind(kind, targetIds);
+        setDeletingLabels({
+          kind,
+          ids: deletedIds,
+          awaitingRefresh: true,
+          source,
+          failedIds: failures.map((failure) => failure.id),
+          resultStatus,
+        });
+        router.refresh();
+      } else {
+        setStatusMsg(resultStatus);
+        if (source === "bulk") {
+          setSelectedIdsForKind(kind, failures.map((failure) => failure.id));
+        }
+        setDeletingLabels(null);
+      }
+    });
+  }
 
   return (
     <div className="space-y-5">
       <AdminWorkspaceTabs />
       <StatusBanner status={status} />
-      <PendingBanner active={pending} label="Updating labels…" />
+      <PendingBanner active={pending || Boolean(deletingLabels?.awaitingRefresh)} label="Updating labels…" />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {/* CATEGORIES */}
@@ -235,52 +383,67 @@ export function AdminLabelsClient({
             </button>
           </form>
 
-          <ul className="mt-4 divide-y divide-[#EEF3E9]">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+            <label className="inline-flex min-h-8 items-center gap-2 text-xs font-semibold text-[#4b6043]">
+              <input
+                type="checkbox"
+                checked={categories.length > 0 && selectedCategoryCount === categories.length}
+                disabled={pending || isPreviewMode || deletingLabels !== null || categories.length === 0}
+                onChange={() => toggleAllLabelSelection(categories.map((category) => category.id), selectedCategoryIds, setSelectedCategoryIds)}
+                aria-label="Select all categories"
+                className="h-4 w-4 rounded accent-[#245A1F]"
+              />
+              Select all ({selectedCategoryCount})
+            </label>
+            {selectedCategoryCount > 0 && (
+              <button
+                type="button"
+                disabled={pending || isPreviewMode || deletingLabels !== null}
+                aria-busy={deletingLabels?.kind === "category" && deletingLabels.source === "bulk"}
+                onClick={() => confirmDeleteLabels(
+                  "category",
+                  categories.filter((category) => selectedCategoryIds.includes(category.id)),
+                  "bulk",
+                )}
+                className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-red-700 px-3 text-[11px] font-semibold text-white hover:bg-red-800 disabled:opacity-50"
+              >
+                {deletingLabels?.kind === "category" && deletingLabels.source === "bulk" ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                Delete selected ({selectedCategoryCount})
+              </button>
+            )}
+          </div>
+          <ul className="divide-y divide-[#EEF3E9]">
             {categories.map((c) => (
               <li
                 key={c.id}
                 className="flex items-center justify-between gap-2 py-2.5 text-sm"
               >
-                <span className="min-w-0 flex-1 truncate font-medium text-[#0F2E12]" title={c.name}>
-                  {c.name}
-                </span>
+                <div className="flex min-w-0 flex-1 items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={selectedCategoryIds.includes(c.id)}
+                    disabled={pending || isPreviewMode || deletingLabels !== null}
+                    onChange={() => toggleLabelSelection(c.id, setSelectedCategoryIds)}
+                    aria-label={`Select category ${c.name}`}
+                    className="h-4 w-4 shrink-0 rounded accent-[#245A1F]"
+                  />
+                  <span className="min-w-0 flex-1 truncate font-medium text-[#0F2E12]" title={c.name}>
+                    {c.name}
+                  </span>
+                </div>
                 <button
                   type="button"
-                  disabled={pending || isPreviewMode || deletingLabel !== null}
-                  aria-busy={deletingLabel?.kind === "category" && deletingLabel.id === c.id}
+                  disabled={pending || isPreviewMode || deletingLabels !== null}
+                  aria-busy={deletingLabels?.kind === "category" && deletingLabels.ids.includes(c.id)}
                   aria-label={`Delete ${c.name}`}
-                  onClick={() =>
-                    startTransition(async () => {
-                      const ok = await dialog.confirm({
-                        title: "Delete Category?",
-                        message: `"${c.name}" will be deleted. This can't be undone.`,
-                        confirmLabel: "Delete Category",
-                        tone: "danger",
-                      });
-                      if (!ok) return;
-                      setDeletingLabel({ kind: "category", id: c.id });
-                      setAwaitingLabelRefresh(false);
-                      let waitingForRefresh = false;
-                      try {
-                        const res = await deleteLabel({
-                          kind: "category",
-                          id: c.id,
-                        });
-                        if (!res.ok)
-                          setStatusMsg({ kind: "error", text: res.message });
-                        else {
-                          waitingForRefresh = true;
-                          setAwaitingLabelRefresh(true);
-                          router.refresh();
-                        }
-                      } finally {
-                        if (!waitingForRefresh) setDeletingLabel(null);
-                      }
-                    })
-                  }
+                  onClick={() => confirmDeleteLabels("category", [{ id: c.id, name: c.name }])}
                   className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#606F49] hover:bg-red-50 hover:text-red-700 cursor-pointer"
                 >
-                  {deletingLabel?.kind === "category" && deletingLabel.id === c.id ? (
+                  {deletingLabels?.kind === "category" && deletingLabels.ids.includes(c.id) ? (
                     <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
                   ) : (
                     <Trash2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
@@ -356,7 +519,40 @@ export function AdminLabelsClient({
             </div>
           </form>
 
-          <ul className="mt-4 divide-y divide-[#EEF3E9]">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+            <label className="inline-flex min-h-8 items-center gap-2 text-xs font-semibold text-[#4b6043]">
+              <input
+                type="checkbox"
+                checked={subjects.length > 0 && selectedSubjectCount === subjects.length}
+                disabled={pending || isPreviewMode || deletingLabels !== null || subjects.length === 0}
+                onChange={() => toggleAllLabelSelection(subjects.map((subject) => subject.id), selectedSubjectIds, setSelectedSubjectIds)}
+                aria-label="Select all subjects"
+                className="h-4 w-4 rounded accent-[#245A1F]"
+              />
+              Select all ({selectedSubjectCount})
+            </label>
+            {selectedSubjectCount > 0 && (
+              <button
+                type="button"
+                disabled={pending || isPreviewMode || deletingLabels !== null}
+                aria-busy={deletingLabels?.kind === "subject" && deletingLabels.source === "bulk"}
+                onClick={() => confirmDeleteLabels(
+                  "subject",
+                  subjects.filter((subject) => selectedSubjectIds.includes(subject.id)),
+                  "bulk",
+                )}
+                className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-red-700 px-3 text-[11px] font-semibold text-white hover:bg-red-800 disabled:opacity-50"
+              >
+                {deletingLabels?.kind === "subject" && deletingLabels.source === "bulk" ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                Delete selected ({selectedSubjectCount})
+              </button>
+            )}
+          </div>
+          <ul className="divide-y divide-[#EEF3E9]">
             {subjects.map((s) => {
               const cat = categories.find((c) => c.id === s.category_id);
               return (
@@ -364,6 +560,14 @@ export function AdminLabelsClient({
                   key={s.id}
                   className="flex items-center justify-between gap-2 py-2.5 text-sm"
                 >
+                  <input
+                    type="checkbox"
+                    checked={selectedSubjectIds.includes(s.id)}
+                    disabled={pending || isPreviewMode || deletingLabels !== null}
+                    onChange={() => toggleLabelSelection(s.id, setSelectedSubjectIds)}
+                    aria-label={`Select subject ${s.name}`}
+                    className="h-4 w-4 shrink-0 rounded accent-[#245A1F]"
+                  />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium text-[#0F2E12]" title={s.name}>
                       {s.name}
@@ -376,41 +580,13 @@ export function AdminLabelsClient({
                   </div>
                   <button
                     type="button"
-                    disabled={pending || isPreviewMode || deletingLabel !== null}
-                    aria-busy={deletingLabel?.kind === "subject" && deletingLabel.id === s.id}
+                    disabled={pending || isPreviewMode || deletingLabels !== null}
+                    aria-busy={deletingLabels?.kind === "subject" && deletingLabels.ids.includes(s.id)}
                     aria-label={`Delete ${s.name}`}
-                    onClick={() =>
-                      startTransition(async () => {
-                        const ok = await dialog.confirm({
-                          title: "Delete Subject?",
-                          message: `"${s.name}" will be deleted. This can't be undone.`,
-                          confirmLabel: "Delete Subject",
-                          tone: "danger",
-                        });
-                        if (!ok) return;
-                        setDeletingLabel({ kind: "subject", id: s.id });
-                        setAwaitingLabelRefresh(false);
-                        let waitingForRefresh = false;
-                        try {
-                          const res = await deleteLabel({
-                            kind: "subject",
-                            id: s.id,
-                          });
-                          if (!res.ok)
-                            setStatusMsg({ kind: "error", text: res.message });
-                          else {
-                            waitingForRefresh = true;
-                            setAwaitingLabelRefresh(true);
-                            router.refresh();
-                          }
-                        } finally {
-                          if (!waitingForRefresh) setDeletingLabel(null);
-                        }
-                      })
-                    }
+                    onClick={() => confirmDeleteLabels("subject", [{ id: s.id, name: s.name }])}
                     className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#606F49] hover:bg-red-50 hover:text-red-700 cursor-pointer"
                   >
-                    {deletingLabel?.kind === "subject" && deletingLabel.id === s.id ? (
+                    {deletingLabels?.kind === "subject" && deletingLabels.ids.includes(s.id) ? (
                       <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
                     ) : (
                       <Trash2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
@@ -466,47 +642,63 @@ export function AdminLabelsClient({
           </button>
         </form>
 
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+          <label className="inline-flex min-h-8 items-center gap-2 text-xs font-semibold text-[#4b6043]">
+            <input
+              type="checkbox"
+              checked={tags.length > 0 && selectedTagCount === tags.length}
+              disabled={pending || isPreviewMode || deletingLabels !== null || tags.length === 0}
+              onChange={() => toggleAllLabelSelection(tags.map((tag) => tag.id), selectedTagIds, setSelectedTagIds)}
+              aria-label="Select all tags"
+              className="h-4 w-4 rounded accent-[#245A1F]"
+            />
+            Select all ({selectedTagCount})
+          </label>
+          {selectedTagCount > 0 && (
+            <button
+              type="button"
+              disabled={pending || isPreviewMode || deletingLabels !== null}
+              aria-busy={deletingLabels?.kind === "tag" && deletingLabels.source === "bulk"}
+              onClick={() => confirmDeleteLabels(
+                "tag",
+                tags.filter((tag) => selectedTagIds.includes(tag.id)),
+                "bulk",
+              )}
+              className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-red-700 px-3 text-[11px] font-semibold text-white hover:bg-red-800 disabled:opacity-50"
+            >
+              {deletingLabels?.kind === "tag" && deletingLabels.source === "bulk" ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              Delete selected ({selectedTagCount})
+            </button>
+          )}
+        </div>
+        <div className="mt-2 flex flex-wrap gap-2">
           {tags.map((t) => (
             <span
               key={t.id}
               className="inline-flex items-center gap-1.5 rounded-full border border-[#c7ddb5] bg-[#EEF3E9] py-1 pl-3 pr-1.5 text-xs font-semibold text-[#0F2E12]"
             >
+              <input
+                type="checkbox"
+                checked={selectedTagIds.includes(t.id)}
+                disabled={pending || isPreviewMode || deletingLabels !== null}
+                onChange={() => toggleLabelSelection(t.id, setSelectedTagIds)}
+                aria-label={`Select tag ${t.name}`}
+                className="h-3.5 w-3.5 shrink-0 rounded accent-[#245A1F]"
+              />
               <span>{t.name}</span>
               <button
                 type="button"
-                disabled={pending || isPreviewMode || deletingLabel !== null}
-                aria-busy={deletingLabel?.kind === "tag" && deletingLabel.id === t.id}
+                disabled={pending || isPreviewMode || deletingLabels !== null}
+                aria-busy={deletingLabels?.kind === "tag" && deletingLabels.ids.includes(t.id)}
                 aria-label={`Delete tag ${t.name}`}
-                onClick={() =>
-                  startTransition(async () => {
-                    const ok = await dialog.confirm({
-                      title: "Delete Tag?",
-                      message: `The tag "${t.name}" will be removed from every module that uses it.`,
-                      confirmLabel: "Delete Tag",
-                      tone: "danger",
-                    });
-                    if (!ok) return;
-                    setDeletingLabel({ kind: "tag", id: t.id });
-                    setAwaitingLabelRefresh(false);
-                    let waitingForRefresh = false;
-                    try {
-                      const res = await deleteLabel({ kind: "tag", id: t.id });
-                      if (!res.ok)
-                        setStatusMsg({ kind: "error", text: res.message });
-                      else {
-                        waitingForRefresh = true;
-                        setAwaitingLabelRefresh(true);
-                        router.refresh();
-                      }
-                    } finally {
-                      if (!waitingForRefresh) setDeletingLabel(null);
-                    }
-                  })
-                }
+                onClick={() => confirmDeleteLabels("tag", [{ id: t.id, name: t.name }])}
                 className="flex h-5 w-5 items-center justify-center rounded-full text-[#4b6043] hover:bg-red-100 hover:text-red-700 cursor-pointer"
               >
-                {deletingLabel?.kind === "tag" && deletingLabel.id === t.id ? (
+                {deletingLabels?.kind === "tag" && deletingLabels.ids.includes(t.id) ? (
                   <Loader2 className="h-3 w-3 animate-spin" strokeWidth={2} aria-hidden="true" />
                 ) : (
                   <Trash2 className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
@@ -565,11 +757,17 @@ export function AdminChallengesClient({
     if (!deletingChallengeId || !awaitingChallengeRefresh) return;
     if (challenges.some((challenge) => challenge.id === deletingChallengeId)) return;
 
-    const frame = window.requestAnimationFrame(() => {
-      setDeletingChallengeId(null);
-      setAwaitingChallengeRefresh(false);
+    let secondFrame: number | null = null;
+    const firstFrame = window.requestAnimationFrame(() => {
+      secondFrame = window.requestAnimationFrame(() => {
+        setDeletingChallengeId(null);
+        setAwaitingChallengeRefresh(false);
+      });
     });
-    return () => window.cancelAnimationFrame(frame);
+    return () => {
+      window.cancelAnimationFrame(firstFrame);
+      if (secondFrame !== null) window.cancelAnimationFrame(secondFrame);
+    };
   }, [awaitingChallengeRefresh, challenges, deletingChallengeId]);
 
   const saveChallengeTimer = (challengeId: string, rawValue: string) => {
@@ -594,7 +792,7 @@ export function AdminChallengesClient({
     <div className="space-y-5">
       <AdminWorkspaceTabs />
       <StatusBanner status={status} />
-      <PendingBanner active={pending} label="Updating challenge settings…" />
+      <PendingBanner active={pending || awaitingChallengeRefresh} label="Updating challenge settings…" />
 
       {/* CREATE TIMED CHALLENGE */}
       <section className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7">

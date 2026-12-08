@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import {
   Check,
   Copy,
@@ -312,6 +313,24 @@ function parsePreviewActiveThemeSnapshot(snapshot: string): SiteThemeRecord | nu
   }
 }
 
+function matchesRenderedTheme(expected: SiteThemeRecord, actual: SiteThemeRecord) {
+  const palettesMatch = (mode: Mode) =>
+    PALETTE_FIELDS.every(({ key }) => expected[mode][key] === actual[mode][key]);
+
+  return expected.id === actual.id &&
+    expected.name === actual.name &&
+    expected.description === actual.description &&
+    expected.sourcePresetKey === actual.sourcePresetKey &&
+    expected.presetKey === actual.presetKey &&
+    expected.isPreset === actual.isPreset &&
+    expected.lightSourceThemeId === actual.lightSourceThemeId &&
+    expected.darkSourceThemeId === actual.darkSourceThemeId &&
+    expected.lightSourceMode === actual.lightSourceMode &&
+    expected.darkSourceMode === actual.darkSourceMode &&
+    palettesMatch("light") &&
+    palettesMatch("dark");
+}
+
 export function AdminSiteThemesClient({
   isPreviewMode,
   siteThemeConnectionsReady = true,
@@ -325,6 +344,7 @@ export function AdminSiteThemesClient({
   savedThemes: SiteThemeRecord[];
   presets: SiteThemeRecord[];
 }) {
+  const router = useRouter();
   const previewThemesSnapshot = useSyncExternalStore(
     subscribePreviewThemeStore,
     getPreviewSiteThemesSnapshot,
@@ -385,7 +405,16 @@ export function AdminSiteThemesClient({
   const [status, setStatus] = useState<{ kind: "success" | "error" | "loading"; message: string } | null>(null);
   const [activatingThemeId, setActivatingThemeId] = useState<string | null>(null);
   const [deletingThemeIds, setDeletingThemeIds] = useState<string[]>([]);
+  const [savingThemePending, setSavingThemePending] = useState(false);
+  const [awaitingThemeRender, setAwaitingThemeRender] = useState<{
+    theme: SiteThemeRecord;
+    requireActive: boolean;
+    clearActivation: boolean;
+    clearSave: boolean;
+    message: string;
+  } | null>(null);
   const [pending, startTransition] = useTransition();
+  const themeUpdatePending = pending || savingThemePending || Boolean(awaitingThemeRender) || activatingThemeId !== null;
 
   // The status banner sits at the top of a long page; mirror results as toasts so they
   // are seen next to the button that was pressed (especially on mobile).
@@ -393,6 +422,46 @@ export function AdminSiteThemesClient({
     if (status?.kind === "success") toast.success(status.message);
     else if (status?.kind === "error") toast.error(status.message);
   }, [status]);
+
+  useEffect(() => {
+    if (!awaitingThemeRender) return;
+    const renderedThemeList = isPreviewMode
+      ? [...savedThemes, ...presets]
+      : [...serverSavedThemes, ...serverPresets];
+    const renderedTheme = renderedThemeList.find(
+      (theme) => theme.id === awaitingThemeRender.theme.id,
+    );
+    if (!renderedTheme || !matchesRenderedTheme(awaitingThemeRender.theme, renderedTheme)) return;
+    const renderedActiveTheme = isPreviewMode ? activeTheme : serverActiveTheme;
+    if (
+      awaitingThemeRender.requireActive &&
+      (renderedActiveTheme.id !== awaitingThemeRender.theme.id ||
+        !matchesRenderedTheme(awaitingThemeRender.theme, renderedActiveTheme))
+    ) return;
+
+    let secondFrame: number | null = null;
+    const firstFrame = window.requestAnimationFrame(() => {
+      secondFrame = window.requestAnimationFrame(() => {
+        if (awaitingThemeRender.clearActivation) setActivatingThemeId(null);
+        if (awaitingThemeRender.clearSave) setSavingThemePending(false);
+        setAwaitingThemeRender(null);
+        setStatus({ kind: "success", message: awaitingThemeRender.message });
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(firstFrame);
+      if (secondFrame !== null) window.cancelAnimationFrame(secondFrame);
+    };
+  }, [
+    activeTheme,
+    awaitingThemeRender,
+    isPreviewMode,
+    presets,
+    savedThemes,
+    serverActiveTheme,
+    serverPresets,
+    serverSavedThemes,
+  ]);
 
   const sources = useMemo(() => [...presets, ...savedThemes], [presets, savedThemes]);
   const editingTheme = savedThemes.find((theme) => theme.id === editingId) ?? null;
@@ -467,36 +536,51 @@ export function AdminSiteThemesClient({
       setDatabaseActiveTheme((current) => current.id === nextTheme.id ? nextTheme : current);
       setPreviewTheme((current) => current.id === nextTheme.id ? nextTheme : current);
     };
+    const restoreTheme = () => {
+      replaceDatabaseTheme(theme);
+      if (draftBeforeChange) {
+        setDraft((current) => ({
+          ...current,
+          [sourceIdField]: draftBeforeChange[sourceIdField],
+          [sourceModeField]: draftBeforeChange[sourceModeField],
+          sourcePresetKey: draftBeforeChange.sourcePresetKey,
+          [mode]: { ...draftBeforeChange[mode] },
+        }));
+      }
+    };
 
     replaceDatabaseTheme(optimisticTheme);
     setStatus({ kind: "loading", message: `Saving ${mode} mode connection for “${theme.name}”…` });
     startTransition(async () => {
-      const result = await updateSiteThemeConnection({
-        themeId: theme.id,
-        mode,
-        sourceThemeId,
-        sourceMode,
-      });
-      if (!result.ok) {
-        replaceDatabaseTheme(theme);
-        if (draftBeforeChange) {
-          setDraft((current) => ({
-            ...current,
-            [sourceIdField]: draftBeforeChange[sourceIdField],
-            [sourceModeField]: draftBeforeChange[sourceModeField],
-            sourcePresetKey: draftBeforeChange.sourcePresetKey,
-            [mode]: { ...draftBeforeChange[mode] },
-          }));
+      try {
+        const result = await updateSiteThemeConnection({
+          themeId: theme.id,
+          mode,
+          sourceThemeId,
+          sourceMode,
+        });
+        if (!result.ok) {
+          restoreTheme();
+          setStatus({ kind: "error", message: result.message });
+          return;
         }
-        setStatus({ kind: "error", message: result.message });
-        return;
+        replaceDatabaseTheme(result.data);
+        setAwaitingThemeRender({
+          theme: result.data,
+          requireActive: result.data.isActive,
+          clearActivation: false,
+          clearSave: false,
+          message: `${mode === "light" ? "Light" : "Dark"} mode connection saved for “${theme.name}”.`,
+        });
+        router.refresh();
+        invalidateRenderedRoutes();
+      } catch (error) {
+        restoreTheme();
+        setStatus({
+          kind: "error",
+          message: error instanceof Error ? error.message : "Could not save the theme connection.",
+        });
       }
-      replaceDatabaseTheme(result.data);
-      setStatus({
-        kind: "success",
-        message: `${mode === "light" ? "Light" : "Dark"} mode connection saved for “${theme.name}”.`,
-      });
-      invalidateRenderedRoutes();
     });
   }
 
@@ -573,8 +657,8 @@ export function AdminSiteThemesClient({
       return;
     }
 
-    startTransition(async () => {
-      if (isPreviewMode) {
+    if (isPreviewMode) {
+      startTransition(async () => {
         const id = editingId ?? crypto.randomUUID();
         const exists = savedThemes.some((theme) => theme.id === id);
         const next = recordFromDraft(id, input.data, exists ? editingTheme?.isActive ?? false : false);
@@ -586,20 +670,42 @@ export function AdminSiteThemesClient({
         if (next.isActive) setPreviewActiveSiteTheme(next);
         setStatus({ kind: "success", message: exists ? "Theme changes saved in this preview." : "Theme saved in this preview." });
         setEditingId(id);
-        return;
-      }
+      });
+      return;
+    }
 
-      const result = await saveSiteTheme(input.data);
-      if (!result.ok) {
-        setStatus({ kind: "error", message: result.message });
-        return;
+    setSavingThemePending(true);
+    setStatus({ kind: "loading", message: "Saving theme…" });
+    startTransition(async () => {
+      let waitingForRender = false;
+      try {
+        const result = await saveSiteTheme(input.data);
+        if (!result.ok) {
+          setStatus({ kind: "error", message: result.message });
+          return;
+        }
+        setDatabaseSavedThemes((current) => [result.data, ...current.filter((theme) => theme.id !== result.data.id)]);
+        setPreviewTheme(result.data);
+        if (result.data.isActive) setDatabaseActiveTheme(result.data);
+        setEditingId(result.data.id);
+        setAwaitingThemeRender({
+          theme: result.data,
+          requireActive: result.data.isActive,
+          clearActivation: false,
+          clearSave: true,
+          message: "Theme saved.",
+        });
+        waitingForRender = true;
+        router.refresh();
+        invalidateRenderedRoutes();
+      } catch (error) {
+        setStatus({
+          kind: "error",
+          message: error instanceof Error ? error.message : "Could not save the theme.",
+        });
+      } finally {
+        if (!waitingForRender) setSavingThemePending(false);
       }
-      setDatabaseSavedThemes((current) => [result.data, ...current.filter((theme) => theme.id !== result.data.id)]);
-      setPreviewTheme(result.data);
-      if (result.data.isActive) setDatabaseActiveTheme(result.data);
-      setEditingId(result.data.id);
-      setStatus({ kind: "success", message: "Theme saved." });
-      invalidateRenderedRoutes();
     });
   }
 
@@ -645,16 +751,25 @@ export function AdminSiteThemesClient({
   }
 
   async function handleActivate(theme: SiteThemeRecord) {
-    setStatus(null);
+    setStatus({ kind: "loading", message: `Applying “${theme.name}”…` });
     setActivatingThemeId(theme.id);
     startTransition(async () => {
+      let waitingForRender = false;
       try {
         if (isPreviewMode) {
           setPreviewActiveSiteTheme(theme);
           const next = savedThemes.map((item) => ({ ...item, isActive: item.id === theme.id }));
           setPreviewSiteThemes(next);
-          setPreviewTheme({ ...theme, isActive: true });
-          setStatus({ kind: "success", message: `“${theme.name}” is now active in this preview.` });
+          const updated = { ...theme, isActive: true };
+          setPreviewTheme(updated);
+          setAwaitingThemeRender({
+            theme: updated,
+            requireActive: true,
+            clearActivation: true,
+            clearSave: false,
+            message: `“${theme.name}” is now active in this preview.`,
+          });
+          waitingForRender = true;
           return;
         }
         const result = await activateSiteTheme({ themeId: theme.id });
@@ -662,15 +777,24 @@ export function AdminSiteThemesClient({
           setStatus({ kind: "error", message: result.message });
           return;
         }
-        const next = savedThemes.map((item) => ({ ...item, isActive: item.id === theme.id }));
         const updated = { ...theme, isActive: true };
-        setDatabaseSavedThemes(next);
-        setDatabaseActiveTheme(updated);
-        setPreviewTheme(updated);
-        setStatus({ kind: "success", message: `“${theme.name}” is now active across the site.` });
+        setAwaitingThemeRender({
+          theme: updated,
+          requireActive: true,
+          clearActivation: true,
+          clearSave: false,
+          message: `“${theme.name}” is now active across the site.`,
+        });
+        waitingForRender = true;
+        router.refresh();
         invalidateRenderedRoutes();
+      } catch (error) {
+        setStatus({
+          kind: "error",
+          message: error instanceof Error ? error.message : "Could not apply the site theme.",
+        });
       } finally {
-        setActivatingThemeId(null);
+        if (!waitingForRender) setActivatingThemeId(null);
       }
     });
   }
@@ -775,7 +899,7 @@ export function AdminSiteThemesClient({
               onChange={(sourceSelection) => selectModeSource(mode, sourceSelection)}
               options={modeSourceOptions(sources, mode, palette)}
               placeholder={`Select a ${mode} palette source`}
-              disabled={pending || (!isPreviewMode && !siteThemeConnectionsReady)}
+              disabled={themeUpdatePending || (!isPreviewMode && !siteThemeConnectionsReady)}
               size="sm"
               variant="subtle"
               searchableThreshold={8}
@@ -928,8 +1052,8 @@ export function AdminSiteThemesClient({
               <div className="mt-3"><ThemeSwatches theme={preset} /></div>
               <div className="mt-auto grid grid-cols-2 gap-2 pt-4 sm:flex sm:flex-wrap">
                 <button type="button" onClick={() => previewThemeNow(preset, "light")} className="inline-flex min-h-10 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-[#c7ddb5] bg-white px-3 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] sm:flex-1 cursor-pointer"><Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Preview</button>
-                {preset.id !== activeTheme.id && <button type="button" disabled={pending} aria-busy={activatingThemeId === preset.id} onClick={() => void handleActivate(preset)} className="inline-flex min-h-10 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-[#c7ddb5] bg-white px-3 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] disabled:opacity-50 sm:flex-1 cursor-pointer">{activatingThemeId === preset.id ? <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" /> : <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />} Make active</button>}
-                <button type="button" disabled={pending || (!isPreviewMode && !siteThemeConnectionsReady)} onClick={() => void handleCopy(preset)} className="col-span-2 inline-flex min-h-10 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[#245A1F] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E] disabled:opacity-60 sm:col-span-1 sm:flex-1 cursor-pointer"><Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Copy &amp; customize</button>
+                {(preset.id !== activeTheme.id || activatingThemeId === preset.id) && <button type="button" disabled={themeUpdatePending} aria-busy={activatingThemeId === preset.id} onClick={() => void handleActivate(preset)} className="inline-flex min-h-10 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-[#c7ddb5] bg-white px-3 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] disabled:opacity-50 sm:flex-1 cursor-pointer">{activatingThemeId === preset.id ? <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" /> : <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />} Make active</button>}
+                <button type="button" disabled={themeUpdatePending || (!isPreviewMode && !siteThemeConnectionsReady)} onClick={() => void handleCopy(preset)} className="col-span-2 inline-flex min-h-10 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[#245A1F] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E] disabled:opacity-60 sm:col-span-1 sm:flex-1 cursor-pointer"><Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Copy &amp; customize</button>
               </div>
             </article>
           ))}
@@ -941,7 +1065,7 @@ export function AdminSiteThemesClient({
           <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#606F49]">Your Designs</p><h3 className="mt-1 text-lg font-bold text-[#0F2E12]">Saved themes <span className="text-sm font-semibold text-[#606F49]">({savedThemes.length})</span></h3></div>
           <div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:flex sm:flex-wrap sm:items-center sm:justify-end">
             {savedThemes.length > 0 && <button type="button" onClick={toggleAllSaved} className="inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-xl border border-[#c7ddb5] bg-[#F8FAF6] px-3 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] cursor-pointer">{selectedCount === savedThemes.length ? "Clear selection" : "Select all"}</button>}
-            {selectedCount > 0 && <button type="button" disabled={pending} aria-busy={deletingThemeIds.length > 0} onClick={() => void handleDelete(selectedIds)} className="col-span-2 inline-flex min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-red-700 px-3 text-xs font-semibold text-white hover:bg-red-800 disabled:opacity-50 cursor-pointer sm:col-span-1">{deletingThemeIds.length > 0 ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />} Delete selected ({selectedCount})</button>}
+            {selectedCount > 0 && <button type="button" disabled={themeUpdatePending || deletingThemeIds.length > 0} aria-busy={deletingThemeIds.length > 0} onClick={() => void handleDelete(selectedIds)} className="col-span-2 inline-flex min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-red-700 px-3 text-xs font-semibold text-white hover:bg-red-800 disabled:opacity-50 cursor-pointer sm:col-span-1">{deletingThemeIds.length > 0 ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />} Delete selected ({selectedCount})</button>}
             <button type="button" onClick={startNewTheme} className={`${selectedCount > 0 || savedThemes.length === 0 ? "col-span-2" : "col-span-1"} inline-flex min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#245A1F] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E] cursor-pointer sm:col-span-1`}><Plus className="h-4 w-4" aria-hidden="true" /> New theme</button>
           </div>
         </div>
@@ -962,8 +1086,8 @@ export function AdminSiteThemesClient({
                 <div className="mt-4 grid grid-cols-2 gap-2 pl-7 sm:flex sm:flex-wrap sm:items-center">
                   <button type="button" onClick={() => previewThemeNow(theme, "light")} className="inline-flex min-h-10 items-center justify-center gap-1 rounded-lg border border-[#c7ddb5] bg-white px-2.5 text-[11px] font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] sm:min-h-8 cursor-pointer"><Eye className="h-3.5 w-3.5" aria-hidden="true" /> Preview</button>
                   <button type="button" onClick={() => startEdit(theme)} className="inline-flex min-h-10 items-center justify-center gap-1 rounded-lg border border-[#c7ddb5] bg-white px-2.5 text-[11px] font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] sm:min-h-8 cursor-pointer"><Palette className="h-3.5 w-3.5" aria-hidden="true" /> Edit</button>
-                  {theme.id !== activeTheme.id && <button type="button" disabled={pending} aria-busy={activatingThemeId === theme.id} onClick={() => void handleActivate(theme)} className="col-span-2 inline-flex min-h-10 items-center justify-center gap-1 rounded-lg bg-[#245A1F] px-2.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#3F7A2E] disabled:opacity-50 sm:col-span-1 sm:min-h-8 cursor-pointer">{activatingThemeId === theme.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Check className="h-3.5 w-3.5" aria-hidden="true" />} Make active</button>}
-                  <button type="button" disabled={pending} aria-busy={deletingThemeIds.includes(theme.id)} onClick={() => void handleDelete([theme.id])} aria-label={`Delete ${theme.name}`} className="col-span-2 inline-flex min-h-10 items-center justify-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 text-[11px] font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:opacity-50 sm:ml-auto sm:col-span-1 sm:min-h-8 cursor-pointer">{deletingThemeIds.includes(theme.id) ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />} Delete</button>
+                  {(theme.id !== activeTheme.id || activatingThemeId === theme.id) && <button type="button" disabled={themeUpdatePending} aria-busy={activatingThemeId === theme.id} onClick={() => void handleActivate(theme)} className="col-span-2 inline-flex min-h-10 items-center justify-center gap-1 rounded-lg bg-[#245A1F] px-2.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#3F7A2E] disabled:opacity-50 sm:col-span-1 sm:min-h-8 cursor-pointer">{activatingThemeId === theme.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Check className="h-3.5 w-3.5" aria-hidden="true" />} Make active</button>}
+                  <button type="button" disabled={themeUpdatePending || deletingThemeIds.includes(theme.id)} aria-busy={deletingThemeIds.includes(theme.id)} onClick={() => void handleDelete([theme.id])} aria-label={`Delete ${theme.name}`} className="col-span-2 inline-flex min-h-10 items-center justify-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 text-[11px] font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:opacity-50 sm:ml-auto sm:col-span-1 sm:min-h-8 cursor-pointer">{deletingThemeIds.includes(theme.id) ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />} Delete</button>
                 </div>
               </article>
             ))}
@@ -1049,11 +1173,11 @@ export function AdminSiteThemesClient({
           </p>
           <button
             type="button"
-            disabled={pending || (!isPreviewMode && !siteThemeConnectionsReady)}
+            disabled={themeUpdatePending || (!isPreviewMode && !siteThemeConnectionsReady)}
             onClick={() => void handleSave()}
             className="inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#245A1F] px-5 text-sm font-bold text-white transition-colors hover:bg-[#3F7A2E] disabled:cursor-wait disabled:opacity-60 cursor-pointer sm:min-h-10 sm:w-auto sm:text-sm"
           >
-            {pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4" aria-hidden="true" />}
+            {pending || savingThemePending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4" aria-hidden="true" />}
             {editingId ? "Save changes" : "Save theme"}
           </button>
         </div>

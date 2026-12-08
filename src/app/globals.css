@@ -3226,6 +3226,24 @@ html.dark:not([data-pq-site-theme="active"]) .pq-animated-select-trigger:not([da
   --pq-select-border: var(--pq-site-border-dark, #28462d);
 }
 
+.pq-animated-select-popover[data-variant="dark"] .pq-animated-select-hover-pill {
+  border-color: color-mix(in srgb, var(--pq-select-accent) 62%, #28462d);
+  background-color: #1f3a23;
+  box-shadow: none;
+}
+
+.pq-animated-select-popover[data-variant="dark"] input.pq-animated-select-search,
+html[data-pq-site-theme="active"] .pq-animated-select-popover[data-variant="dark"] input.pq-animated-select-search {
+  background-color: #1f3a23 !important;
+  color: #fff !important;
+}
+
+html[data-pq-site-theme="active"] .pq-animated-select-popover[data-variant="dark"] input.pq-animated-select-search::placeholder,
+.pq-animated-select-popover[data-variant="dark"] input.pq-animated-select-search::placeholder {
+  color: #9fb88c !important;
+  opacity: 1;
+}
+
 html.dark:not([data-pq-site-theme="active"]) .pq-animated-select-popover:not([data-variant="dark"]) {
   --pq-select-accent: #6e9a47;
   --pq-select-surface: #132516;
