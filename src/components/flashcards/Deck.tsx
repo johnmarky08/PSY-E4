@@ -195,6 +195,7 @@ export function Deck({
   const shuffleCardRef = useRef<HTMLDivElement | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [deletingCardId, setDeletingCardId] = useState<string | null>(null);
   const [pendingModuleSlug, setPendingModuleSlug] = useState<string | null>(null);
   const isSwitchingModule =
     pendingModuleSlug !== null && pendingModuleSlug !== selectedModuleSlugOrAll;
@@ -637,23 +638,28 @@ export function Deck({
     const id = card.personal_flashcard_id;
 
     startTransition(async () => {
-      if (isPreviewMode) {
-        if (!deletePreviewUserFlashcard(id)) {
-          setMessage("That custom card could not be found.");
-          return;
+      setDeletingCardId(id);
+      try {
+        if (isPreviewMode) {
+          if (!deletePreviewUserFlashcard(id)) {
+            setMessage("That custom card could not be found.");
+            return;
+          }
+        } else {
+          const result = await deleteUserFlashcard({ id });
+          if (!result.ok) {
+            setMessage(result.message);
+            return;
+          }
         }
-      } else {
-        const result = await deleteUserFlashcard({ id });
-        if (!result.ok) {
-          setMessage(result.message);
-          return;
-        }
+        setAnswerState(EMPTY_CARD_ANSWER_STATE);
+        setQueue((current) => current.filter((item) => item.personal_flashcard_id !== id));
+        setFlipped(false);
+        setMessage(null);
+        router.refresh();
+      } finally {
+        setDeletingCardId(null);
       }
-      setAnswerState(EMPTY_CARD_ANSWER_STATE);
-      setQueue((current) => current.filter((item) => item.personal_flashcard_id !== id));
-      setFlipped(false);
-      setMessage(null);
-      router.refresh();
     });
   };
 
@@ -1074,6 +1080,16 @@ export function Deck({
             <span>{message}</span>
           </div>
         )}
+        {pending && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs font-medium text-white"
+          >
+            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" strokeWidth={2} aria-hidden="true" />
+            <span>Updating flashcards…</span>
+          </div>
+        )}
 
         {/* MAIN 3D PHYSICAL FLIP CARD OR COMPLETION STATE */}
         {!card ? (
@@ -1133,10 +1149,15 @@ export function Deck({
                 <button
                   type="button"
                   disabled={pending || shuffleAnimating}
+                  aria-busy={deletingCardId === card.personal_flashcard_id}
                   onClick={handleDeleteCurrentCard}
                   className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2.5 py-1 font-semibold text-red-300 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-55 cursor-pointer"
                 >
-                  <Trash2 className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                  {deletingCardId === card.personal_flashcard_id ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={2} aria-hidden="true" />
+                  ) : (
+                    <Trash2 className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                  )}
                   <span>Delete</span>
                 </button>
               </div>

@@ -383,6 +383,8 @@ export function AdminSiteThemesClient({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<SiteThemeDraft>(blankDraft);
   const [status, setStatus] = useState<{ kind: "success" | "error" | "loading"; message: string } | null>(null);
+  const [activatingThemeId, setActivatingThemeId] = useState<string | null>(null);
+  const [deletingThemeIds, setDeletingThemeIds] = useState<string[]>([]);
   const [pending, startTransition] = useTransition();
 
   // The status banner sits at the top of a long page; mirror results as toasts so they
@@ -644,27 +646,32 @@ export function AdminSiteThemesClient({
 
   async function handleActivate(theme: SiteThemeRecord) {
     setStatus(null);
+    setActivatingThemeId(theme.id);
     startTransition(async () => {
-      if (isPreviewMode) {
-        setPreviewActiveSiteTheme(theme);
+      try {
+        if (isPreviewMode) {
+          setPreviewActiveSiteTheme(theme);
+          const next = savedThemes.map((item) => ({ ...item, isActive: item.id === theme.id }));
+          setPreviewSiteThemes(next);
+          setPreviewTheme({ ...theme, isActive: true });
+          setStatus({ kind: "success", message: `“${theme.name}” is now active in this preview.` });
+          return;
+        }
+        const result = await activateSiteTheme({ themeId: theme.id });
+        if (!result.ok) {
+          setStatus({ kind: "error", message: result.message });
+          return;
+        }
         const next = savedThemes.map((item) => ({ ...item, isActive: item.id === theme.id }));
-        setPreviewSiteThemes(next);
-        setPreviewTheme({ ...theme, isActive: true });
-        setStatus({ kind: "success", message: `“${theme.name}” is now active in this preview.` });
-        return;
+        const updated = { ...theme, isActive: true };
+        setDatabaseSavedThemes(next);
+        setDatabaseActiveTheme(updated);
+        setPreviewTheme(updated);
+        setStatus({ kind: "success", message: `“${theme.name}” is now active across the site.` });
+        invalidateRenderedRoutes();
+      } finally {
+        setActivatingThemeId(null);
       }
-      const result = await activateSiteTheme({ themeId: theme.id });
-      if (!result.ok) {
-        setStatus({ kind: "error", message: result.message });
-        return;
-      }
-      const next = savedThemes.map((item) => ({ ...item, isActive: item.id === theme.id }));
-      const updated = { ...theme, isActive: true };
-      setDatabaseSavedThemes(next);
-      setDatabaseActiveTheme(updated);
-      setPreviewTheme(updated);
-      setStatus({ kind: "success", message: `“${theme.name}” is now active across the site.` });
-      invalidateRenderedRoutes();
     });
   }
 
@@ -682,54 +689,59 @@ export function AdminSiteThemesClient({
     });
     if (!ok) return;
 
+    setDeletingThemeIds(targetIds);
     startTransition(async () => {
-      if (isPreviewMode) {
-        const next = savedThemes.filter((theme) => !targetIds.includes(theme.id)).map((theme) => ({
+      try {
+        if (isPreviewMode) {
+          const next = savedThemes.filter((theme) => !targetIds.includes(theme.id)).map((theme) => ({
+            ...theme,
+            lightSourceThemeId: theme.lightSourceThemeId && targetIds.includes(theme.lightSourceThemeId) ? null : theme.lightSourceThemeId,
+            darkSourceThemeId: theme.darkSourceThemeId && targetIds.includes(theme.darkSourceThemeId) ? null : theme.darkSourceThemeId,
+          }));
+          const activeRemoved = targets.some((theme) => theme.id === activeTheme.id);
+          setPreviewSiteThemes(next);
+          if (editingId && targetIds.includes(editingId)) {
+            setEditingId(null);
+            setDraft(blankDraft());
+          }
+          setSelectedIds((selected) => selected.filter((id) => !targetIds.includes(id)));
+          if (activeRemoved) {
+            setPreviewTheme(DEFAULT_SITE_THEME);
+            setPreviewActiveSiteTheme(DEFAULT_SITE_THEME);
+          }
+          setStatus({ kind: "success", message: `${targets.length} saved theme${targets.length === 1 ? "" : "s"} deleted.` });
+          return;
+        }
+
+        const result = await deleteSiteThemes({ themeIds: targetIds });
+        if (!result.ok) {
+          setStatus({ kind: "error", message: result.message });
+          return;
+        }
+        const activeRemoved = targets.some((theme) => theme.id === activeTheme.id);
+        // The database unlinks themes whose source was deleted (on delete set null).
+        const unlink = (theme: SiteThemeRecord): SiteThemeRecord => ({
           ...theme,
           lightSourceThemeId: theme.lightSourceThemeId && targetIds.includes(theme.lightSourceThemeId) ? null : theme.lightSourceThemeId,
           darkSourceThemeId: theme.darkSourceThemeId && targetIds.includes(theme.darkSourceThemeId) ? null : theme.darkSourceThemeId,
-        }));
-        const activeRemoved = targets.some((theme) => theme.id === activeTheme.id);
-        setPreviewSiteThemes(next);
+        });
+        const next = savedThemes.filter((theme) => !targetIds.includes(theme.id)).map(unlink);
+        setDatabaseSavedThemes(next);
+        setDatabasePresets((current) => current.map(unlink));
         if (editingId && targetIds.includes(editingId)) {
           setEditingId(null);
           setDraft(blankDraft());
         }
         setSelectedIds((selected) => selected.filter((id) => !targetIds.includes(id)));
         if (activeRemoved) {
+          setDatabaseActiveTheme(DEFAULT_SITE_THEME);
           setPreviewTheme(DEFAULT_SITE_THEME);
-          setPreviewActiveSiteTheme(DEFAULT_SITE_THEME);
         }
-        setStatus({ kind: "success", message: `${targets.length} saved theme${targets.length === 1 ? "" : "s"} deleted.` });
-        return;
+        setStatus({ kind: "success", message: `${result.data.deleted} saved theme${result.data.deleted === 1 ? "" : "s"} deleted.` });
+        invalidateRenderedRoutes();
+      } finally {
+        setDeletingThemeIds([]);
       }
-
-      const result = await deleteSiteThemes({ themeIds: targetIds });
-      if (!result.ok) {
-        setStatus({ kind: "error", message: result.message });
-        return;
-      }
-      const activeRemoved = targets.some((theme) => theme.id === activeTheme.id);
-      // The database unlinks themes whose source was deleted (on delete set null).
-      const unlink = (theme: SiteThemeRecord): SiteThemeRecord => ({
-        ...theme,
-        lightSourceThemeId: theme.lightSourceThemeId && targetIds.includes(theme.lightSourceThemeId) ? null : theme.lightSourceThemeId,
-        darkSourceThemeId: theme.darkSourceThemeId && targetIds.includes(theme.darkSourceThemeId) ? null : theme.darkSourceThemeId,
-      });
-      const next = savedThemes.filter((theme) => !targetIds.includes(theme.id)).map(unlink);
-      setDatabaseSavedThemes(next);
-      setDatabasePresets((current) => current.map(unlink));
-      if (editingId && targetIds.includes(editingId)) {
-        setEditingId(null);
-        setDraft(blankDraft());
-      }
-      setSelectedIds((selected) => selected.filter((id) => !targetIds.includes(id)));
-      if (activeRemoved) {
-        setDatabaseActiveTheme(DEFAULT_SITE_THEME);
-        setPreviewTheme(DEFAULT_SITE_THEME);
-      }
-      setStatus({ kind: "success", message: `${result.data.deleted} saved theme${result.data.deleted === 1 ? "" : "s"} deleted.` });
-      invalidateRenderedRoutes();
     });
   }
 
@@ -916,7 +928,7 @@ export function AdminSiteThemesClient({
               <div className="mt-3"><ThemeSwatches theme={preset} /></div>
               <div className="mt-auto grid grid-cols-2 gap-2 pt-4 sm:flex sm:flex-wrap">
                 <button type="button" onClick={() => previewThemeNow(preset, "light")} className="inline-flex min-h-10 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-[#c7ddb5] bg-white px-3 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] sm:flex-1 cursor-pointer"><Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Preview</button>
-                {preset.id !== activeTheme.id && <button type="button" disabled={pending} onClick={() => void handleActivate(preset)} className="inline-flex min-h-10 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-[#c7ddb5] bg-white px-3 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] disabled:opacity-50 sm:flex-1 cursor-pointer"><Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Make active</button>}
+                {preset.id !== activeTheme.id && <button type="button" disabled={pending} aria-busy={activatingThemeId === preset.id} onClick={() => void handleActivate(preset)} className="inline-flex min-h-10 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-[#c7ddb5] bg-white px-3 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] disabled:opacity-50 sm:flex-1 cursor-pointer">{activatingThemeId === preset.id ? <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" /> : <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />} Make active</button>}
                 <button type="button" disabled={pending || (!isPreviewMode && !siteThemeConnectionsReady)} onClick={() => void handleCopy(preset)} className="col-span-2 inline-flex min-h-10 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[#245A1F] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E] disabled:opacity-60 sm:col-span-1 sm:flex-1 cursor-pointer"><Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Copy &amp; customize</button>
               </div>
             </article>
@@ -929,7 +941,7 @@ export function AdminSiteThemesClient({
           <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#606F49]">Your Designs</p><h3 className="mt-1 text-lg font-bold text-[#0F2E12]">Saved themes <span className="text-sm font-semibold text-[#606F49]">({savedThemes.length})</span></h3></div>
           <div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:flex sm:flex-wrap sm:items-center sm:justify-end">
             {savedThemes.length > 0 && <button type="button" onClick={toggleAllSaved} className="inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-xl border border-[#c7ddb5] bg-[#F8FAF6] px-3 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] cursor-pointer">{selectedCount === savedThemes.length ? "Clear selection" : "Select all"}</button>}
-            {selectedCount > 0 && <button type="button" disabled={pending} onClick={() => void handleDelete(selectedIds)} className="col-span-2 inline-flex min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-red-700 px-3 text-xs font-semibold text-white hover:bg-red-800 disabled:opacity-50 cursor-pointer sm:col-span-1"><Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Delete selected ({selectedCount})</button>}
+            {selectedCount > 0 && <button type="button" disabled={pending} aria-busy={deletingThemeIds.length > 0} onClick={() => void handleDelete(selectedIds)} className="col-span-2 inline-flex min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-red-700 px-3 text-xs font-semibold text-white hover:bg-red-800 disabled:opacity-50 cursor-pointer sm:col-span-1">{deletingThemeIds.length > 0 ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />} Delete selected ({selectedCount})</button>}
             <button type="button" onClick={startNewTheme} className={`${selectedCount > 0 || savedThemes.length === 0 ? "col-span-2" : "col-span-1"} inline-flex min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#245A1F] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E] cursor-pointer sm:col-span-1`}><Plus className="h-4 w-4" aria-hidden="true" /> New theme</button>
           </div>
         </div>
@@ -950,8 +962,8 @@ export function AdminSiteThemesClient({
                 <div className="mt-4 grid grid-cols-2 gap-2 pl-7 sm:flex sm:flex-wrap sm:items-center">
                   <button type="button" onClick={() => previewThemeNow(theme, "light")} className="inline-flex min-h-10 items-center justify-center gap-1 rounded-lg border border-[#c7ddb5] bg-white px-2.5 text-[11px] font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] sm:min-h-8 cursor-pointer"><Eye className="h-3.5 w-3.5" aria-hidden="true" /> Preview</button>
                   <button type="button" onClick={() => startEdit(theme)} className="inline-flex min-h-10 items-center justify-center gap-1 rounded-lg border border-[#c7ddb5] bg-white px-2.5 text-[11px] font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] sm:min-h-8 cursor-pointer"><Palette className="h-3.5 w-3.5" aria-hidden="true" /> Edit</button>
-                  {theme.id !== activeTheme.id && <button type="button" disabled={pending} onClick={() => void handleActivate(theme)} className="col-span-2 inline-flex min-h-10 items-center justify-center gap-1 rounded-lg bg-[#245A1F] px-2.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#3F7A2E] disabled:opacity-50 sm:col-span-1 sm:min-h-8 cursor-pointer"><Check className="h-3.5 w-3.5" aria-hidden="true" /> Make active</button>}
-                  <button type="button" disabled={pending} onClick={() => void handleDelete([theme.id])} aria-label={`Delete ${theme.name}`} className="col-span-2 inline-flex min-h-10 items-center justify-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 text-[11px] font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:opacity-50 sm:ml-auto sm:col-span-1 sm:min-h-8 cursor-pointer"><Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Delete</button>
+                  {theme.id !== activeTheme.id && <button type="button" disabled={pending} aria-busy={activatingThemeId === theme.id} onClick={() => void handleActivate(theme)} className="col-span-2 inline-flex min-h-10 items-center justify-center gap-1 rounded-lg bg-[#245A1F] px-2.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#3F7A2E] disabled:opacity-50 sm:col-span-1 sm:min-h-8 cursor-pointer">{activatingThemeId === theme.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Check className="h-3.5 w-3.5" aria-hidden="true" />} Make active</button>}
+                  <button type="button" disabled={pending} aria-busy={deletingThemeIds.includes(theme.id)} onClick={() => void handleDelete([theme.id])} aria-label={`Delete ${theme.name}`} className="col-span-2 inline-flex min-h-10 items-center justify-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 text-[11px] font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:opacity-50 sm:ml-auto sm:col-span-1 sm:min-h-8 cursor-pointer">{deletingThemeIds.includes(theme.id) ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />} Delete</button>
                 </div>
               </article>
             ))}

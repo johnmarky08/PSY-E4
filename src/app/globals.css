@@ -2369,6 +2369,41 @@ html.dark[data-pq-site-theme="active"] .pq-user-menu-avatar-fallback {
   color: var(--pq-site-accent-text-dark, #fff);
 }
 
+html[data-pq-site-theme="active"] .pq-loading-progress-track {
+  background-color: var(--pq-site-accent-track-light, #245a1f);
+}
+
+html.dark[data-pq-site-theme="active"] .pq-loading-progress-track {
+  background-color: var(--pq-site-accent-track-dark, #3f7a2e);
+}
+
+html[data-pq-site-theme="active"] .pq-loading-progress-bar {
+  background: var(--pq-site-accent-light, #245a1f);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--pq-site-accent-light, #245a1f) 75%, transparent);
+}
+
+html.dark[data-pq-site-theme="active"] .pq-loading-progress-bar {
+  background: var(--pq-site-accent-dark, #3f7a2e);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--pq-site-accent-dark, #3f7a2e) 75%, transparent);
+}
+
+html[data-pq-site-theme="active"] .pq-loading-status {
+  border-color: var(--pq-site-border-light, #245a1f);
+  background-color: var(--pq-site-header-light, #0f2e12);
+  color: var(--pq-site-header-text-light, #fff);
+}
+
+html.dark[data-pq-site-theme="active"] .pq-loading-status {
+  border-color: var(--pq-site-border-dark, #8bd97c);
+  background-color: var(--pq-site-header-dark, #17361b);
+  color: var(--pq-site-header-text-dark, #fff);
+}
+
+html[data-pq-site-theme="active"] .pq-loading-status svg,
+html.dark[data-pq-site-theme="active"] .pq-loading-status svg {
+  color: inherit !important;
+}
+
 html.dark .pq-user-menu-option:not([aria-current="page"]) {
   color: #eaf4e2 !important;
 }

@@ -1,16 +1,16 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { AdminModulesClient } from "@/components/admin/AdminModulesClient";
+import { AdminOverviewClient } from "@/components/admin/AdminOverviewClient";
 import { AdminWorkspaceSkeleton } from "@/components/ui/AnimatedSkeleton";
 import { loadAdminWorkspaceData } from "@/lib/data/admin-loader";
 
 export const metadata: Metadata = {
-  title: "Admin Workspace",
+  title: "Admin Overview",
 };
 
 async function AdminRootContent() {
   const data = await loadAdminWorkspaceData();
-  return <AdminModulesClient data={data} showOverviewStats />;
+  return <AdminOverviewClient data={data} />;
 }
 
 export default function AdminPage() {

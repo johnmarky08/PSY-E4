@@ -802,6 +802,16 @@ function SectionBodyEditor({
       {/* KEY TERMS & GLOSSARY PANEL (Module Editor.png soft green card) */}
       {showKeyTerms && (
         <div className="mt-4 rounded-2xl border border-[#c7ddb5] bg-[#E8F1E3]/80 p-4 space-y-4">
+          {pendingTermOp && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex items-center gap-2 rounded-xl border border-[#ddead1] bg-white px-3 py-2 text-xs font-medium text-[#245A1F]"
+            >
+              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" strokeWidth={2} aria-hidden="true" />
+              <span>Saving key-term changes…</span>
+            </div>
+          )}
           <div>
             <h3 className="text-xs font-bold text-[#0F2E12] sm:text-sm">
               Key Terms
@@ -1318,6 +1328,7 @@ export function ModuleEditor({
   const [quickCategoryName, setQuickCategoryName] = useState("");
   const [quickSubjectName, setQuickSubjectName] = useState("");
   const [showQuickSubjectCreator, setShowQuickSubjectCreator] = useState(false);
+  const [quickCreatePending, startQuickCreateTransition] = useTransition();
 
   // Structured Section Cards state
   const [sectionDrafts, setSectionDrafts] = useState<EditorSectionDraft[]>(() =>
@@ -2565,6 +2576,7 @@ export function ModuleEditor({
                   type="text"
                   placeholder="New Category (if needed)"
                   value={quickCategoryName}
+                  disabled={quickCreatePending}
                   onChange={(e) => setQuickCategoryName(e.target.value)}
                   className="min-h-9 rounded-xl border border-[#c7ddb5] bg-white px-3 py-1.5 text-xs"
                 />
@@ -2572,14 +2584,17 @@ export function ModuleEditor({
                   type="text"
                   placeholder="New Subject name"
                   value={quickSubjectName}
+                  disabled={quickCreatePending}
                   onChange={(e) => setQuickSubjectName(e.target.value)}
                   className="min-h-9 rounded-xl border border-[#c7ddb5] bg-white px-3 py-1.5 text-xs"
                 />
               </div>
               <button
                 type="button"
+                disabled={quickCreatePending}
+                aria-busy={quickCreatePending}
                 onClick={() =>
-                  startTransition(async () => {
+                  startQuickCreateTransition(async () => {
                     let targetCatId = categoryId;
                     if (quickCategoryName.trim()) {
                       const cRes = await upsertCategory({
@@ -2605,9 +2620,14 @@ export function ModuleEditor({
                     router.refresh();
                   })
                 }
-                className="inline-flex min-h-8 items-center rounded-lg bg-[#245A1F] px-3 py-1 text-xs font-semibold text-white cursor-pointer"
+                className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-[#245A1F] px-3 py-1 text-xs font-semibold text-white disabled:cursor-wait disabled:opacity-60 cursor-pointer"
               >
-                Create &amp; select
+                {quickCreatePending ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={2} aria-hidden="true" />
+                ) : (
+                  <Plus className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                )}
+                {quickCreatePending ? "Creating…" : "Create & select"}
               </button>
             </div>
           )}

@@ -46,6 +46,8 @@ export function ModuleAssessmentClient({
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [deletingQuestionId, setDeletingQuestionId] = useState<string | null>(null);
+  const [deletingFlashcardId, setDeletingFlashcardId] = useState<string | null>(null);
 
   // Manual Question Form
   const [qType, setQType] = useState<QuestionType>("multiple_choice");
@@ -225,6 +227,17 @@ export function ModuleAssessmentClient({
         >
           <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
           <span>{error}</span>
+        </div>
+      )}
+
+      {pending && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex items-center gap-2 rounded-2xl border border-[#ddead1] bg-[#F8FAF6] px-4 py-3 text-xs font-semibold text-[#245A1F]"
+        >
+          <Loader2 className="h-4 w-4 shrink-0 animate-spin" strokeWidth={2} aria-hidden="true" />
+          <span>Saving assessment changes…</span>
         </div>
       )}
 
@@ -486,6 +499,8 @@ export function ModuleAssessmentClient({
                       </button>
                       <button
                         type="button"
+                        disabled={pending || deletingQuestionId === q.id}
+                        aria-busy={deletingQuestionId === q.id}
                         aria-label="Delete question"
                         onClick={() =>
                           startTransition(async () => {
@@ -496,13 +511,22 @@ export function ModuleAssessmentClient({
                               tone: "danger",
                             });
                             if (!ok) return;
-                            await deleteQuestion(q.id);
-                            router.refresh();
+                            setDeletingQuestionId(q.id);
+                            try {
+                              await deleteQuestion(q.id);
+                              router.refresh();
+                            } finally {
+                              setDeletingQuestionId(null);
+                            }
                           })
                         }
                         className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E8F1E3] text-[#245A1F] hover:bg-red-100 hover:text-red-700 cursor-pointer"
                       >
-                        <Trash2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                        {deletingQuestionId === q.id ? (
+                          <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+                        ) : (
+                          <Trash2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                        )}
                       </button>
                     </div>
                   </li>
@@ -551,9 +575,14 @@ export function ModuleAssessmentClient({
             <button
               type="submit"
               disabled={pending}
+              aria-busy={pending}
               className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E] sm:text-sm cursor-pointer"
             >
-              <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+              {pending ? (
+                <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+              ) : (
+                <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+              )}
               <span>Add Flashcard</span>
             </button>
           </form>
@@ -573,6 +602,8 @@ export function ModuleAssessmentClient({
                   </div>
                   <button
                     type="button"
+                    disabled={pending || deletingFlashcardId === fc.id}
+                    aria-busy={deletingFlashcardId === fc.id}
                     aria-label="Delete flashcard"
                     onClick={() =>
                       startTransition(async () => {
@@ -583,13 +614,22 @@ export function ModuleAssessmentClient({
                           tone: "danger",
                         });
                         if (!ok) return;
-                        await deleteFlashcard(fc.id);
-                        router.refresh();
+                        setDeletingFlashcardId(fc.id);
+                        try {
+                          await deleteFlashcard(fc.id);
+                          router.refresh();
+                        } finally {
+                          setDeletingFlashcardId(null);
+                        }
                       })
                     }
                     className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E8F1E3] text-[#245A1F] hover:bg-red-100 hover:text-red-700 cursor-pointer"
                   >
-                    <Trash2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                    {deletingFlashcardId === fc.id ? (
+                      <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+                    ) : (
+                      <Trash2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                    )}
                   </button>
                 </li>
               ))}

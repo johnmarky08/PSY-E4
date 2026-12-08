@@ -591,10 +591,10 @@ export function GlobalNavigationFeedback() {
       {barVisible && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-x-0 top-0 z-[115] h-[3px] overflow-hidden bg-[#245A1F]/15"
+          className="pq-loading-progress-track pointer-events-none fixed inset-x-0 top-0 z-[115] h-[3px] overflow-hidden bg-[#245A1F]/15"
         >
           <div
-            className="h-full bg-gradient-to-r from-[#3F7A2E] via-[#7AD36B] to-[#B4F0A7] shadow-[0_0_10px_rgba(122,211,107,0.75)] transition-[width] duration-200 ease-out"
+            className="pq-loading-progress-bar h-full bg-gradient-to-r from-[#3F7A2E] via-[#7AD36B] to-[#B4F0A7] shadow-[0_0_10px_rgba(122,211,107,0.75)] transition-[width] duration-200 ease-out"
             style={{ width: `${barProgress}%` }}
           />
         </div>
@@ -605,7 +605,7 @@ export function GlobalNavigationFeedback() {
         <div
           role="status"
           aria-live="polite"
-          className="pq-micro-chip pointer-events-none fixed bottom-20 right-3.5 z-[110] inline-flex items-center gap-1.5 rounded-full border border-[#245A1F]/25 bg-[#0F2E12]/95 px-3 py-1.5 text-[11.5px] font-semibold text-white shadow-lg backdrop-blur-md md:bottom-5 md:right-5 dark:border-[#8BD97C]/30 dark:bg-[#17361B]/95"
+          className="pq-loading-status pq-micro-chip pointer-events-none fixed bottom-20 right-3.5 z-[110] inline-flex items-center gap-1.5 rounded-full border border-[#245A1F]/25 bg-[#0F2E12]/95 px-3 py-1.5 text-[11.5px] font-semibold text-white shadow-lg backdrop-blur-md md:bottom-5 md:right-5 dark:border-[#8BD97C]/30 dark:bg-[#17361B]/95"
         >
           {snap.workingLabel ? (
             <Loader2

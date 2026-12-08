@@ -33,7 +33,6 @@ import {
 } from "@/components/admin/ModuleDeleteProgress";
 import {
   AnimatedContentSwap,
-  CountUp,
   GlidingTabs,
 } from "@/components/ui/MotionPrimitives";
 import { invalidateRenderedRoutes } from "@/components/ui/NavigationFeedback";
@@ -61,10 +60,8 @@ function useHydrated() {
 
 export function AdminModulesClient({
   data,
-  showOverviewStats = false,
 }: {
   data: AdminWorkspacePayload;
-  showOverviewStats?: boolean;
 }) {
   const hydrated = useHydrated();
   const router = useRouter();
@@ -332,34 +329,6 @@ export function AdminModulesClient({
     <div data-pq-content-management="" className="space-y-4">
       <AdminWorkspaceTabs showNewModuleButton />
 
-      {/* OVERVIEW METRICS BAR (when on /admin) */}
-      {showOverviewStats && (
-        <div data-sr="up" suppressHydrationWarning className="hidden grid-cols-2 gap-3 sm:grid sm:grid-cols-4">
-          {[
-            { label: "Published", value: publishedCount },
-            { label: "Drafts", value: draftCount },
-            { label: "Students & Staff", value: data.overview.users },
-            {
-              label: "Attempts This Week",
-              value: data.overview.attemptsThisWeek,
-            },
-          ].map((stat) => (
-            <div
-              key={stat.label}
-              className="rounded-2xl border border-[#ddead1] bg-white p-4 shadow-news"
-            >
-              <CountUp
-                value={stat.value}
-                className="text-xl font-bold text-[#0F2E12] sm:text-2xl"
-              />
-              <p className="mt-0.5 text-xs font-medium text-[#606F49]">
-                {stat.label}
-              </p>
-            </div>
-          ))}
-        </div>
-      )}
-
       {/* PUBLISHING NOTICE CALLOUT */}
       <div
         data-sr="up" suppressHydrationWarning
@@ -463,10 +432,15 @@ export function AdminModulesClient({
             <button
               type="button"
               disabled={pending}
+              aria-busy={bulkDeletingIds.length > 0}
               onClick={() => void handleBulkTrash()}
               className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-red-700 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-red-800 disabled:cursor-wait disabled:opacity-50"
             >
-              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              {bulkDeletingIds.length > 0 ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
               Move Selected to Trash
             </button>
           )}
@@ -636,29 +610,47 @@ export function AdminModulesClient({
                       type="button"
                       disabled={pending || isBusy || isDeleting}
                       aria-label={`Duplicate ${mod.title}`}
+                      aria-busy={isBusy}
                       onClick={() => handleDuplicate(mod)}
                       className="hidden min-h-8 items-center justify-center gap-1 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-2 py-1 text-[10px] font-semibold text-[#4b6043] transition-colors hover:bg-[#DCEBCA] sm:inline-flex sm:min-h-9 sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs cursor-pointer"
                     >
-                      <Copy
-                        className="h-3.5 w-3.5"
-                        strokeWidth={2}
-                        aria-hidden="true"
-                      />
+                      {isBusy ? (
+                        <Loader2
+                          className="h-3.5 w-3.5 animate-spin"
+                          strokeWidth={2}
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <Copy
+                          className="h-3.5 w-3.5"
+                          strokeWidth={2}
+                          aria-hidden="true"
+                        />
+                      )}
                       <span>Copy</span>
                     </button>
 
                     <button
                       type="button"
                       disabled={pending || isBusy || isDeleting}
+                      aria-busy={isDeleting}
                       aria-label={`Move ${mod.title} to trash`}
                       onClick={() => void handleTrash(mod)}
                       className="inline-flex min-h-10 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-red-200/80 bg-red-50/75 px-2 text-xs font-semibold text-red-700 transition-all active:scale-[0.96] hover:border-red-300 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer sm:ml-auto sm:h-9 sm:min-h-0 sm:w-9 sm:shrink-0 sm:px-0"
                     >
-                      <Trash2
-                        className="h-4 w-4 shrink-0"
-                        strokeWidth={2}
-                        aria-hidden="true"
-                      />
+                      {isDeleting ? (
+                        <Loader2
+                          className="h-4 w-4 shrink-0 animate-spin"
+                          strokeWidth={2}
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <Trash2
+                          className="h-4 w-4 shrink-0"
+                          strokeWidth={2}
+                          aria-hidden="true"
+                        />
+                      )}
                       <span className="sm:hidden">Trash</span>
                     </button>
                   </div>

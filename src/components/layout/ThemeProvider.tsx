@@ -6,6 +6,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useState,
   useSyncExternalStore,
 } from "react";
 import {
@@ -21,12 +22,14 @@ import {
 
 type ThemeContextValue = {
   dark: boolean;
+  isChangingTheme: boolean;
   setDark: (dark: boolean) => void;
   toggleDark: () => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue>({
   dark: false,
+  isChangingTheme: false,
   setDark: () => {},
   toggleDark: () => {},
 });
@@ -97,6 +100,7 @@ export function ThemeProvider({
   initialSiteTheme?: SiteThemeRecord;
   allowLocalThemeOverride?: boolean;
 }) {
+  const [isChangingTheme, setIsChangingTheme] = useState(false);
   const dark = useSyncExternalStore(
     subscribeTheme,
     getThemeSnapshot,
@@ -165,10 +169,15 @@ export function ThemeProvider({
     const docWithVt = document as DocumentWithViewTransition;
     if (!reduceMotion && typeof docWithVt.startViewTransition === "function") {
       try {
+        setIsChangingTheme(true);
         const transition = docWithVt.startViewTransition(commitTheme);
-        void transition.finished.catch(() => {});
+        void transition.finished.then(
+          () => setIsChangingTheme(false),
+          () => setIsChangingTheme(false),
+        );
         return;
       } catch {
+        setIsChangingTheme(false);
         // If view-transition capture is unavailable, apply the theme immediately.
       }
     }
@@ -182,7 +191,7 @@ export function ThemeProvider({
   }, [setDark]);
 
   return (
-    <ThemeContext.Provider value={{ dark, setDark, toggleDark }}>
+    <ThemeContext.Provider value={{ dark, isChangingTheme, setDark, toggleDark }}>
       {children}
     </ThemeContext.Provider>
   );

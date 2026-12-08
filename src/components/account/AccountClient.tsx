@@ -802,8 +802,16 @@ export function AccountClient({
                     <button
                       type="submit"
                       disabled={pending}
-                      className="inline-flex min-h-10 items-center rounded-xl border border-[#245A1F] bg-[#EEF3E9] px-4 py-2 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#E2F0DA] sm:text-sm cursor-pointer"
+                      aria-busy={pending}
+                      className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#245A1F] bg-[#EEF3E9] px-4 py-2 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#E2F0DA] sm:text-sm cursor-pointer"
                     >
+                      {pending && (
+                        <Loader2
+                          className="h-4 w-4 animate-spin"
+                          strokeWidth={2}
+                          aria-hidden="true"
+                        />
+                      )}
                       Update Password
                     </button>
                   </form>
@@ -848,8 +856,16 @@ export function AccountClient({
                       <button
                         type="submit"
                         disabled={pending || deleteConfirm !== "DELETE"}
-                        className="inline-flex min-h-10 items-center rounded-xl bg-red-700 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-red-800 disabled:opacity-40 cursor-pointer"
+                        aria-busy={pending}
+                        className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-red-700 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-red-800 disabled:opacity-40 cursor-pointer"
                       >
+                        {pending && (
+                          <Loader2
+                            className="h-4 w-4 animate-spin"
+                            strokeWidth={2}
+                            aria-hidden="true"
+                          />
+                        )}
                         Permanently Delete Account
                       </button>
                     </form>

@@ -10,8 +10,12 @@ import { Plus } from "lucide-react";
  */
 export function AdminWorkspaceTabs({
   showNewModuleButton = false,
+  title = "Content Management",
+  description = "Create and maintain the modules powering every study activity.",
 }: {
   showNewModuleButton?: boolean;
+  title?: string;
+  description?: string;
 }) {
   return (
     <div className="mb-4 sm:mb-5">
@@ -21,11 +25,10 @@ export function AdminWorkspaceTabs({
             Admin Workspace
           </p>
           <h1 className="mt-1 text-2xl font-bold leading-tight text-[#0F2E12] sm:text-2xl">
-            Content Management
+            {title}
           </h1>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[#606F49] sm:text-sm">
-            Create and maintain the modules powering every study
-            activity.
+            {description}
           </p>
         </div>
 

@@ -56,7 +56,9 @@ export function ResultsView({
   const router = useRouter();
   const [filter, setFilter] = useState<"all" | "missed" | "correct">("all");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [retryAllPending, startRetryAllTransition] = useTransition();
+  const [retryMissedPending, startRetryMissedTransition] = useTransition();
+  const pending = retryAllPending || retryMissedPending;
 
   const { attempt, items, breakdown } = data;
   const isChallenge = attempt.mode === "challenge";
@@ -81,7 +83,7 @@ export function ResultsView({
 
   function handleTryAgain() {
     setErrorMsg(null);
-    startTransition(async () => {
+    startRetryAllTransition(async () => {
       if (isGuestAttempt) {
         const types = ((attempt.question_types as QuestionType[])?.length
           ? attempt.question_types
@@ -171,7 +173,7 @@ export function ResultsView({
 
   function handleRetryMissed() {
     setErrorMsg(null);
-    startTransition(async () => {
+    startRetryMissedTransition(async () => {
       if (isGuestAttempt) {
         const missed = (items ?? []).filter((i) => !i.is_correct);
         const onlyTermIds = Array.from(new Set(missed.map((i) => i.key_term_id).filter((x): x is string => Boolean(x))));
@@ -317,9 +319,10 @@ export function ResultsView({
               type="button"
               disabled={pending}
               onClick={handleTryAgain}
+              aria-busy={retryAllPending}
               className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-xs font-semibold text-white transition-all active:scale-[0.98] hover:bg-[#3F7A2E] disabled:opacity-50 sm:text-sm cursor-pointer"
             >
-              {pending ? (
+              {retryAllPending ? (
                 <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
               ) : (
                 <RotateCcw className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
@@ -332,9 +335,14 @@ export function ResultsView({
                 type="button"
                 disabled={pending}
                 onClick={handleRetryMissed}
+                aria-busy={retryMissedPending}
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#87ab69] bg-[#EEF3E9] px-4 py-2.5 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#E2F0DA] disabled:opacity-50 sm:text-sm cursor-pointer"
               >
-                <Target className="h-4 w-4 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
+                {retryMissedPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
+                ) : (
+                  <Target className="h-4 w-4 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
+                )}
                 <span>Retry {missedCount} missed</span>
               </button>
             )}

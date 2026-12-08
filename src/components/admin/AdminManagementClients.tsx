@@ -104,6 +104,26 @@ function StatusBanner({
   );
 }
 
+function PendingBanner({
+  active,
+  label,
+}: {
+  active: boolean;
+  label: string;
+}) {
+  if (!active) return null;
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex items-center gap-2 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-3.5 py-2.5 text-xs font-medium text-[#245A1F]"
+    >
+      <Loader2 className="h-4 w-4 shrink-0 animate-spin" strokeWidth={2} aria-hidden="true" />
+      <span>{label}</span>
+    </div>
+  );
+}
+
 /* ============================================================================
  * 1. CATEGORIES, SUBJECTS & TAGS (/admin/labels)
  * ========================================================================== */
@@ -126,6 +146,10 @@ export function AdminLabelsClient({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [deletingLabel, setDeletingLabel] = useState<{
+    kind: "category" | "subject" | "tag";
+    id: string;
+  } | null>(null);
   const [status, setStatusMsg] = useState<{
     kind: "ok" | "error";
     text: string;
@@ -140,6 +164,7 @@ export function AdminLabelsClient({
     <div className="space-y-5">
       <AdminWorkspaceTabs />
       <StatusBanner status={status} />
+      <PendingBanner active={pending} label="Updating labels…" />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {/* CATEGORIES */}
@@ -185,6 +210,7 @@ export function AdminLabelsClient({
             <button
               type="submit"
               disabled={pending}
+              aria-busy={pending}
               className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[#245A1F] px-3.5 text-xs font-semibold text-white cursor-pointer"
             >
               <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
@@ -204,6 +230,7 @@ export function AdminLabelsClient({
                 <button
                   type="button"
                   disabled={pending || isPreviewMode}
+                  aria-busy={deletingLabel?.kind === "category" && deletingLabel.id === c.id}
                   aria-label={`Delete ${c.name}`}
                   onClick={() =>
                     startTransition(async () => {
@@ -214,18 +241,27 @@ export function AdminLabelsClient({
                         tone: "danger",
                       });
                       if (!ok) return;
-                      const res = await deleteLabel({
-                        kind: "category",
-                        id: c.id,
-                      });
-                      if (!res.ok)
-                        setStatusMsg({ kind: "error", text: res.message });
-                      else router.refresh();
+                      setDeletingLabel({ kind: "category", id: c.id });
+                      try {
+                        const res = await deleteLabel({
+                          kind: "category",
+                          id: c.id,
+                        });
+                        if (!res.ok)
+                          setStatusMsg({ kind: "error", text: res.message });
+                        else router.refresh();
+                      } finally {
+                        setDeletingLabel(null);
+                      }
                     })
                   }
                   className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#606F49] hover:bg-red-50 hover:text-red-700 cursor-pointer"
                 >
-                  <Trash2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                  {deletingLabel?.kind === "category" && deletingLabel.id === c.id ? (
+                    <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+                  ) : (
+                    <Trash2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                  )}
                 </button>
               </li>
             ))}
@@ -288,6 +324,7 @@ export function AdminLabelsClient({
               <button
                 type="submit"
                 disabled={pending || !subCategoryId}
+                aria-busy={pending}
                 className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[#245A1F] px-3.5 text-xs font-semibold text-white cursor-pointer"
               >
                 <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
@@ -317,6 +354,7 @@ export function AdminLabelsClient({
                   <button
                     type="button"
                     disabled={pending || isPreviewMode}
+                    aria-busy={deletingLabel?.kind === "subject" && deletingLabel.id === s.id}
                     aria-label={`Delete ${s.name}`}
                     onClick={() =>
                       startTransition(async () => {
@@ -327,18 +365,27 @@ export function AdminLabelsClient({
                           tone: "danger",
                         });
                         if (!ok) return;
-                        const res = await deleteLabel({
-                          kind: "subject",
-                          id: s.id,
-                        });
-                        if (!res.ok)
-                          setStatusMsg({ kind: "error", text: res.message });
-                        else router.refresh();
+                        setDeletingLabel({ kind: "subject", id: s.id });
+                        try {
+                          const res = await deleteLabel({
+                            kind: "subject",
+                            id: s.id,
+                          });
+                          if (!res.ok)
+                            setStatusMsg({ kind: "error", text: res.message });
+                          else router.refresh();
+                        } finally {
+                          setDeletingLabel(null);
+                        }
                       })
                     }
                     className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#606F49] hover:bg-red-50 hover:text-red-700 cursor-pointer"
                   >
-                    <Trash2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                    {deletingLabel?.kind === "subject" && deletingLabel.id === s.id ? (
+                      <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+                    ) : (
+                      <Trash2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                    )}
                   </button>
                 </li>
               );
@@ -382,6 +429,7 @@ export function AdminLabelsClient({
           <button
             type="submit"
             disabled={pending}
+            aria-busy={pending}
             className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[#245A1F] px-3.5 text-xs font-semibold text-white cursor-pointer sm:px-4"
           >
             <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
@@ -399,6 +447,7 @@ export function AdminLabelsClient({
               <button
                 type="button"
                 disabled={pending || isPreviewMode}
+                aria-busy={deletingLabel?.kind === "tag" && deletingLabel.id === t.id}
                 aria-label={`Delete tag ${t.name}`}
                 onClick={() =>
                   startTransition(async () => {
@@ -409,15 +458,24 @@ export function AdminLabelsClient({
                       tone: "danger",
                     });
                     if (!ok) return;
-                    const res = await deleteLabel({ kind: "tag", id: t.id });
-                    if (!res.ok)
-                      setStatusMsg({ kind: "error", text: res.message });
-                    else router.refresh();
+                    setDeletingLabel({ kind: "tag", id: t.id });
+                    try {
+                      const res = await deleteLabel({ kind: "tag", id: t.id });
+                      if (!res.ok)
+                        setStatusMsg({ kind: "error", text: res.message });
+                      else router.refresh();
+                    } finally {
+                      setDeletingLabel(null);
+                    }
                   })
                 }
                 className="flex h-5 w-5 items-center justify-center rounded-full text-[#4b6043] hover:bg-red-100 hover:text-red-700 cursor-pointer"
               >
-                <Trash2 className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
+                {deletingLabel?.kind === "tag" && deletingLabel.id === t.id ? (
+                  <Loader2 className="h-3 w-3 animate-spin" strokeWidth={2} aria-hidden="true" />
+                ) : (
+                  <Trash2 className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
+                )}
               </button>
             </span>
           ))}
@@ -450,6 +508,7 @@ export function AdminChallengesClient({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [deletingChallengeId, setDeletingChallengeId] = useState<string | null>(null);
   const [status, setStatusMsg] = useState<{
     kind: "ok" | "error";
     text: string;
@@ -488,6 +547,7 @@ export function AdminChallengesClient({
     <div className="space-y-5">
       <AdminWorkspaceTabs />
       <StatusBanner status={status} />
+      <PendingBanner active={pending} label="Updating challenge settings…" />
 
       {/* CREATE TIMED CHALLENGE */}
       <section className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7">
@@ -643,9 +703,6 @@ export function AdminChallengesClient({
             disabled={pending || selectedModIds.length === 0 || !isCreateTimerValid}
             className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E] sm:text-sm cursor-pointer"
           >
-            {pending && (
-              <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
-            )}
             <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
             <span>Create Challenge</span>
           </button>
@@ -748,6 +805,7 @@ export function AdminChallengesClient({
               <button
                 type="button"
                 disabled={pending || isPreviewMode}
+                aria-busy={deletingChallengeId === c.id}
                 aria-label={`Delete ${c.title}`}
                 onClick={() =>
                   startTransition(async () => {
@@ -758,13 +816,22 @@ export function AdminChallengesClient({
                       tone: "danger",
                     });
                     if (!ok) return;
-                    await deleteChallenge(c.id);
-                    router.refresh();
+                    setDeletingChallengeId(c.id);
+                    try {
+                      await deleteChallenge(c.id);
+                      router.refresh();
+                    } finally {
+                      setDeletingChallengeId(null);
+                    }
                   })
                 }
                 className="ml-auto flex h-9 w-9 items-center justify-center rounded-xl bg-[#E8F1E3] text-[#245A1F] hover:bg-red-100 hover:text-red-700 cursor-pointer"
               >
-                <Trash2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                {deletingChallengeId === c.id ? (
+                  <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+                ) : (
+                  <Trash2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                )}
               </button>
             </div>
           </article>
@@ -928,6 +995,7 @@ export function AdminUsersClient({
     <div className="space-y-5">
       <AdminWorkspaceTabs />
       <StatusBanner status={status} />
+      <PendingBanner active={pending} label="Updating user accounts…" />
 
       {/* CREATE ACCOUNT */}
       <section className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7">
@@ -1011,6 +1079,7 @@ export function AdminUsersClient({
           <button
             type="submit"
             disabled={pending}
+            aria-busy={pending}
             className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[#245A1F] px-4 text-xs font-semibold text-white hover:bg-[#3F7A2E] sm:text-sm cursor-pointer"
           >
             <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
@@ -1061,10 +1130,15 @@ export function AdminUsersClient({
               <button
                 type="button"
                 disabled={pending || isPreviewMode || selectedUserCount > MAX_BULK_USER_DELETE}
+                aria-busy={deletingUserIds.length > 0}
                 onClick={() => handleDeleteUsers(selectedUserIds)}
                 className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-red-700 px-3 text-xs font-semibold text-white hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                {deletingUserIds.length > 0 ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
                 Delete selected ({selectedUserCount})
               </button>
             )}
@@ -1237,11 +1311,16 @@ export function AdminUsersClient({
                     <button
                       type="button"
                       disabled={pending || isPreviewMode || isDeleting}
+                      aria-busy={isDeleting}
                       aria-label={`Delete ${u.username}`}
                       onClick={() => handleDeleteUsers([u.id])}
                       className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E8F1E3] text-[#245A1F] hover:bg-red-100 hover:text-red-700 cursor-pointer"
                     >
-                      <Trash2 className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                      {isDeleting ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={2} aria-hidden="true" />
+                      ) : (
+                        <Trash2 className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                      )}
                     </button>
                   )}
                 </div>
@@ -1491,6 +1570,7 @@ export function AdminTrashClient({
     <div className="space-y-5">
       <AdminWorkspaceTabs />
       <StatusBanner status={status} />
+      <PendingBanner active={pending} label="Updating trash…" />
 
       <section className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1505,6 +1585,7 @@ export function AdminTrashClient({
             <button
               type="button"
               disabled={pending}
+              aria-busy={pending}
               onClick={() =>
                 startTransition(async () => {
                   const ok = await dialog.confirm({
@@ -1548,7 +1629,7 @@ export function AdminTrashClient({
                       <input type="checkbox" checked={localModules.length > 0 && selectedModuleCount === localModules.length} disabled={pending} onChange={(event) => setSelectedModuleIds(event.target.checked ? localModules.map((module) => module.id) : [])} aria-label="Select all trashed modules" className="h-4 w-4 rounded accent-[#245A1F]" />
                       Select All
                     </label>
-                    {selectedModuleCount > 0 && <button type="button" disabled={pending} onClick={() => void handleBulkPurgeModules()} className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-red-700 px-3 text-[11px] font-semibold text-white hover:bg-red-800 disabled:opacity-50"><Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Delete selected ({selectedModuleCount})</button>}
+                    {selectedModuleCount > 0 && <button type="button" disabled={pending} aria-busy={bulkDeletingModuleIds.length > 0} onClick={() => void handleBulkPurgeModules()} className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-red-700 px-3 text-[11px] font-semibold text-white hover:bg-red-800 disabled:opacity-50">{bulkDeletingModuleIds.length > 0 ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />} Delete selected ({selectedModuleCount})</button>}
                   </div>
                 </div>
                 <ul className="mt-2 divide-y divide-[#EEF3E9]">
@@ -1639,7 +1720,7 @@ export function AdminTrashClient({
                       <input type="checkbox" checked={localSections.length > 0 && selectedSectionCount === localSections.length} disabled={pending} onChange={(event) => setSelectedSectionIds(event.target.checked ? localSections.map((section) => section.id) : [])} aria-label="Select all trashed sections" className="h-4 w-4 rounded accent-[#245A1F]" />
                       Select All
                     </label>
-                    {selectedSectionCount > 0 && <button type="button" disabled={pending} onClick={() => void handleBulkPurgeSections()} className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-red-700 px-3 text-[11px] font-semibold text-white hover:bg-red-800 disabled:opacity-50"><Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Delete selected ({selectedSectionCount})</button>}
+                    {selectedSectionCount > 0 && <button type="button" disabled={pending} aria-busy={bulkDeletingSectionIds.length > 0} onClick={() => void handleBulkPurgeSections()} className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-red-700 px-3 text-[11px] font-semibold text-white hover:bg-red-800 disabled:opacity-50">{bulkDeletingSectionIds.length > 0 ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />} Delete selected ({selectedSectionCount})</button>}
                   </div>
                 </div>
                 <ul className="mt-2 divide-y divide-[#EEF3E9]">
@@ -1823,6 +1904,7 @@ export function AdminSettingsClient({
         <button
           type="button"
           disabled={pending}
+          aria-busy={pending}
           onClick={() => {
             if (isPreviewMode) {
               setStatusMsg({ kind: "ok", text: "Settings saved in preview." });
@@ -1856,6 +1938,9 @@ export function AdminSettingsClient({
           }}
           className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E] sm:text-sm cursor-pointer"
         >
+          {pending && (
+            <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+          )}
           Save Settings
         </button>
       </section>

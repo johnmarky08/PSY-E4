@@ -64,22 +64,34 @@ function MobileTabIcon({
 }
 
 function MainNavThemeToggle() {
-  const { dark, toggleDark } = useTheme();
+  const { dark, isChangingTheme, toggleDark } = useTheme();
 
   return (
     <button
       type="button"
       onClick={toggleDark}
+      disabled={isChangingTheme}
+      aria-busy={isChangingTheme}
       aria-pressed={dark}
       title={dark ? "Switch to light mode" : "Switch to dark mode"}
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
-      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 rounded-xl text-center text-xs font-semibold transition-all duration-200 active:scale-95 outline-none focus:outline-none focus-visible:outline-none sm:h-10 sm:w-10 lg:w-auto lg:px-3 cursor-pointer ${
+      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 rounded-xl text-center text-xs font-semibold transition-all duration-200 active:scale-95 outline-none focus:outline-none focus-visible:outline-none sm:h-10 sm:w-10 lg:w-auto lg:px-3 cursor-pointer disabled:cursor-wait disabled:opacity-70 ${
         dark
           ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] text-[#0F2E12] hover:bg-[#D0E5BA]"
           : "text-[#DCEBCA] hover:bg-white/10 hover:text-white"
       }`}
     >
-      {dark ? (
+      {isChangingTheme ? (
+        <Loader2
+          className={`h-[18px] w-[18px] shrink-0 animate-spin ${
+            dark
+              ? "pq-nav-active-icon pq-nav-active-accent-icon text-[#163F18]"
+              : "text-[#CFE1B9]"
+          }`}
+          strokeWidth={2}
+          aria-hidden="true"
+        />
+      ) : dark ? (
         <Sun
           className="pq-nav-active-icon pq-nav-active-accent-icon h-[18px] w-[18px] shrink-0 text-[#163F18]"
           strokeWidth={2.1}
