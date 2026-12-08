@@ -5,7 +5,10 @@ import { useRouter } from "next/navigation";
 import { Loader2, LogOut } from "lucide-react";
 import { signOut } from "@/actions/auth";
 import { invalidateRenderedRoutes } from "@/components/ui/NavigationFeedback";
-import { markSignedOutForRelogin } from "@/components/ui/PsyE4Logo";
+import {
+  markSignedOutForRelogin,
+  playSignOutLogoTransition,
+} from "@/components/ui/PsyE4Logo";
 
 export function SignOutButton({
   isPreviewMode = false,
@@ -21,13 +24,15 @@ export function SignOutButton({
 
   const handleSignOut = () => {
     markSignedOutForRelogin();
+    const logoTransition = playSignOutLogoTransition();
     invalidateRenderedRoutes();
     onSignedOut?.();
-    if (isPreviewMode) {
-      router.push("/login");
-      return;
-    }
     startTransition(async () => {
+      await logoTransition;
+      if (isPreviewMode) {
+        router.push("/login");
+        return;
+      }
       await signOut();
     });
   };

@@ -75,7 +75,7 @@ function MainNavThemeToggle() {
       aria-pressed={dark}
       title={dark ? "Switch to light mode" : "Switch to dark mode"}
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
-      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 rounded-xl text-center text-xs font-semibold transition-all duration-200 active:scale-95 outline-none focus:outline-none focus-visible:outline-none sm:h-10 sm:w-10 lg:w-auto lg:px-3 cursor-pointer disabled:cursor-wait disabled:opacity-70 ${
+      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 rounded-xl text-center text-xs font-semibold transition-all duration-200 active:scale-95 outline-none focus:outline-none focus-visible:outline-none sm:h-10 sm:w-10 lg:w-auto lg:px-3 cursor-pointer disabled:cursor-not-allowed disabled:opacity-70 ${
         dark
           ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] text-[#0F2E12] hover:bg-[#D0E5BA]"
           : "text-[#DCEBCA] hover:bg-white/10 hover:text-white"

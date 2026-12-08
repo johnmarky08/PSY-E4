@@ -255,7 +255,7 @@ export function ModuleUploadWizard({
           setDragging(false);
           void handleFile(event.dataTransfer.files?.[0]);
         }}
-        className={`cursor-pointer mt-5 flex min-h-40 w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed px-4 py-6 text-center transition-colors disabled:cursor-wait disabled:opacity-75 ${
+        className={`cursor-pointer mt-5 flex min-h-40 w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed px-4 py-6 text-center transition-colors disabled:cursor-not-allowed disabled:opacity-75 ${
           dragging
             ? "border-[#3F7A2E] bg-[#EEF3E9]"
             : "border-[#c7ddb5] bg-[#F8FAF6] hover:border-[#87ab69] hover:bg-[#F4F8F0]"

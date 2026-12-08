@@ -487,7 +487,7 @@ function TutorialExperience({
                   type="button"
                   onClick={() => setStep("choose")}
                   disabled={saving}
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#3F7A2E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#78A95B] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70 dark:bg-[#3F7A2E] dark:hover:bg-[#4C8B37] cursor-pointer"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#3F7A2E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#78A95B] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70 dark:bg-[#3F7A2E] dark:hover:bg-[#4C8B37] cursor-pointer"
                 >
                   <span>Yes, show me</span>
                   <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
@@ -499,7 +499,7 @@ function TutorialExperience({
                     else requestClose();
                   }}
                   disabled={saving}
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#c7ddb5] bg-white px-5 py-3 text-sm font-semibold text-[#245A1F] transition-colors hover:bg-[#F4F7F1] disabled:cursor-wait disabled:opacity-70 dark:border-white/15 dark:bg-[#172B1A] dark:text-[#DCEBCA] dark:hover:bg-[#203A24] cursor-pointer"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#c7ddb5] bg-white px-5 py-3 text-sm font-semibold text-[#245A1F] transition-colors hover:bg-[#F4F7F1] disabled:cursor-not-allowed disabled:opacity-70 dark:border-white/15 dark:bg-[#172B1A] dark:text-[#DCEBCA] dark:hover:bg-[#203A24] cursor-pointer"
                 >
                   {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
                   {saving ? "Saving…" : "No, thanks"}
@@ -626,7 +626,7 @@ function TutorialExperience({
                 type="button"
                 onClick={() => void finishFirstLogin()}
                 disabled={saving}
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E] disabled:cursor-wait disabled:opacity-65 dark:bg-[#3F7A2E] dark:hover:bg-[#4C8B37] cursor-pointer"
+                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E] disabled:cursor-not-allowed disabled:opacity-65 dark:bg-[#3F7A2E] dark:hover:bg-[#4C8B37] cursor-pointer"
               >
                 {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : null}
                 Done

@@ -1175,7 +1175,7 @@ export function AdminSiteThemesClient({
             type="button"
             disabled={themeUpdatePending || (!isPreviewMode && !siteThemeConnectionsReady)}
             onClick={() => void handleSave()}
-            className="inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#245A1F] px-5 text-sm font-bold text-white transition-colors hover:bg-[#3F7A2E] disabled:cursor-wait disabled:opacity-60 cursor-pointer sm:min-h-10 sm:w-auto sm:text-sm"
+            className="inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#245A1F] px-5 text-sm font-bold text-white transition-colors hover:bg-[#3F7A2E] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer sm:min-h-10 sm:w-auto sm:text-sm"
           >
             {pending || savingThemePending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4" aria-hidden="true" />}
             {editingId ? "Save changes" : "Save theme"}

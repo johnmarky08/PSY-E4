@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState, useTransition } from "react";
+import React, { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -49,6 +49,7 @@ import {
   restoreSection,
 } from "@/actions/modules";
 import { updateSetting } from "@/actions/settings";
+import { signOut } from "@/actions/auth";
 import {
   createUser,
   deleteUsers,
@@ -64,6 +65,10 @@ import {
   waitForModuleDeleteCompletion,
 } from "@/components/admin/ModuleDeleteProgress";
 import { invalidateRenderedRoutes } from "@/components/ui/NavigationFeedback";
+import {
+  markSignedOutForRelogin,
+  playSignOutLogoTransition,
+} from "@/components/ui/PsyE4Logo";
 import { formatChallengeTimer, parseChallengeTimerInput } from "@/lib/quiz/timer";
 import {
   getPreviewModuleMutations,
@@ -1098,6 +1103,13 @@ export function AdminChallengesClient({
  * 3. ACCOUNTS & ROLES (/admin/users)
  * ========================================================================== */
 const MAX_BULK_USER_DELETE = 50;
+const RESET_LINK_SPINNER_MINIMUM_MS = 300;
+const RESET_LINK_SUCCESS_DURATION_MS = 1200;
+
+type PendingUserAction =
+  | { userId: string; kind: "role"; role: "student" | "admin" }
+  | { userId: string; kind: "active"; active: boolean }
+  | { userId: string; kind: "reset" };
 
 export function AdminUsersClient({
   isPreviewMode,
@@ -1123,6 +1135,11 @@ export function AdminUsersClient({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [pendingUserAction, setPendingUserAction] =
+    useState<PendingUserAction | null>(null);
+  const [resetSuccessUserId, setResetSuccessUserId] = useState<string | null>(null);
+  const resetSuccessTimerRef = useRef<number | null>(null);
+  const hasPendingUserAction = pendingUserAction !== null;
   const [status, setStatusMsg] = useState<{
     kind: "ok" | "error";
     text: string;
@@ -1162,6 +1179,33 @@ export function AdminUsersClient({
   const selectedUserCount = selectableUsers.filter((user) => selectedUserIds.includes(user.id)).length;
   const allFilteredUsersSelected = selectableFilteredUsers.length > 0 &&
     selectableFilteredUsers.every((user) => selectedUserIds.includes(user.id));
+  const hasAnotherActiveAdmin = users.some(
+    (user) =>
+      user.id !== currentUserId && user.role === "admin" && user.is_active,
+  );
+
+  useEffect(() => {
+    if (!pendingUserAction || pendingUserAction.kind === "reset") return;
+    const user = users.find(({ id }) => id === pendingUserAction.userId);
+    if (!user) return;
+
+    const isUpdated = pendingUserAction.kind === "role"
+      ? user.role === pendingUserAction.role
+      : user.is_active === pendingUserAction.active;
+    if (!isUpdated) return;
+
+    const action = pendingUserAction;
+    const frameId = window.requestAnimationFrame(() => {
+      setPendingUserAction((current) => current === action ? null : current);
+    });
+    return () => window.cancelAnimationFrame(frameId);
+  }, [pendingUserAction, users]);
+
+  useEffect(() => () => {
+    if (resetSuccessTimerRef.current !== null) {
+      window.clearTimeout(resetSuccessTimerRef.current);
+    }
+  }, []);
 
   function handleDeleteUsers(userIds: string[]) {
     startTransition(async () => {
@@ -1248,7 +1292,10 @@ export function AdminUsersClient({
     <div className="space-y-5">
       <AdminWorkspaceTabs />
       <StatusBanner status={status} />
-      <PendingBanner active={pending} label="Updating user accounts…" />
+      <PendingBanner
+        active={pending && !pendingUserAction}
+        label="Updating user accounts…"
+      />
 
       {/* CREATE ACCOUNT */}
       <section className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7">
@@ -1331,7 +1378,7 @@ export function AdminUsersClient({
 
           <button
             type="submit"
-            disabled={pending}
+            disabled={pending || hasPendingUserAction}
             aria-busy={pending}
             className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[#245A1F] px-4 text-xs font-semibold text-white hover:bg-[#3F7A2E] sm:text-sm cursor-pointer"
           >
@@ -1367,7 +1414,7 @@ export function AdminUsersClient({
               <input
                 type="checkbox"
                 checked={allFilteredUsersSelected}
-                disabled={pending || isPreviewMode || selectableFilteredUsers.length === 0}
+                disabled={pending || hasPendingUserAction || isPreviewMode || selectableFilteredUsers.length === 0}
                 onChange={(event) => {
                   const filteredIds = selectableFilteredUsers.map((user) => user.id);
                   setSelectedUserIds((current) => event.target.checked
@@ -1382,7 +1429,7 @@ export function AdminUsersClient({
             {selectedUserCount > 0 && (
               <button
                 type="button"
-                disabled={pending || isPreviewMode || selectedUserCount > MAX_BULK_USER_DELETE}
+                disabled={pending || hasPendingUserAction || isPreviewMode || selectedUserCount > MAX_BULK_USER_DELETE}
                 aria-busy={deletingUserIds.length > 0}
                 onClick={() => handleDeleteUsers(selectedUserIds)}
                 className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-red-700 px-3 text-xs font-semibold text-white hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-50"
@@ -1406,6 +1453,22 @@ export function AdminUsersClient({
           {filteredUsers.map((u) => {
             const isDeleting = deletingUserIds.includes(u.id);
             const isDeleteComplete = completedUserDeleteIds.includes(u.id);
+            const isPendingUser = pendingUserAction?.userId === u.id
+              ? pendingUserAction
+              : null;
+            const isRolePending = isPendingUser?.kind === "role";
+            const isActivePending = isPendingUser?.kind === "active";
+            const isResetPending = isPendingUser?.kind === "reset";
+            const isResetSuccess = resetSuccessUserId === u.id;
+            const cannotRevokeOwnAdmin =
+              u.id === currentUserId &&
+              u.role === "admin" &&
+              !hasAnotherActiveAdmin;
+            const activePendingLabel = isPendingUser?.kind === "active"
+              ? isPendingUser.active
+                ? "Reactivating…"
+                : "Deactivating…"
+              : "";
             return (
               <li
                 key={u.id}
@@ -1416,7 +1479,7 @@ export function AdminUsersClient({
                   <input
                     type="checkbox"
                     checked={u.id !== currentUserId && selectedUserIds.includes(u.id)}
-                    disabled={pending || isPreviewMode || u.id === currentUserId || isDeleting}
+                    disabled={pending || hasPendingUserAction || isPreviewMode || u.id === currentUserId || isDeleting}
                     onChange={() => setSelectedUserIds((current) => current.includes(u.id)
                       ? current.filter((id) => id !== u.id)
                       : [...current, u.id])}
@@ -1477,15 +1540,27 @@ export function AdminUsersClient({
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
-                    disabled={pending || isPreviewMode}
-                    onClick={() =>
-                      startTransition(async () => {
+                    disabled={pending || isPreviewMode || Boolean(pendingUserAction) || cannotRevokeOwnAdmin}
+                    aria-busy={isRolePending}
+                    title={
+                      cannotRevokeOwnAdmin
+                        ? "At least one other active administrator must remain."
+                        : undefined
+                    }
+                    onClick={async () => {
                         const ok = await dialog.confirm(
-                          u.role === "admin"
+                          u.id === currentUserId && u.role === "admin"
+                            ? {
+                                title: "Revoke Your Admin Access?",
+                                message: "You will be signed out and need to sign in again. At least one other active administrator must remain.",
+                                confirmLabel: "Revoke Admin",
+                                tone: "warning",
+                              }
+                            : u.role === "admin"
                             ? {
                                 title: "Remove Admin Access?",
                                 message: `@${u.username} will become a student and lose access to the admin workspace.`,
-                                confirmLabel: "Make Student",
+                                confirmLabel: "Revoke Admin",
                                 tone: "warning",
                               }
                             : {
@@ -1496,28 +1571,63 @@ export function AdminUsersClient({
                               },
                         );
                         if (!ok) return;
-                        const res = await setRole({
+                        const nextRole = u.role === "admin" ? "student" : "admin";
+                        setPendingUserAction({
                           userId: u.id,
-                          role: u.role === "admin" ? "student" : "admin",
+                          kind: "role",
+                          role: nextRole,
                         });
-                        if (!res.ok)
+                        setStatusMsg(null);
+                        let res: Awaited<ReturnType<typeof setRole>>;
+                        try {
+                          res = await setRole({
+                            userId: u.id,
+                            role: nextRole,
+                          });
+                        } catch {
+                          setStatusMsg({
+                            kind: "error",
+                            text: "Could not update the account role. Please try again.",
+                          });
+                          setPendingUserAction(null);
+                          return;
+                        }
+                        if (!res.ok) {
                           setStatusMsg({ kind: "error", text: res.message });
-                        else router.refresh();
-                      })
-                    }
-                    className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-[#c7ddb5] bg-white px-2.5 py-1 text-xs font-semibold text-[#0F2E12] hover:bg-[#EEF3E9] cursor-pointer"
+                          setPendingUserAction(null);
+                          return;
+                        }
+                        if (u.id === currentUserId && nextRole === "student") {
+                          markSignedOutForRelogin();
+                          const logoTransition = playSignOutLogoTransition();
+                          invalidateRenderedRoutes();
+                          await logoTransition;
+                          await signOut();
+                          return;
+                        }
+                        router.refresh();
+                    }}
+                    className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-[#c7ddb5] bg-white px-2.5 py-1 text-xs font-semibold text-[#0F2E12] hover:bg-[#EEF3E9] disabled:cursor-not-allowed disabled:opacity-70 cursor-pointer"
                   >
-                    <Shield className="h-3.5 w-3.5 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
+                    {isRolePending ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-[#245A1F]" aria-hidden="true" />
+                    ) : (
+                      <Shield className="h-3.5 w-3.5 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
+                    )}
                     <span>
-                      {u.role === "admin" ? "Make Student" : "Make Admin"}
+                      {isRolePending
+                        ? "Updating…"
+                        : u.role === "admin"
+                          ? "Revoke Admin"
+                          : "Make Admin"}
                     </span>
                   </button>
 
                   <button
                     type="button"
-                    disabled={pending || isPreviewMode || u.id === currentUserId}
-                    onClick={() =>
-                      startTransition(async () => {
+                    disabled={pending || isPreviewMode || u.id === currentUserId || Boolean(pendingUserAction)}
+                    aria-busy={isActivePending}
+                    onClick={async () => {
                         if (u.is_active) {
                           const ok = await dialog.confirm({
                             title: "Deactivate Account?",
@@ -1527,43 +1637,111 @@ export function AdminUsersClient({
                           });
                           if (!ok) return;
                         }
-                        const res = await setActive({
+                        const nextActive = !u.is_active;
+                        setPendingUserAction({
                           userId: u.id,
-                          active: !u.is_active,
+                          kind: "active",
+                          active: nextActive,
                         });
-                        if (!res.ok)
-                          setStatusMsg({ kind: "error", text: res.message });
-                        else router.refresh();
-                      })
-                    }
-                    className="inline-flex min-h-8 items-center rounded-lg border border-[#ddead1] bg-[#F8FAF6] px-2.5 py-1 text-xs font-semibold text-[#4b6043] hover:bg-[#EEF3E9] cursor-pointer"
+                        setStatusMsg(null);
+                        try {
+                          const res = await setActive({
+                            userId: u.id,
+                            active: nextActive,
+                          });
+                          if (!res.ok) {
+                            setStatusMsg({ kind: "error", text: res.message });
+                            setPendingUserAction(null);
+                          } else {
+                            router.refresh();
+                          }
+                        } catch {
+                          setStatusMsg({
+                            kind: "error",
+                            text: "Could not update the account status. Please try again.",
+                          });
+                          setPendingUserAction(null);
+                        }
+                    }}
+                    className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-[#ddead1] bg-[#F8FAF6] px-2.5 py-1 text-xs font-semibold text-[#4b6043] hover:bg-[#EEF3E9] disabled:cursor-not-allowed disabled:opacity-70 cursor-pointer"
                   >
-                    {u.is_active ? "Deactivate" : "Reactivate"}
+                    {isActivePending ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                        <span>
+                          {activePendingLabel}
+                        </span>
+                      </>
+                    ) : (
+                      u.is_active ? "Deactivate" : "Reactivate"
+                    )}
                   </button>
 
                   <button
                     type="button"
-                    disabled={pending || isPreviewMode}
-                    aria-label={`Send password reset to ${u.username}`}
-                    onClick={() =>
-                      startTransition(async () => {
-                        const res = await sendPasswordReset(u.id);
-                        setStatusMsg(
-                          res.ok
-                            ? { kind: "ok", text: "Password reset email sent." }
-                            : { kind: "error", text: res.message },
-                        );
-                      })
+                    disabled={pending || isPreviewMode || Boolean(pendingUserAction)}
+                    aria-busy={isResetPending}
+                    aria-label={
+                      isResetPending
+                        ? `Sending password reset to ${u.username}`
+                        : isResetSuccess
+                          ? `Password reset email sent to ${u.username}`
+                          : `Send password reset to ${u.username}`
                     }
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#ddead1] text-[#4b6043] hover:bg-[#EEF3E9] cursor-pointer"
+                    onClick={async () => {
+                        setPendingUserAction({ userId: u.id, kind: "reset" });
+                        setResetSuccessUserId(null);
+                        if (resetSuccessTimerRef.current !== null) {
+                          window.clearTimeout(resetSuccessTimerRef.current);
+                          resetSuccessTimerRef.current = null;
+                        }
+                        setStatusMsg(null);
+                        const minimumSpinnerTime = new Promise<void>((resolve) => {
+                          window.setTimeout(resolve, RESET_LINK_SPINNER_MINIMUM_MS);
+                        });
+                        let resetSent = false;
+                        try {
+                          const res = await sendPasswordReset(u.id);
+                          resetSent = res.ok;
+                          setStatusMsg(
+                            res.ok
+                              ? { kind: "ok", text: "Password reset email sent." }
+                              : { kind: "error", text: res.message },
+                          );
+                        } catch {
+                          setStatusMsg({
+                            kind: "error",
+                            text: "Could not send the password reset email. Please try again.",
+                          });
+                        } finally {
+                          await minimumSpinnerTime;
+                          setPendingUserAction(null);
+                          if (resetSent) {
+                            setResetSuccessUserId(u.id);
+                            resetSuccessTimerRef.current = window.setTimeout(() => {
+                              setResetSuccessUserId((current) =>
+                                current === u.id ? null : current,
+                              );
+                              resetSuccessTimerRef.current = null;
+                            }, RESET_LINK_SUCCESS_DURATION_MS);
+                          }
+                        }
+                    }}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#ddead1] text-[#4b6043] hover:bg-[#EEF3E9] disabled:cursor-not-allowed disabled:opacity-70 cursor-pointer"
                   >
-                    <KeyRound className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                    {isResetPending ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    ) : isResetSuccess ? (
+                      <Check className="h-3.5 w-3.5 text-[#245A1F]" strokeWidth={2.2} aria-hidden="true" />
+                    ) : (
+                      <KeyRound className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                    )}
                   </button>
 
                   {u.id !== currentUserId && (
                     <button
                       type="button"
-                      disabled={pending || isPreviewMode || isDeleting}
+                      disabled={pending || hasPendingUserAction || isPreviewMode || isDeleting}
                       aria-busy={isDeleting}
                       aria-label={`Delete ${u.username}`}
                       onClick={() => handleDeleteUsers([u.id])}

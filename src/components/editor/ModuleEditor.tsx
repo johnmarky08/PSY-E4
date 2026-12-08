@@ -2703,7 +2703,7 @@ export function ModuleEditor({
                 disabled={quickCreatePending}
                 aria-busy={quickCreatePending}
                 onClick={() => void handleQuickCreate()}
-                className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-[#245A1F] px-3 py-1 text-xs font-semibold text-white disabled:cursor-wait disabled:opacity-60 cursor-pointer"
+                className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-[#245A1F] px-3 py-1 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
               >
                 {quickCreatePending ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={2} aria-hidden="true" />

@@ -36,10 +36,35 @@ function logoThemeTone(color?: string): "deep" | "accent" | "light" | "sage" | "
 }
 
 export const POST_LOGIN_LOGO_GATE_FINISHED_EVENT = "pq:logo-gate-finished";
+export const SIGN_OUT_LOGO_START_EVENT = "pq:sign-out-logo-start";
+export const SIGN_OUT_LOGO_FINISHED_EVENT = "pq:sign-out-logo-finished";
 
 const POST_LOGIN_SESSION_KEY = "pq_post_login_logo";
 const SESSION_ANIMATED_KEY = "pq_login_session_animated";
 const POST_LOGIN_COOKIE = "pq_post_login_logo";
+const LOGO_ANIMATION_DURATION_MS = 2600;
+
+export function playSignOutLogoTransition(): Promise<void> {
+  if (
+    typeof window === "undefined" ||
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    return Promise.resolve();
+  }
+
+  return new Promise((resolve) => {
+    let timeoutId = 0;
+    const finish = () => {
+      window.clearTimeout(timeoutId);
+      window.removeEventListener(SIGN_OUT_LOGO_FINISHED_EVENT, finish);
+      resolve();
+    };
+
+    window.addEventListener(SIGN_OUT_LOGO_FINISHED_EVENT, finish, { once: true });
+    timeoutId = window.setTimeout(finish, LOGO_ANIMATION_DURATION_MS + 500);
+    window.dispatchEvent(new Event(SIGN_OUT_LOGO_START_EVENT));
+  });
+}
 
 function readCookieFlag(name: string): boolean {
   if (typeof document === "undefined") return false;
@@ -208,27 +233,39 @@ const TRACE_OUTLINES: readonly {
 ];
 
 /**
- * Custom Structural + White-BG Build of `public/psy-e4-logo-source.svg`:
- * Progressively constructs all 49 official vector `<path>` elements across 5 stages,
- * and as the structure completes, the crisp white `rx="10"` rounded-square background
- * materializes behind the emblem so it finishes as the full official PSY E4 logo.
+ * Builds the official vector logo in five stages; reverse mode deconstructs that
+ * same sequence for sign-out.
  */
 export function PsyE4StructuralBuild({
   className = "h-32 w-32 sm:h-36 sm:w-36",
+  direction = "build",
 }: {
   className?: string;
+  direction?: "build" | "reverse";
 }) {
   return (
     <div
       data-pq-logo-mark=""
       className={`relative inline-flex items-center justify-center select-none ${className}`}
     >
-      {/* Stage 6 (1960ms - 2560ms): Official White Rounded-Square Background appears behind the built structure */}
+      {/* The official white rounded-square background appears last on build and first on reverse. */}
       <svg
         viewBox={OFFICIAL_LOGO_VIEWBOX}
         fill="none"
         aria-hidden="true"
-        className="pq-logo-white-bg-appear absolute inset-0 h-full w-full overflow-visible"
+        className={`absolute inset-0 h-full w-full overflow-visible ${
+          direction === "reverse"
+            ? "pq-logo-white-bg-disappear"
+            : "pq-logo-white-bg-appear"
+        }`}
+        style={
+        direction === "reverse"
+          ? ({
+            "--part-dur": "520ms",
+            "--part-delay": `${LOGO_ANIMATION_DURATION_MS - 40 - 520}ms`,
+            } as React.CSSProperties)
+          : undefined
+        }
       >
         <rect
           data-pq-logo-bg=""
@@ -253,17 +290,26 @@ export function PsyE4StructuralBuild({
         const paths = OFFICIAL_LOGO_PATHS.filter(
           (p) => p.stage === layer.stage,
         );
+        const reverseDelay =
+          LOGO_ANIMATION_DURATION_MS - layer.delayMs - layer.durMs;
+        const animationClass =
+          direction === "reverse"
+            ? layer.animClass === "pq-svg-wipe-out"
+              ? "pq-svg-wipe-out-reverse"
+              : "pq-svg-wipe-up-reverse"
+            : layer.animClass;
+
         return (
           <svg
             key={layer.stage}
             viewBox={OFFICIAL_LOGO_VIEWBOX}
             fill="none"
             aria-hidden="true"
-            className={`absolute inset-0 h-full w-full ${layer.animClass}`}
+            className={`absolute inset-0 h-full w-full ${animationClass}`}
             style={
               {
                 "--part-dur": `${layer.durMs}ms`,
-                "--part-delay": `${layer.delayMs}ms`,
+                "--part-delay": `${direction === "reverse" ? reverseDelay : layer.delayMs}ms`,
               } as React.CSSProperties
             }
           >
@@ -289,7 +335,9 @@ export function PsyE4StructuralBuild({
         viewBox={OFFICIAL_LOGO_VIEWBOX}
         fill="none"
         aria-hidden="true"
-        className="pq-svg-lock-in absolute inset-0 h-full w-full"
+        className={`absolute inset-0 h-full w-full ${
+          direction === "reverse" ? "pq-svg-lock-out" : "pq-svg-lock-in"
+        }`}
       >
         {OFFICIAL_LOGO_PATHS.map((p) => (
           <path
@@ -307,37 +355,39 @@ export function PsyE4StructuralBuild({
       </svg>
 
       {/* Progressive Bezier pen-stroke outlines tracing each structural stage ahead of fill */}
-      <svg
-        viewBox={OFFICIAL_LOGO_VIEWBOX}
-        fill="none"
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
-      >
-        {TRACE_OUTLINES.map((trace) => {
-          const pathDef = OFFICIAL_LOGO_PATHS[trace.index];
-          if (!pathDef) return null;
-          return (
-            <path
-              key={`trace-${trace.index}`}
-              pathLength={1}
-              d={pathDef.d}
-              fill="none"
-              data-pq-logo-stroke={logoThemeTone(trace.stroke)}
-              stroke={trace.stroke}
-              strokeWidth={trace.strokeWidth}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="pq-struct-trace"
-              style={
-                {
-                  "--trace-dur": `${trace.durMs}ms`,
-                  "--trace-delay": `${trace.delayMs}ms`,
-                } as React.CSSProperties
-              }
-            />
-          );
-        })}
-      </svg>
+      {direction === "build" && (
+        <svg
+          viewBox={OFFICIAL_LOGO_VIEWBOX}
+          fill="none"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+        >
+          {TRACE_OUTLINES.map((trace) => {
+            const pathDef = OFFICIAL_LOGO_PATHS[trace.index];
+            if (!pathDef) return null;
+            return (
+              <path
+                key={`trace-${trace.index}`}
+                pathLength={1}
+                d={pathDef.d}
+                fill="none"
+                data-pq-logo-stroke={logoThemeTone(trace.stroke)}
+                stroke={trace.stroke}
+                strokeWidth={trace.strokeWidth}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="pq-struct-trace"
+                style={
+                  {
+                    "--trace-dur": `${trace.durMs}ms`,
+                    "--trace-delay": `${trace.delayMs}ms`,
+                  } as React.CSSProperties
+                }
+              />
+            );
+          })}
+        </svg>
+      )}
     </div>
   );
 }
@@ -357,7 +407,7 @@ function PostLoginLogoGateInner() {
   const isAuthRoute = AUTH_ROUTE_RE.test(pathname);
 
   const [phase, setPhase] = useState<
-    "hidden" | "building" | "complete" | "exiting"
+    "hidden" | "building" | "complete" | "exiting" | "signing-out"
   >("hidden");
   const [runId, setRunId] = useState(0);
   const wasOnAuthRouteRef = useRef<boolean>(false);
@@ -403,6 +453,28 @@ function PostLoginLogoGateInner() {
     }, 340);
     activeTimersRef.current.push(hideId);
   }, [clearGateTimers, consumeStorageFlags, releaseAppShell, signalGateFinished]);
+
+  useEffect(() => {
+    const startReverseLogo = () => {
+      if (isAuthRoute) {
+        window.dispatchEvent(new Event(SIGN_OUT_LOGO_FINISHED_EVENT));
+        return;
+      }
+
+      clearGateTimers();
+      document.documentElement.removeAttribute("data-pq-logo-gate-finished");
+      setRunId((n) => n + 1);
+      setPhase("signing-out");
+      const finishId = window.setTimeout(() => {
+        activeTimersRef.current = [];
+        window.dispatchEvent(new Event(SIGN_OUT_LOGO_FINISHED_EVENT));
+      }, LOGO_ANIMATION_DURATION_MS);
+      activeTimersRef.current = [finishId];
+    };
+
+    window.addEventListener(SIGN_OUT_LOGO_START_EVENT, startReverseLogo);
+    return () => window.removeEventListener(SIGN_OUT_LOGO_START_EVENT, startReverseLogo);
+  }, [clearGateTimers, isAuthRoute]);
 
   useLayoutEffect(() => {
     if (typeof window === "undefined") return;
@@ -519,23 +591,27 @@ function PostLoginLogoGateInner() {
     <div
       role="status"
       aria-live="polite"
-      aria-label="Signing in to PSY E4"
+      aria-label={phase === "signing-out" ? "Signing out of PSY E4" : "Signing in to PSY E4"}
       className={`pq-login-gate-backdrop fixed inset-0 z-[9999] flex flex-col items-center justify-center px-6 text-center transition-opacity duration-350 ease-[var(--pq-ease-out)] ${
         phase === "exiting" ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
     >
-      {/* Fresh key={runId} guarantees every CSS/SVG stroke & wipe animation restarts from 0% on relogin */}
+      {/* Fresh keys restart both the login build and reversed sign-out sequence. */}
       <div key={runId} className="flex flex-col items-center">
-        <PsyE4StructuralBuild />
+        <PsyE4StructuralBuild
+          direction={phase === "signing-out" ? "reverse" : "build"}
+        />
 
         <div className="mt-5 space-y-1">
           <p className="text-base font-bold tracking-[0.14em] text-[#0F2E12] dark:text-[#ECF5E6] uppercase sm:text-lg">
             PSY E4
           </p>
           <p className="text-xs font-medium text-[#4b6043] dark:text-[#B5C99A] transition-opacity duration-300">
-            {phase === "complete"
-              ? "Study workspace ready"
-              : "Preparing your academic workspace"}
+            {phase === "signing-out"
+              ? "Signing out of your academic workspace"
+              : phase === "complete"
+                ? "Study workspace ready"
+                : "Preparing your academic workspace"}
           </p>
         </div>
 
@@ -545,22 +621,30 @@ function PostLoginLogoGateInner() {
           className="mt-4 h-1 w-40 overflow-hidden rounded-full bg-[#ddead1] dark:bg-white/12"
         >
           <div
-            className="h-full rounded-full bg-[#245A1F] dark:bg-[#8BD97C] transition-all duration-[2450ms] ease-[var(--pq-ease-out)]"
+            className={`h-full rounded-full bg-[#245A1F] dark:bg-[#8BD97C] ${
+              phase === "signing-out"
+                ? "pq-logo-signout-progress"
+                : "transition-all duration-[2450ms] ease-[var(--pq-ease-out)]"
+            }`}
             style={{
               width:
-                phase === "complete" || phase === "exiting" ? "100%" : "88%",
+                phase === "signing-out" || phase === "complete" || phase === "exiting"
+                  ? "100%"
+                  : "88%",
             }}
           />
         </div>
       </div>
 
-      <button
-        type="button"
-        onClick={finishAndDismiss}
-        className="mt-6 min-h-9 rounded-full border border-[#c7ddb5] bg-white px-4 py-1.5 text-xs font-semibold text-[#245A1F] shadow-2xs transition-colors hover:border-[#9CC481] hover:bg-[#F4F8F0] dark:border-white/15 dark:bg-[#152818] dark:text-[#DCEBCA] dark:hover:bg-[#1D3521] outline-none cursor-pointer"
-      >
-        Continue to Workspace
-      </button>
+      {phase !== "signing-out" && (
+        <button
+          type="button"
+          onClick={finishAndDismiss}
+          className="mt-6 min-h-9 rounded-full border border-[#c7ddb5] bg-white px-4 py-1.5 text-xs font-semibold text-[#245A1F] shadow-2xs transition-colors hover:border-[#9CC481] hover:bg-[#F4F8F0] dark:border-white/15 dark:bg-[#152818] dark:text-[#DCEBCA] dark:hover:bg-[#1D3521] outline-none cursor-pointer"
+        >
+          Continue to Workspace
+        </button>
+      )}
     </div>
   );
 }

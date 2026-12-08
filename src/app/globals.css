@@ -1203,6 +1203,26 @@ html[data-pq-logo-gate="1"] .pq-route-enter {
     var(--pq-ease-out) var(--part-delay, 0ms) forwards;
 }
 
+.pq-svg-wipe-out-reverse,
+.pq-svg-wipe-up-reverse {
+  opacity: 1;
+  clip-path: inset(0% 0% 0% 0%);
+  will-change: clip-path, opacity;
+  animation-duration: var(--part-dur, 640ms);
+  animation-timing-function: var(--pq-ease-out);
+  animation-delay: var(--part-delay, 0ms);
+  animation-direction: reverse;
+  animation-fill-mode: both;
+}
+
+.pq-svg-wipe-out-reverse {
+  animation-name: pqSvgWipeOut;
+}
+
+.pq-svg-wipe-up-reverse {
+  animation-name: pqSvgWipeUp;
+}
+
 @keyframes pqLogoWhiteBgAppear {
   0% {
     opacity: 0;
@@ -1225,6 +1245,13 @@ html[data-pq-logo-gate="1"] .pq-route-enter {
     forwards;
 }
 
+.pq-logo-white-bg-disappear {
+  opacity: 1;
+  transform-origin: 20px 20px;
+  animation: pqLogoWhiteBgAppear var(--part-dur, 520ms) var(--pq-ease-out)
+    var(--part-delay, 2040ms) reverse both;
+}
+
 /* Always preserve the crisp white rounded-square background of the PSY E4 logo */
 [data-pq-logo-bg="true"] {
   fill: #ffffff !important;
@@ -1233,6 +1260,21 @@ html[data-pq-logo-gate="1"] .pq-route-enter {
 .pq-svg-lock-in {
   opacity: 0;
   animation: pqSvgLockIn 440ms var(--pq-ease-out) 2160ms forwards;
+}
+
+.pq-svg-lock-out {
+  opacity: 1;
+  animation: pqSvgLockIn 440ms var(--pq-ease-out) reverse both;
+}
+
+@keyframes pqLogoSignOutProgress {
+  to {
+    width: 0%;
+  }
+}
+
+.pq-logo-signout-progress {
+  animation: pqLogoSignOutProgress 2600ms linear both;
 }
 
 /* ==========================================================================

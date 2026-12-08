@@ -434,7 +434,7 @@ export function AdminModulesClient({
               disabled={pending}
               aria-busy={bulkDeletingIds.length > 0}
               onClick={() => void handleBulkTrash()}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-red-700 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-red-800 disabled:cursor-wait disabled:opacity-50"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-red-700 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {bulkDeletingIds.length > 0 ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />

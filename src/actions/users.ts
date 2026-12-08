@@ -80,6 +80,13 @@ export async function setRole(input: unknown): Promise<ActionResult<null>> {
     const ctx = await requireAdmin();
     await enforceRateLimit("adminUserOps", ctx.user.id);
     const { userId, role } = setRoleSchema.parse(input);
+    if (
+      userId === ctx.user.id &&
+      role === "student" &&
+      (await countOtherActiveAdmins(userId)) === 0
+    ) {
+      throw new ActionError("LAST_ADMIN");
+    }
     const { error, data } = await createAdminClient().from("profiles").update({ role }).eq("id", userId).select("id").maybeSingle();
     if (error) throw fromDbError(error); // LAST_ADMIN surfaces here
     if (!data) throw new ActionError("NOT_FOUND");
