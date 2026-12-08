@@ -1328,7 +1328,116 @@ export function ModuleEditor({
   const [quickCategoryName, setQuickCategoryName] = useState("");
   const [quickSubjectName, setQuickSubjectName] = useState("");
   const [showQuickSubjectCreator, setShowQuickSubjectCreator] = useState(false);
-  const [quickCreatePending, startQuickCreateTransition] = useTransition();
+  const [quickCreatePending, setQuickCreatePending] = useState(false);
+  const [quickCreateExpected, setQuickCreateExpected] = useState<{
+    categoryId: string | null;
+    subjectId: string | null;
+    closeCreator: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!quickCreateExpected) return;
+    const categoryReady =
+      !quickCreateExpected.categoryId ||
+      categories.some((category) => category.id === quickCreateExpected.categoryId);
+    const subjectReady =
+      !quickCreateExpected.subjectId ||
+      subjects.some((subject) => subject.id === quickCreateExpected.subjectId);
+    if (!categoryReady || !subjectReady) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      if (quickCreateExpected.closeCreator) {
+        setShowQuickSubjectCreator(false);
+      }
+      setQuickCreateExpected(null);
+      setQuickCreatePending(false);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [categories, quickCreateExpected, subjects]);
+
+  async function handleQuickCreate() {
+    if (quickCreatePending) return;
+
+    setFeedback(null);
+    setQuickCreatePending(true);
+    let waitingForRefresh = false;
+    let createdCategoryId: string | null = null;
+    let createdSubjectId: string | null = null;
+    let failureMessage: string | null = null;
+
+    try {
+      let targetCatId = categoryId;
+      if (quickCategoryName.trim()) {
+        const categoryResult = await upsertCategory({
+          name: quickCategoryName.trim(),
+          position: categories.length + 1,
+        });
+        if (!categoryResult.ok) {
+          setFeedback({ kind: "error", text: categoryResult.message });
+          return;
+        }
+
+        targetCatId = categoryResult.data.id;
+        createdCategoryId = targetCatId;
+        setCategoryId(targetCatId);
+        setQuickCategoryName("");
+      }
+
+      if (quickSubjectName.trim()) {
+        if (!targetCatId) {
+          setFeedback({
+            kind: "error",
+            text: "Create or select a category before adding a subject.",
+          });
+          return;
+        }
+
+        const subjectResult = await upsertSubject({
+          categoryId: targetCatId,
+          name: quickSubjectName.trim(),
+          position: subjects.length + 1,
+        });
+        if (!subjectResult.ok) {
+          failureMessage = subjectResult.message;
+          setFeedback({ kind: "error", text: failureMessage });
+        } else {
+          createdSubjectId = subjectResult.data.id;
+          setSubjectId(createdSubjectId);
+          setQuickSubjectName("");
+        }
+      }
+
+      if (createdCategoryId || createdSubjectId) {
+        waitingForRefresh = true;
+        setQuickCreateExpected({
+          categoryId: createdCategoryId,
+          subjectId: createdSubjectId,
+          closeCreator: failureMessage === null,
+        });
+        router.refresh();
+      } else if (failureMessage === null) {
+        setShowQuickSubjectCreator(false);
+      }
+    } catch (error) {
+      setFeedback({
+        kind: "error",
+        text: error instanceof Error ? error.message : "Could not create the category or subject.",
+      });
+      if (createdCategoryId || createdSubjectId) {
+        waitingForRefresh = true;
+        setQuickCreateExpected({
+          categoryId: createdCategoryId,
+          subjectId: createdSubjectId,
+          closeCreator: false,
+        });
+        router.refresh();
+      }
+    } finally {
+      if (!waitingForRefresh) {
+        setQuickCreatePending(false);
+      }
+    }
+  }
 
   // Structured Section Cards state
   const [sectionDrafts, setSectionDrafts] = useState<EditorSectionDraft[]>(() =>
@@ -2593,33 +2702,7 @@ export function ModuleEditor({
                 type="button"
                 disabled={quickCreatePending}
                 aria-busy={quickCreatePending}
-                onClick={() =>
-                  startQuickCreateTransition(async () => {
-                    let targetCatId = categoryId;
-                    if (quickCategoryName.trim()) {
-                      const cRes = await upsertCategory({
-                        name: quickCategoryName.trim(),
-                        position: categories.length + 1,
-                      });
-                      if (cRes.ok) {
-                        targetCatId = cRes.data.id;
-                        setCategoryId(targetCatId);
-                      }
-                    }
-                    if (targetCatId && quickSubjectName.trim()) {
-                      const sRes = await upsertSubject({
-                        categoryId: targetCatId,
-                        name: quickSubjectName.trim(),
-                        position: subjects.length + 1,
-                      });
-                      if (sRes.ok) setSubjectId(sRes.data.id);
-                    }
-                    setQuickCategoryName("");
-                    setQuickSubjectName("");
-                    setShowQuickSubjectCreator(false);
-                    router.refresh();
-                  })
-                }
+                onClick={() => void handleQuickCreate()}
                 className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-[#245A1F] px-3 py-1 text-xs font-semibold text-white disabled:cursor-wait disabled:opacity-60 cursor-pointer"
               >
                 {quickCreatePending ? (

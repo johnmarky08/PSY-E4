@@ -150,6 +150,7 @@ export function AdminLabelsClient({
     kind: "category" | "subject" | "tag";
     id: string;
   } | null>(null);
+  const [awaitingLabelRefresh, setAwaitingLabelRefresh] = useState(false);
   const [status, setStatusMsg] = useState<{
     kind: "ok" | "error";
     text: string;
@@ -159,6 +160,22 @@ export function AdminLabelsClient({
   const [subCategoryId, setSubCategoryId] = useState(categories[0]?.id ?? "");
   const [subName, setSubName] = useState("");
   const [tagName, setTagName] = useState("");
+
+  useEffect(() => {
+    if (!deletingLabel || !awaitingLabelRefresh) return;
+    const stillPresent = deletingLabel.kind === "category"
+      ? categories.some((category) => category.id === deletingLabel.id)
+      : deletingLabel.kind === "subject"
+        ? subjects.some((subject) => subject.id === deletingLabel.id)
+        : tags.some((tag) => tag.id === deletingLabel.id);
+    if (stillPresent) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      setDeletingLabel(null);
+      setAwaitingLabelRefresh(false);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [awaitingLabelRefresh, categories, deletingLabel, subjects, tags]);
 
   return (
     <div className="space-y-5">
@@ -229,7 +246,7 @@ export function AdminLabelsClient({
                 </span>
                 <button
                   type="button"
-                  disabled={pending || isPreviewMode}
+                  disabled={pending || isPreviewMode || deletingLabel !== null}
                   aria-busy={deletingLabel?.kind === "category" && deletingLabel.id === c.id}
                   aria-label={`Delete ${c.name}`}
                   onClick={() =>
@@ -242,6 +259,8 @@ export function AdminLabelsClient({
                       });
                       if (!ok) return;
                       setDeletingLabel({ kind: "category", id: c.id });
+                      setAwaitingLabelRefresh(false);
+                      let waitingForRefresh = false;
                       try {
                         const res = await deleteLabel({
                           kind: "category",
@@ -249,9 +268,13 @@ export function AdminLabelsClient({
                         });
                         if (!res.ok)
                           setStatusMsg({ kind: "error", text: res.message });
-                        else router.refresh();
+                        else {
+                          waitingForRefresh = true;
+                          setAwaitingLabelRefresh(true);
+                          router.refresh();
+                        }
                       } finally {
-                        setDeletingLabel(null);
+                        if (!waitingForRefresh) setDeletingLabel(null);
                       }
                     })
                   }
@@ -353,7 +376,7 @@ export function AdminLabelsClient({
                   </div>
                   <button
                     type="button"
-                    disabled={pending || isPreviewMode}
+                    disabled={pending || isPreviewMode || deletingLabel !== null}
                     aria-busy={deletingLabel?.kind === "subject" && deletingLabel.id === s.id}
                     aria-label={`Delete ${s.name}`}
                     onClick={() =>
@@ -366,6 +389,8 @@ export function AdminLabelsClient({
                         });
                         if (!ok) return;
                         setDeletingLabel({ kind: "subject", id: s.id });
+                        setAwaitingLabelRefresh(false);
+                        let waitingForRefresh = false;
                         try {
                           const res = await deleteLabel({
                             kind: "subject",
@@ -373,9 +398,13 @@ export function AdminLabelsClient({
                           });
                           if (!res.ok)
                             setStatusMsg({ kind: "error", text: res.message });
-                          else router.refresh();
+                          else {
+                            waitingForRefresh = true;
+                            setAwaitingLabelRefresh(true);
+                            router.refresh();
+                          }
                         } finally {
-                          setDeletingLabel(null);
+                          if (!waitingForRefresh) setDeletingLabel(null);
                         }
                       })
                     }
@@ -446,7 +475,7 @@ export function AdminLabelsClient({
               <span>{t.name}</span>
               <button
                 type="button"
-                disabled={pending || isPreviewMode}
+                disabled={pending || isPreviewMode || deletingLabel !== null}
                 aria-busy={deletingLabel?.kind === "tag" && deletingLabel.id === t.id}
                 aria-label={`Delete tag ${t.name}`}
                 onClick={() =>
@@ -459,13 +488,19 @@ export function AdminLabelsClient({
                     });
                     if (!ok) return;
                     setDeletingLabel({ kind: "tag", id: t.id });
+                    setAwaitingLabelRefresh(false);
+                    let waitingForRefresh = false;
                     try {
                       const res = await deleteLabel({ kind: "tag", id: t.id });
                       if (!res.ok)
                         setStatusMsg({ kind: "error", text: res.message });
-                      else router.refresh();
+                      else {
+                        waitingForRefresh = true;
+                        setAwaitingLabelRefresh(true);
+                        router.refresh();
+                      }
                     } finally {
-                      setDeletingLabel(null);
+                      if (!waitingForRefresh) setDeletingLabel(null);
                     }
                   })
                 }
@@ -509,6 +544,7 @@ export function AdminChallengesClient({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [deletingChallengeId, setDeletingChallengeId] = useState<string | null>(null);
+  const [awaitingChallengeRefresh, setAwaitingChallengeRefresh] = useState(false);
   const [status, setStatusMsg] = useState<{
     kind: "ok" | "error";
     text: string;
@@ -524,6 +560,17 @@ export function AdminChallengesClient({
   const createTimeLimitSeconds = parseChallengeTimerInput(timeLimitText);
   const isCreateTimerValid = createTimeLimitSeconds !== null;
   const [timerDrafts, setTimerDrafts] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (!deletingChallengeId || !awaitingChallengeRefresh) return;
+    if (challenges.some((challenge) => challenge.id === deletingChallengeId)) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      setDeletingChallengeId(null);
+      setAwaitingChallengeRefresh(false);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [awaitingChallengeRefresh, challenges, deletingChallengeId]);
 
   const saveChallengeTimer = (challengeId: string, rawValue: string) => {
     const timeLimitSeconds = parseChallengeTimerInput(rawValue);
@@ -804,7 +851,7 @@ export function AdminChallengesClient({
 
               <button
                 type="button"
-                disabled={pending || isPreviewMode}
+                disabled={pending || isPreviewMode || deletingChallengeId !== null}
                 aria-busy={deletingChallengeId === c.id}
                 aria-label={`Delete ${c.title}`}
                 onClick={() =>
@@ -817,11 +864,19 @@ export function AdminChallengesClient({
                     });
                     if (!ok) return;
                     setDeletingChallengeId(c.id);
+                    setAwaitingChallengeRefresh(false);
+                    let waitingForRefresh = false;
                     try {
-                      await deleteChallenge(c.id);
+                      const result = await deleteChallenge(c.id);
+                      if (!result.ok) {
+                        setStatusMsg({ kind: "error", text: result.message });
+                        return;
+                      }
+                      waitingForRefresh = true;
+                      setAwaitingChallengeRefresh(true);
                       router.refresh();
                     } finally {
-                      setDeletingChallengeId(null);
+                      if (!waitingForRefresh) setDeletingChallengeId(null);
                     }
                   })
                 }

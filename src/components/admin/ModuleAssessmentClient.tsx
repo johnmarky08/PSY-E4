@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
+import React, { useEffect, useState, useTransition } from "react";
 import { ModuleWorkspaceTabs } from "@/components/admin/ModuleWorkspaceTabs";
 import { useRouter } from "next/navigation";
 import {
@@ -48,6 +48,30 @@ export function ModuleAssessmentClient({
   const [notice, setNotice] = useState<string | null>(null);
   const [deletingQuestionId, setDeletingQuestionId] = useState<string | null>(null);
   const [deletingFlashcardId, setDeletingFlashcardId] = useState<string | null>(null);
+  const [awaitingQuestionRefresh, setAwaitingQuestionRefresh] = useState(false);
+  const [awaitingFlashcardRefresh, setAwaitingFlashcardRefresh] = useState(false);
+
+  useEffect(() => {
+    if (!deletingQuestionId || !awaitingQuestionRefresh) return;
+    if (data.manualQuestions.some((question) => question.id === deletingQuestionId)) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      setDeletingQuestionId(null);
+      setAwaitingQuestionRefresh(false);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [awaitingQuestionRefresh, data.manualQuestions, deletingQuestionId]);
+
+  useEffect(() => {
+    if (!deletingFlashcardId || !awaitingFlashcardRefresh) return;
+    if (data.manualFlashcards.some((flashcard) => flashcard.id === deletingFlashcardId)) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      setDeletingFlashcardId(null);
+      setAwaitingFlashcardRefresh(false);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [awaitingFlashcardRefresh, data.manualFlashcards, deletingFlashcardId]);
 
   // Manual Question Form
   const [qType, setQType] = useState<QuestionType>("multiple_choice");
@@ -499,7 +523,7 @@ export function ModuleAssessmentClient({
                       </button>
                       <button
                         type="button"
-                        disabled={pending || deletingQuestionId === q.id}
+                        disabled={pending || deletingQuestionId !== null || deletingFlashcardId !== null}
                         aria-busy={deletingQuestionId === q.id}
                         aria-label="Delete question"
                         onClick={() =>
@@ -512,11 +536,19 @@ export function ModuleAssessmentClient({
                             });
                             if (!ok) return;
                             setDeletingQuestionId(q.id);
+                            setAwaitingQuestionRefresh(false);
+                            let waitingForRefresh = false;
                             try {
-                              await deleteQuestion(q.id);
+                              const result = await deleteQuestion(q.id);
+                              if (!result.ok) {
+                                setError(result.message);
+                                return;
+                              }
+                              waitingForRefresh = true;
+                              setAwaitingQuestionRefresh(true);
                               router.refresh();
                             } finally {
-                              setDeletingQuestionId(null);
+                              if (!waitingForRefresh) setDeletingQuestionId(null);
                             }
                           })
                         }
@@ -602,7 +634,7 @@ export function ModuleAssessmentClient({
                   </div>
                   <button
                     type="button"
-                    disabled={pending || deletingFlashcardId === fc.id}
+                    disabled={pending || deletingQuestionId !== null || deletingFlashcardId !== null}
                     aria-busy={deletingFlashcardId === fc.id}
                     aria-label="Delete flashcard"
                     onClick={() =>
@@ -615,11 +647,19 @@ export function ModuleAssessmentClient({
                         });
                         if (!ok) return;
                         setDeletingFlashcardId(fc.id);
+                        setAwaitingFlashcardRefresh(false);
+                        let waitingForRefresh = false;
                         try {
-                          await deleteFlashcard(fc.id);
+                          const result = await deleteFlashcard(fc.id);
+                          if (!result.ok) {
+                            setError(result.message);
+                            return;
+                          }
+                          waitingForRefresh = true;
+                          setAwaitingFlashcardRefresh(true);
                           router.refresh();
                         } finally {
-                          setDeletingFlashcardId(null);
+                          if (!waitingForRefresh) setDeletingFlashcardId(null);
                         }
                       })
                     }
