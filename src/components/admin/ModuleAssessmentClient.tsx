@@ -38,9 +38,11 @@ import {
 
 export function ModuleAssessmentClient({
   data,
+  workspaceId = data.moduleId,
   initialSection = "questions",
 }: {
   data: AdminQuestionsPayload;
+  workspaceId?: string;
   initialSection?: "questions" | "flashcards";
 }) {
   const router = useRouter();
@@ -483,7 +485,7 @@ export function ModuleAssessmentClient({
           questions &amp; flashcards. Add custom items below anytime.
         </p>
 
-        <ModuleWorkspaceTabs moduleId={data.moduleId} active="questions" />
+        <ModuleWorkspaceTabs moduleId={workspaceId} active="questions" />
       </section>
 
       {/* SUB-SWITCHER: MANUAL QUESTIONS vs MANUAL FLASHCARDS */}
@@ -1039,10 +1041,12 @@ export function ModuleAssessmentClient({
 
 export function ModuleReportClient({
   moduleId,
+  workspaceId = moduleId,
   moduleTitle,
   missedTerms,
 }: {
   moduleId: string;
+  workspaceId?: string;
   moduleTitle: string;
   missedTerms: {
     key_term_id: string;
@@ -1062,7 +1066,7 @@ export function ModuleReportClient({
           90-day student miss-rate analytics for key terms in this module.
         </p>
 
-        <ModuleWorkspaceTabs moduleId={moduleId} active="report" />
+        <ModuleWorkspaceTabs moduleId={workspaceId} active="report" />
       </section>
 
       <section className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7">

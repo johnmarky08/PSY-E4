@@ -20,6 +20,7 @@ async function EditModuleContent({
   return (
     <ModuleEditor
       moduleId={data.moduleId}
+      workspaceId={id}
       slug={data.slug}
       initialStatus={data.status}
       initialDoc={data.doc as DocNode}

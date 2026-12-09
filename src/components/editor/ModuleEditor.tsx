@@ -11,10 +11,10 @@ import React, {
 } from "react";
 import Link from "next/link";
 import { ModuleWorkspaceTabs } from "@/components/admin/ModuleWorkspaceTabs";
+import { useModuleWorkspaceFullscreen } from "@/components/admin/ModuleWorkspaceFullscreen";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import { EditorContent, useEditor } from "@tiptap/react";
-import { useFullscreenSurface } from "@/hooks/useFullscreenSurface";
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 import {
   AlertCircle,
@@ -95,6 +95,7 @@ export type EditorSectionDraft = {
 
 type Props = {
   moduleId: string;
+  workspaceId?: string;
   slug?: string;
   initialStatus?: "draft" | "published";
   initialDoc: DocNode;
@@ -1248,6 +1249,7 @@ function shouldInsertSectionAfter(
 
 export function ModuleEditor({
   moduleId,
+  workspaceId = moduleId,
   initialStatus = "draft",
   initialDoc,
   initialMeta,
@@ -1259,12 +1261,10 @@ export function ModuleEditor({
 }: Props) {
   const router = useRouter();
   const coverInputRef = useRef<HTMLInputElement>(null);
-  const editorRootRef = useRef<HTMLDivElement | null>(null);
   const {
     isFullscreen,
-    isFallbackFullscreen,
     toggleFullscreen: toggleEditorFullscreen,
-  } = useFullscreenSurface(editorRootRef);
+  } = useModuleWorkspaceFullscreen();
 
   const [updatedAt, setUpdatedAt] = useState(initialUpdatedAt);
   const [moduleStatus, setModuleStatus] = useState<"draft" | "published">(
@@ -2530,13 +2530,12 @@ export function ModuleEditor({
 
   return (
     <div
-      ref={editorRootRef}
       onPointerMove={handleSectionPointerMove}
       onPointerUp={handleSectionPointerUp}
       onPointerCancel={handleSectionPointerCancel}
       onPointerLeave={handleSectionPointerLeave}
       onClickCapture={handleSectionClickCapture}
-      className={`pq-editor-fullscreen-root space-y-5 ${isFallbackFullscreen ? "pq-fullscreen-fallback" : ""}`}
+      className="space-y-5"
     >
       {/* TOP DARK MOSS MODULE AUTHORING HEADER (Module Editor.png) */}
       <section data-pq-page-header className="rounded-3xl border border-[#3F7A2E]/50 bg-[#0F2E12] p-5 text-white shadow-card sm:p-7">
@@ -2549,23 +2548,21 @@ export function ModuleEditor({
 
         {/* Action Buttons: Fullscreen | Preview */}
         <div className="mt-5 flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => void toggleEditorFullscreen()}
-            aria-label={isFullscreen ? "Exit fullscreen editor" : "Open module editor fullscreen"}
-            title={isFullscreen ? "Exit fullscreen" : "Fullscreen editor"}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#3F7A2E] bg-[#163B19] px-3.5 py-2 text-xs font-semibold text-[#DCEBCA] transition-colors hover:bg-[#1E4D1B] sm:text-sm cursor-pointer"
-          >
-            {isFullscreen ? (
-              <Minimize2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-            ) : (
+          {!isFullscreen && (
+            <button
+              type="button"
+              onClick={() => void toggleEditorFullscreen()}
+              aria-label="Open module editor fullscreen"
+              title="Fullscreen editor"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#3F7A2E] bg-[#163B19] px-3.5 py-2 text-xs font-semibold text-[#DCEBCA] transition-colors hover:bg-[#1E4D1B] sm:text-sm cursor-pointer"
+            >
               <Maximize2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-            )}
-            <span>{isFullscreen ? "Exit Fullscreen" : "Fullscreen"}</span>
-          </button>
+              <span>Fullscreen</span>
+            </button>
+          )}
 
           <Link
-            href={`/admin/modules/${moduleId}/preview`}
+            href={`/admin/modules/${workspaceId}/preview`}
             className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#3F7A2E] bg-[#163B19] px-4 py-2 text-xs font-semibold text-[#DCEBCA] transition-colors hover:bg-[#1E4D1B] sm:text-sm cursor-pointer"
           >
             <Eye className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
@@ -2575,7 +2572,7 @@ export function ModuleEditor({
         </div>
 
         {/* Sub-navigation Tabs (Module Editor.png) */}
-        <ModuleWorkspaceTabs moduleId={moduleId} active="content" />
+        <ModuleWorkspaceTabs moduleId={workspaceId} active="content" />
       </section>
 
       {/* LOCK OR RESTORE BANNERS */}

@@ -15,7 +15,7 @@ async function QuestionsContent({
 }) {
   const { id } = await params;
   const data = await loadAdminQuestionsData(id);
-  return <ModuleAssessmentClient data={data} initialSection="questions" />;
+  return <ModuleAssessmentClient data={data} workspaceId={id} initialSection="questions" />;
 }
 
 export default function AdminModuleQuestionsPage({

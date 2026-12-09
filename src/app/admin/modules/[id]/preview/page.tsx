@@ -25,7 +25,7 @@ async function AdminPreviewContent({
       module={data.module}
       isPreviewMode
       initialViewMode={viewParam === "cards" ? "cards" : "full"}
-      adminPreviewBackHref={`/admin/modules/${data.module.id}/edit`}
+      adminPreviewBackHref={`/admin/modules/${id}/edit`}
     />
   );
 }

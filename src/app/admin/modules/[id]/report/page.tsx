@@ -18,6 +18,7 @@ async function ReportContent({
   return (
     <ModuleReportClient
       moduleId={data.moduleId}
+      workspaceId={id}
       moduleTitle={data.moduleTitle}
       missedTerms={data.missedTerms}
     />
