@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   Check,
@@ -27,6 +27,10 @@ import { AnimatedSelect, type SelectOption } from "@/components/ui/AnimatedSelec
 import { AnimatedContentSwap } from "@/components/ui/MotionPrimitives";
 import { invalidateRenderedRoutes } from "@/components/ui/NavigationFeedback";
 import { toast } from "@/components/ui/Toaster";
+import {
+  ModuleDeleteProgress,
+  waitForModuleDeleteCompletion,
+} from "@/components/admin/ModuleDeleteProgress";
 import {
   DEFAULT_SITE_THEME,
   applySiteThemeModeSource,
@@ -404,7 +408,11 @@ export function AdminSiteThemesClient({
   const [draft, setDraft] = useState<SiteThemeDraft>(blankDraft);
   const [status, setStatus] = useState<{ kind: "success" | "error" | "loading"; message: string } | null>(null);
   const [activatingThemeId, setActivatingThemeId] = useState<string | null>(null);
+  const [copyingPresetId, setCopyingPresetId] = useState<string | null>(null);
+  const [copiedPresetId, setCopiedPresetId] = useState<string | null>(null);
+  const copySuccessTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [deletingThemeIds, setDeletingThemeIds] = useState<string[]>([]);
+  const [completedDeletingThemeIds, setCompletedDeletingThemeIds] = useState<string[]>([]);
   const [savingThemePending, setSavingThemePending] = useState(false);
   const [awaitingThemeRender, setAwaitingThemeRender] = useState<{
     theme: SiteThemeRecord;
@@ -415,6 +423,16 @@ export function AdminSiteThemesClient({
   } | null>(null);
   const [pending, startTransition] = useTransition();
   const themeUpdatePending = pending || savingThemePending || Boolean(awaitingThemeRender) || activatingThemeId !== null;
+  const themeSaveSucceeded =
+    status?.kind === "success" &&
+    (status.message === "Theme saved." ||
+      status.message === "Theme changes saved." ||
+      status.message === "Theme saved in this preview." ||
+      status.message === "Theme changes saved in this preview.");
+
+  useEffect(() => () => {
+    if (copySuccessTimerRef.current) clearTimeout(copySuccessTimerRef.current);
+  }, []);
 
   // The status banner sits at the top of a long page; mirror results as toasts so they
   // are seen next to the button that was pressed (especially on mobile).
@@ -718,6 +736,9 @@ export function AdminSiteThemesClient({
       });
       return;
     }
+    if (copySuccessTimerRef.current) clearTimeout(copySuccessTimerRef.current);
+    setCopiedPresetId(null);
+    setCopyingPresetId(preset.id);
     if (isPreviewMode) {
       const copied = recordFromDraft(crypto.randomUUID(), {
         name: `${preset.name} Copy`.slice(0, 60),
@@ -734,18 +755,31 @@ export function AdminSiteThemesClient({
       setPreviewSiteThemes(next);
       startEdit(copied);
       setStatus({ kind: "success", message: `${preset.name} copied. Customize the editable copy below.` });
+      setCopyingPresetId(null);
+      setCopiedPresetId(preset.id);
+      copySuccessTimerRef.current = setTimeout(() => {
+        setCopiedPresetId((current) => current === preset.id ? null : current);
+        copySuccessTimerRef.current = null;
+      }, 1400);
       return;
     }
 
     startTransition(async () => {
       const result = await copySiteTheme({ presetId: preset.id });
       if (!result.ok) {
+        setCopyingPresetId(null);
         setStatus({ kind: "error", message: result.message });
         return;
       }
       setDatabaseSavedThemes((current) => [result.data, ...current]);
       startEdit(result.data);
       setStatus({ kind: "success", message: `${preset.name} copied. Customize the editable copy below.` });
+      setCopyingPresetId(null);
+      setCopiedPresetId(preset.id);
+      copySuccessTimerRef.current = setTimeout(() => {
+        setCopiedPresetId((current) => current === preset.id ? null : current);
+        copySuccessTimerRef.current = null;
+      }, 1400);
       invalidateRenderedRoutes();
     });
   }
@@ -814,9 +848,12 @@ export function AdminSiteThemesClient({
     if (!ok) return;
 
     setDeletingThemeIds(targetIds);
+    setCompletedDeletingThemeIds([]);
     startTransition(async () => {
       try {
         if (isPreviewMode) {
+          setCompletedDeletingThemeIds(targetIds);
+          await waitForModuleDeleteCompletion();
           const next = savedThemes.filter((theme) => !targetIds.includes(theme.id)).map((theme) => ({
             ...theme,
             lightSourceThemeId: theme.lightSourceThemeId && targetIds.includes(theme.lightSourceThemeId) ? null : theme.lightSourceThemeId,
@@ -842,6 +879,8 @@ export function AdminSiteThemesClient({
           setStatus({ kind: "error", message: result.message });
           return;
         }
+        setCompletedDeletingThemeIds(targetIds);
+        await waitForModuleDeleteCompletion();
         const activeRemoved = targets.some((theme) => theme.id === activeTheme.id);
         // The database unlinks themes whose source was deleted (on delete set null).
         const unlink = (theme: SiteThemeRecord): SiteThemeRecord => ({
@@ -865,6 +904,7 @@ export function AdminSiteThemesClient({
         invalidateRenderedRoutes();
       } finally {
         setDeletingThemeIds([]);
+        setCompletedDeletingThemeIds([]);
       }
     });
   }
@@ -1053,7 +1093,20 @@ export function AdminSiteThemesClient({
               <div className="mt-auto grid grid-cols-2 gap-2 pt-4 sm:flex sm:flex-wrap">
                 <button type="button" onClick={() => previewThemeNow(preset, "light")} className="inline-flex min-h-10 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-[#c7ddb5] bg-white px-3 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] sm:flex-1 cursor-pointer"><Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Preview</button>
                 {(preset.id !== activeTheme.id || activatingThemeId === preset.id) && <button type="button" disabled={themeUpdatePending} aria-busy={activatingThemeId === preset.id} onClick={() => void handleActivate(preset)} className="inline-flex min-h-10 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-[#c7ddb5] bg-white px-3 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] disabled:opacity-50 sm:flex-1 cursor-pointer">{activatingThemeId === preset.id ? <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" /> : <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />} Make active</button>}
-                <button type="button" disabled={themeUpdatePending || (!isPreviewMode && !siteThemeConnectionsReady)} onClick={() => void handleCopy(preset)} className="col-span-2 inline-flex min-h-10 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[#245A1F] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E] disabled:opacity-60 sm:col-span-1 sm:flex-1 cursor-pointer"><Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Copy &amp; customize</button>
+                <button type="button" disabled={themeUpdatePending || (!isPreviewMode && !siteThemeConnectionsReady)} aria-busy={copyingPresetId === preset.id} onClick={() => void handleCopy(preset)} className="col-span-2 inline-flex min-h-10 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[#245A1F] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E] disabled:opacity-60 sm:col-span-1 sm:flex-1 cursor-pointer">
+                  {copyingPresetId === preset.id ? (
+                    <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
+                  ) : copiedPresetId === preset.id ? (
+                    <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  )}
+                  {copyingPresetId === preset.id
+                    ? "Copying…"
+                    : copiedPresetId === preset.id
+                      ? "Copied"
+                      : "Copy & customize"}
+                </button>
               </div>
             </article>
           ))}
@@ -1073,8 +1126,10 @@ export function AdminSiteThemesClient({
           <div className="mt-4 rounded-2xl border border-dashed border-[#c7ddb5] bg-[#FAFDF8] px-4 py-9 text-center"><Sparkles className="mx-auto h-6 w-6 text-[#3F7A2E]" aria-hidden="true" /><p className="mt-2 text-sm font-bold text-[#0F2E12]">No saved themes yet</p><p className="mt-1 text-xs text-[#606F49]">Start from a preset or create a new custom palette.</p></div>
         ) : (
           <div className="mt-4 grid gap-3 xl:grid-cols-2">
-            {savedThemes.map((theme) => (
-              <article key={theme.id} className={`min-w-0 rounded-xl border p-3 transition-all duration-200 hover:shadow-news sm:rounded-2xl sm:p-4 ${theme.id === activeTheme.id ? "border-[#78a95e] bg-[#F8FBF5]" : "border-[#ddead1] bg-white"}`}>
+            {savedThemes.map((theme) => {
+              const isDeleting = deletingThemeIds.includes(theme.id);
+              return (
+              <article key={theme.id} aria-busy={isDeleting} className={`min-w-0 rounded-xl border p-3 transition-all duration-200 hover:shadow-news sm:rounded-2xl sm:p-4 ${theme.id === activeTheme.id ? "border-[#78a95e] bg-[#F8FBF5]" : "border-[#ddead1] bg-white"} ${isDeleting ? "pq-module-delete-pending" : ""}`}>
                 <div className="flex items-start gap-3">
                   <input type="checkbox" checked={selectedIds.includes(theme.id)} onChange={() => toggleSelected(theme.id)} aria-label={`Select ${theme.name} for bulk deletion`} className="mt-1 h-4 w-4 shrink-0 cursor-pointer rounded accent-[#245A1F]" />
                   <div className="min-w-0 flex-1">
@@ -1087,10 +1142,17 @@ export function AdminSiteThemesClient({
                   <button type="button" onClick={() => previewThemeNow(theme, "light")} className="inline-flex min-h-10 items-center justify-center gap-1 rounded-lg border border-[#c7ddb5] bg-white px-2.5 text-[11px] font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] sm:min-h-8 cursor-pointer"><Eye className="h-3.5 w-3.5" aria-hidden="true" /> Preview</button>
                   <button type="button" onClick={() => startEdit(theme)} className="inline-flex min-h-10 items-center justify-center gap-1 rounded-lg border border-[#c7ddb5] bg-white px-2.5 text-[11px] font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] sm:min-h-8 cursor-pointer"><Palette className="h-3.5 w-3.5" aria-hidden="true" /> Edit</button>
                   {(theme.id !== activeTheme.id || activatingThemeId === theme.id) && <button type="button" disabled={themeUpdatePending} aria-busy={activatingThemeId === theme.id} onClick={() => void handleActivate(theme)} className="col-span-2 inline-flex min-h-10 items-center justify-center gap-1 rounded-lg bg-[#245A1F] px-2.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#3F7A2E] disabled:opacity-50 sm:col-span-1 sm:min-h-8 cursor-pointer">{activatingThemeId === theme.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Check className="h-3.5 w-3.5" aria-hidden="true" />} Make active</button>}
-                  <button type="button" disabled={themeUpdatePending || deletingThemeIds.includes(theme.id)} aria-busy={deletingThemeIds.includes(theme.id)} onClick={() => void handleDelete([theme.id])} aria-label={`Delete ${theme.name}`} className="col-span-2 inline-flex min-h-10 items-center justify-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 text-[11px] font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:opacity-50 sm:ml-auto sm:col-span-1 sm:min-h-8 cursor-pointer">{deletingThemeIds.includes(theme.id) ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />} Delete</button>
+                  <button type="button" disabled={themeUpdatePending || isDeleting} aria-busy={isDeleting} onClick={() => void handleDelete([theme.id])} aria-label={`Delete ${theme.name}`} className="col-span-2 inline-flex min-h-10 items-center justify-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 text-[11px] font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:opacity-50 sm:ml-auto sm:col-span-1 sm:min-h-8 cursor-pointer">{isDeleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />} Delete</button>
                 </div>
+                {isDeleting && (
+                  <ModuleDeleteProgress
+                    label="Deleting saved theme…"
+                    complete={completedDeletingThemeIds.includes(theme.id)}
+                  />
+                )}
               </article>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>
@@ -1177,8 +1239,14 @@ export function AdminSiteThemesClient({
             onClick={() => void handleSave()}
             className="inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#245A1F] px-5 text-sm font-bold text-white transition-colors hover:bg-[#3F7A2E] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer sm:min-h-10 sm:w-auto sm:text-sm"
           >
-            {pending || savingThemePending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4" aria-hidden="true" />}
-            {editingId ? "Save changes" : "Save theme"}
+            {themeUpdatePending ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : themeSaveSucceeded ? (
+              <Check className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+            ) : (
+              <Save className="h-4 w-4" aria-hidden="true" />
+            )}
+            {themeSaveSucceeded ? "Saved" : editingId ? "Save changes" : "Save theme"}
           </button>
         </div>
       </section>

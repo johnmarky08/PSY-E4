@@ -669,12 +669,20 @@ export function AccountClient({
                         <button
                           type="submit"
                           disabled={pending}
+                          aria-busy={pending}
                           className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white transition-all active:scale-[0.98] hover:bg-[#3F7A2E] disabled:opacity-50 cursor-pointer"
                         >
                           {pending && (
                             <Loader2
                               className="h-4 w-4 animate-spin"
                               strokeWidth={2}
+                              aria-hidden="true"
+                            />
+                          )}
+                          {!pending && profileStatus?.kind === "ok" && (
+                            <Check
+                              className="h-4 w-4"
+                              strokeWidth={2.2}
                               aria-hidden="true"
                             />
                           )}
@@ -809,6 +817,13 @@ export function AccountClient({
                         <Loader2
                           className="h-4 w-4 animate-spin"
                           strokeWidth={2}
+                          aria-hidden="true"
+                        />
+                      )}
+                      {!pending && pwStatus?.kind === "ok" && (
+                        <Check
+                          className="h-4 w-4"
+                          strokeWidth={2.2}
                           aria-hidden="true"
                         />
                       )}

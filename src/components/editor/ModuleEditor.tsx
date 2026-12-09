@@ -291,6 +291,13 @@ function SectionBodyEditor({
   const [newGlossaryDef, setNewGlossaryDef] = useState("");
   const [showAddGlossary, setShowAddGlossary] = useState(false);
   const [localMsg, setLocalMsg] = useState<string | null>(null);
+  const [awaitingGlossaryRender, setAwaitingGlossaryRender] = useState<{
+    id: string;
+    term: string;
+    definition: string;
+  } | null>(null);
+  const [glossaryAdded, setGlossaryAdded] = useState(false);
+  const glossarySuccessTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [pendingTermOp, startTermTransition] = useTransition();
   const canEditContent = editable && !zoomPanMode && !reorderInProgress;
   const canManageSection = editable && !reorderInProgress;
@@ -360,6 +367,32 @@ function SectionBodyEditor({
     () => savedTerms.filter((t) => t.section_id === section.id),
     [savedTerms, section.id],
   );
+
+  useEffect(() => {
+    if (!awaitingGlossaryRender) return;
+    const rendered = sectionSavedTerms.some(
+      (term) =>
+        term.id === awaitingGlossaryRender.id &&
+        term.term === awaitingGlossaryRender.term &&
+        term.definition === awaitingGlossaryRender.definition,
+    );
+    if (!rendered) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      setAwaitingGlossaryRender(null);
+      setGlossaryAdded(true);
+      glossarySuccessTimerRef.current = setTimeout(() => {
+        setGlossaryAdded(false);
+        setShowAddGlossary(false);
+        glossarySuccessTimerRef.current = null;
+      }, 1400);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [awaitingGlossaryRender, sectionSavedTerms]);
+
+  useEffect(() => () => {
+    if (glossarySuccessTimerRef.current) clearTimeout(glossarySuccessTimerRef.current);
+  }, []);
 
   const glossaryEntries = useMemo(
     () =>
@@ -515,21 +548,30 @@ function SectionBodyEditor({
     e.preventDefault();
     if (!newGlossaryTerm.trim() || !newGlossaryDef.trim()) return;
     setLocalMsg(null);
+    setGlossaryAdded(false);
+    if (glossarySuccessTimerRef.current) clearTimeout(glossarySuccessTimerRef.current);
 
     if (isPreviewMode) {
       setNewGlossaryTerm("");
       setNewGlossaryDef("");
-      setShowAddGlossary(false);
       setLocalMsg("Glossary entry staged in preview.");
+      setGlossaryAdded(true);
+      glossarySuccessTimerRef.current = setTimeout(() => {
+        setGlossaryAdded(false);
+        setShowAddGlossary(false);
+        glossarySuccessTimerRef.current = null;
+      }, 1400);
       return;
     }
 
     startTermTransition(async () => {
+      const term = newGlossaryTerm.trim();
+      const definition = newGlossaryDef.trim();
       const res = await addGlossaryTerm({
         moduleId,
         sectionId: section.id,
-        term: newGlossaryTerm.trim(),
-        definition: newGlossaryDef.trim(),
+        term,
+        definition,
       });
       if (!res.ok) {
         setLocalMsg(
@@ -541,7 +583,7 @@ function SectionBodyEditor({
       }
       setNewGlossaryTerm("");
       setNewGlossaryDef("");
-      setShowAddGlossary(false);
+      setAwaitingGlossaryRender({ id: res.data.id, term, definition });
       onRefreshTerms();
     });
   }
@@ -944,15 +986,28 @@ function SectionBodyEditor({
                 <div className="flex items-center gap-2">
                   <button
                     type="submit"
-                    disabled={pendingTermOp}
-                    className="inline-flex min-h-8 items-center rounded-lg bg-[#245A1F] px-3 py-1 text-xs font-semibold text-white cursor-pointer"
+                    disabled={pendingTermOp || Boolean(awaitingGlossaryRender) || glossaryAdded}
+                    aria-busy={pendingTermOp || Boolean(awaitingGlossaryRender)}
+                    className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-[#245A1F] px-3 py-1 text-xs font-semibold text-white cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    Save Entry
+                    {pendingTermOp || awaitingGlossaryRender ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    ) : glossaryAdded ? (
+                      <Check className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
+                    ) : null}
+                    <span>
+                      {pendingTermOp || awaitingGlossaryRender
+                        ? "Saving…"
+                        : glossaryAdded
+                          ? "Saved"
+                          : "Save Entry"}
+                    </span>
                   </button>
                   <button
                     type="button"
+                    disabled={pendingTermOp || Boolean(awaitingGlossaryRender) || glossaryAdded}
                     onClick={() => setShowAddGlossary(false)}
-                    className="inline-flex min-h-8 items-center rounded-lg px-2.5 py-1 text-xs font-medium text-[#606F49] cursor-pointer"
+                    className="inline-flex min-h-8 items-center rounded-lg px-2.5 py-1 text-xs font-medium text-[#606F49] cursor-pointer disabled:opacity-50"
                   >
                     Cancel
                   </button>
@@ -1259,6 +1314,8 @@ export function ModuleEditor({
   const [actionInProgress, setActionInProgress] = useState<
     "save" | "publish" | null
   >(null);
+  const [publishSuccess, setPublishSuccess] = useState(false);
+  const publishSuccessTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [zoomPanMode, setZoomPanMode] = useState(false);
   const [zoomPanOrientation, setZoomPanOrientation] = useState<"portrait" | "landscape">("portrait");
   const [zoomPanNotice, setZoomPanNotice] = useState<string | null>(null);
@@ -1329,6 +1386,8 @@ export function ModuleEditor({
   const [quickSubjectName, setQuickSubjectName] = useState("");
   const [showQuickSubjectCreator, setShowQuickSubjectCreator] = useState(false);
   const [quickCreatePending, setQuickCreatePending] = useState(false);
+  const [quickCreateSuccess, setQuickCreateSuccess] = useState(false);
+  const quickCreateSuccessTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [quickCreateExpected, setQuickCreateExpected] = useState<{
     categoryId: string | null;
     subjectId: string | null;
@@ -1345,19 +1404,29 @@ export function ModuleEditor({
       subjects.some((subject) => subject.id === quickCreateExpected.subjectId);
     if (!categoryReady || !subjectReady) return;
 
+    const expected = quickCreateExpected;
     const frame = window.requestAnimationFrame(() => {
-      if (quickCreateExpected.closeCreator) {
-        setShowQuickSubjectCreator(false);
-      }
       setQuickCreateExpected(null);
       setQuickCreatePending(false);
+      setQuickCreateSuccess(true);
+      quickCreateSuccessTimerRef.current = setTimeout(() => {
+        setQuickCreateSuccess(false);
+        if (expected.closeCreator) setShowQuickSubjectCreator(false);
+        quickCreateSuccessTimerRef.current = null;
+      }, 1400);
     });
     return () => window.cancelAnimationFrame(frame);
   }, [categories, quickCreateExpected, subjects]);
 
+  useEffect(() => () => {
+    if (quickCreateSuccessTimerRef.current) clearTimeout(quickCreateSuccessTimerRef.current);
+  }, []);
+
   async function handleQuickCreate() {
     if (quickCreatePending) return;
 
+    if (quickCreateSuccessTimerRef.current) clearTimeout(quickCreateSuccessTimerRef.current);
+    setQuickCreateSuccess(false);
     setFeedback(null);
     setQuickCreatePending(true);
     let waitingForRefresh = false;
@@ -1443,6 +1512,11 @@ export function ModuleEditor({
   const [sectionDrafts, setSectionDrafts] = useState<EditorSectionDraft[]>(() =>
     parseInitialSections(initialDoc),
   );
+  const [sectionAddActivity, setSectionAddActivity] = useState<{
+    id: string;
+    phase: "loading" | "success";
+  } | null>(null);
+  const sectionAddTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeSectionToSwapId = lock.held ? sectionToSwapId : null;
   const sectionToSwapIndex = activeSectionToSwapId
     ? sectionDrafts.findIndex((section) => section.id === activeSectionToSwapId)
@@ -1471,6 +1545,29 @@ export function ModuleEditor({
     });
     return () => window.cancelAnimationFrame(frame);
   }, [sectionDrafts, sectionToScrollTo]);
+
+  useEffect(() => {
+    if (
+      sectionAddActivity?.phase !== "loading" ||
+      !sectionDrafts.some((section) => section.id === sectionAddActivity.id)
+    ) return;
+
+    const addedId = sectionAddActivity.id;
+    const frame = window.requestAnimationFrame(() => {
+      setSectionAddActivity({ id: addedId, phase: "success" });
+      sectionAddTimerRef.current = setTimeout(() => {
+        setSectionAddActivity((current) =>
+          current?.id === addedId && current.phase === "success" ? null : current,
+        );
+        sectionAddTimerRef.current = null;
+      }, 1400);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [sectionAddActivity, sectionDrafts]);
+
+  useEffect(() => () => {
+    if (sectionAddTimerRef.current) clearTimeout(sectionAddTimerRef.current);
+  }, []);
 
   // Claim concurrency edit lock on open, heartbeat every 30s, release on unload.
   // The heartbeat also re-claims a lock that was released meanwhile, so a single
@@ -1619,6 +1716,8 @@ export function ModuleEditor({
 
   const persist = useCallback(
     (publishTarget?: "draft" | "published") => {
+      setPublishSuccess(false);
+      if (publishSuccessTimerRef.current) clearTimeout(publishSuccessTimerRef.current);
       setFeedback(null);
       if (!title.trim()) {
         setFeedback({ kind: "error", text: "Module title is required." });
@@ -1815,8 +1914,32 @@ export function ModuleEditor({
     else toast.success(feedback.text);
   }, [feedback]);
 
+  useEffect(() => {
+    const justPublished =
+      feedback?.kind === "ok" &&
+      (feedback.text === "Changes published to Student Library!" ||
+        feedback.text === "Module published in preview!");
+    if (!justPublished) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      setPublishSuccess(true);
+      if (publishSuccessTimerRef.current) clearTimeout(publishSuccessTimerRef.current);
+      publishSuccessTimerRef.current = setTimeout(() => {
+        setPublishSuccess(false);
+        publishSuccessTimerRef.current = null;
+      }, 1400);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [feedback]);
+
+  useEffect(() => () => {
+    if (publishSuccessTimerRef.current) clearTimeout(publishSuccessTimerRef.current);
+  }, []);
+
   function addSection() {
     const id = crypto.randomUUID();
+    if (sectionAddTimerRef.current) clearTimeout(sectionAddTimerRef.current);
+    setSectionAddActivity({ id, phase: "loading" });
     setDirty(true);
     setSectionToScrollTo(id);
     setSectionDrafts((prev) => [
@@ -2700,17 +2823,23 @@ export function ModuleEditor({
               </div>
               <button
                 type="button"
-                disabled={quickCreatePending}
+                disabled={quickCreatePending || quickCreateSuccess}
                 aria-busy={quickCreatePending}
                 onClick={() => void handleQuickCreate()}
                 className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-[#245A1F] px-3 py-1 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
               >
                 {quickCreatePending ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={2} aria-hidden="true" />
+                ) : quickCreateSuccess ? (
+                  <Check className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
                 ) : (
                   <Plus className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
                 )}
-                {quickCreatePending ? "Creating…" : "Create & select"}
+                {quickCreatePending
+                  ? "Creating…"
+                  : quickCreateSuccess
+                    ? "Created"
+                    : "Create & select"}
               </button>
             </div>
           )}
@@ -2956,16 +3085,6 @@ export function ModuleEditor({
                   Read-only view: click or tap two sections to swap them. Drag anywhere to pan; use the wheel or zoom controls, or pinch on touch screens. Text editing and selection are disabled.
                 </p>
               </div>
-              <button
-                ref={zoomPanExitButtonRef}
-                type="button"
-                onClick={exitZoomPanMode}
-                aria-label="Exit zoom and pan mode"
-                className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-white/20 bg-[#163B19] px-3 py-2 text-xs font-semibold text-[#DCEBCA] transition-colors hover:bg-[#245A1F] cursor-pointer"
-              >
-                <Minimize2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                <span>Exit Zoom</span>
-              </button>
             </div>
             <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
               <div
@@ -2998,7 +3117,7 @@ export function ModuleEditor({
                   Landscape
                 </button>
               </div>
-              <div role="group" aria-label="Canvas zoom controls" className="inline-flex items-center gap-1.5">
+              <div role="group" aria-label="Canvas zoom and exit controls" className="inline-flex max-w-full flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   aria-label="Zoom out"
@@ -3031,6 +3150,16 @@ export function ModuleEditor({
                   className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/20 bg-[#0F2E12] text-base font-bold text-[#DCEBCA] transition-colors hover:bg-white/10 cursor-pointer"
                 >
                   <span aria-hidden="true">+</span>
+                </button>
+                <button
+                  ref={zoomPanExitButtonRef}
+                  type="button"
+                  onClick={exitZoomPanMode}
+                  aria-label="Exit zoom and pan mode"
+                  className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-white/20 bg-[#163B19] px-2.5 py-2 text-[11px] font-semibold text-[#DCEBCA] transition-colors hover:bg-[#245A1F] cursor-pointer"
+                >
+                  <Minimize2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                  <span>Exit Zoom</span>
                 </button>
               </div>
             </div>
@@ -3239,22 +3368,42 @@ export function ModuleEditor({
                   {pending && actionInProgress === "publish" && (
                     <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
                   )}
+                  {!pending && publishSuccess && (
+                    <Check className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+                  )}
                   <span>
                     {pending && actionInProgress === "publish"
                       ? "Publishing…"
-                      : "Publish changes"}
+                      : publishSuccess
+                        ? "Published"
+                        : "Publish changes"}
                   </span>
                 </button>
 
                 <div className="border-t border-[#EEF3E9] pt-2 sm:col-span-2 lg:col-span-1">
                   <button
                     type="button"
-                    disabled={!lock.held}
+                    disabled={
+                      !lock.held || sectionAddActivity?.phase === "loading"
+                    }
                     onClick={addSection}
+                    aria-busy={sectionAddActivity?.phase === "loading"}
                     className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#F4F7F1] px-3 py-2 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#E4EFE0] disabled:cursor-not-allowed disabled:opacity-55 cursor-pointer"
                   >
-                    <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
-                    <span>Add Section</span>
+                    {sectionAddActivity?.phase === "loading" ? (
+                      <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+                    ) : sectionAddActivity?.phase === "success" ? (
+                      <Check className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+                    ) : (
+                      <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+                    )}
+                    <span>
+                      {sectionAddActivity?.phase === "loading"
+                        ? "Adding…"
+                        : sectionAddActivity?.phase === "success"
+                          ? "Added"
+                          : "Add Section"}
+                    </span>
                   </button>
                 </div>
               </div>

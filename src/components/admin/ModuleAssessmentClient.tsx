@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useTransition } from "react";
+import React, { useEffect, useRef, useState, useTransition } from "react";
 import { ModuleWorkspaceTabs } from "@/components/admin/ModuleWorkspaceTabs";
 import { useRouter } from "next/navigation";
 import {
@@ -31,6 +31,10 @@ import type { AdminQuestionsPayload } from "@/lib/data/admin-loader";
 import type { GeneratedItem } from "@/lib/quiz/types";
 import type { QuestionType } from "@/types/db";
 import { dialog } from "@/components/ui/Dialog";
+import {
+  ModuleDeleteProgress,
+  waitForModuleDeleteCompletion,
+} from "@/components/admin/ModuleDeleteProgress";
 
 export function ModuleAssessmentClient({
   data,
@@ -46,6 +50,12 @@ export function ModuleAssessmentClient({
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [awaitingQuestionRender, setAwaitingQuestionRender] = useState<string | null>(null);
+  const [awaitingFlashcardRender, setAwaitingFlashcardRender] = useState<string | null>(null);
+  const [addedQuestionId, setAddedQuestionId] = useState<string | null>(null);
+  const [addedFlashcardId, setAddedFlashcardId] = useState<string | null>(null);
+  const questionSuccessTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flashcardSuccessTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [selectedQuestionIds, setSelectedQuestionIds] = useState<string[]>([]);
   const [selectedFlashcardIds, setSelectedFlashcardIds] = useState<string[]>([]);
   const [deletingQuestionIds, setDeletingQuestionIds] = useState<string[]>([]);
@@ -70,6 +80,49 @@ export function ModuleAssessmentClient({
   const selectedFlashcardCount = data.manualFlashcards.filter((flashcard) =>
     selectedFlashcardIds.includes(flashcard.id),
   ).length;
+  const isAddingQuestion = pending || awaitingQuestionRender !== null;
+  const isAddingFlashcard = pending || awaitingFlashcardRender !== null;
+
+  useEffect(() => {
+    if (
+      !awaitingQuestionRender ||
+      !data.manualQuestions.some((question) => question.id === awaitingQuestionRender)
+    ) return;
+
+    const renderedId = awaitingQuestionRender;
+    const frame = window.requestAnimationFrame(() => {
+      setAwaitingQuestionRender(null);
+      setAddedQuestionId(renderedId);
+      questionSuccessTimerRef.current = setTimeout(() => {
+        setAddedQuestionId((current) => current === renderedId ? null : current);
+        questionSuccessTimerRef.current = null;
+      }, 1400);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [awaitingQuestionRender, data.manualQuestions]);
+
+  useEffect(() => {
+    if (
+      !awaitingFlashcardRender ||
+      !data.manualFlashcards.some((flashcard) => flashcard.id === awaitingFlashcardRender)
+    ) return;
+
+    const renderedId = awaitingFlashcardRender;
+    const frame = window.requestAnimationFrame(() => {
+      setAwaitingFlashcardRender(null);
+      setAddedFlashcardId(renderedId);
+      flashcardSuccessTimerRef.current = setTimeout(() => {
+        setAddedFlashcardId((current) => current === renderedId ? null : current);
+        flashcardSuccessTimerRef.current = null;
+      }, 1400);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [awaitingFlashcardRender, data.manualFlashcards]);
+
+  useEffect(() => () => {
+    if (questionSuccessTimerRef.current) clearTimeout(questionSuccessTimerRef.current);
+    if (flashcardSuccessTimerRef.current) clearTimeout(flashcardSuccessTimerRef.current);
+  }, []);
 
   useEffect(() => {
     if (!awaitingQuestionRefresh) return;
@@ -153,9 +206,16 @@ export function ModuleAssessmentClient({
     e.preventDefault();
     setError(null);
     setNotice(null);
+    setAddedQuestionId(null);
+    if (questionSuccessTimerRef.current) clearTimeout(questionSuccessTimerRef.current);
 
     if (data.isPreviewMode) {
       setNotice("Manual question staged in preview.");
+      setAddedQuestionId("preview");
+      questionSuccessTimerRef.current = setTimeout(() => {
+        setAddedQuestionId((current) => current === "preview" ? null : current);
+        questionSuccessTimerRef.current = null;
+      }, 1400);
       setQPrompt("");
       return;
     }
@@ -199,7 +259,7 @@ export function ModuleAssessmentClient({
       setChoiceC("");
       setChoiceD("");
       setIdentAnswer("");
-      setNotice("Question added.");
+      setAwaitingQuestionRender(res.data.id);
       router.refresh();
     });
   }
@@ -229,9 +289,16 @@ export function ModuleAssessmentClient({
     e.preventDefault();
     setError(null);
     setNotice(null);
+    setAddedFlashcardId(null);
+    if (flashcardSuccessTimerRef.current) clearTimeout(flashcardSuccessTimerRef.current);
 
     if (data.isPreviewMode) {
       setNotice("Manual flashcard staged in preview.");
+      setAddedFlashcardId("preview");
+      flashcardSuccessTimerRef.current = setTimeout(() => {
+        setAddedFlashcardId((current) => current === "preview" ? null : current);
+        flashcardSuccessTimerRef.current = null;
+      }, 1400);
       setFcFront("");
       setFcBack("");
       return;
@@ -249,7 +316,7 @@ export function ModuleAssessmentClient({
       }
       setFcFront("");
       setFcBack("");
-      setNotice("Flashcard added.");
+      setAwaitingFlashcardRender(res.data.id);
       router.refresh();
     });
   }
@@ -315,6 +382,7 @@ export function ModuleAssessmentClient({
           source,
           result,
         });
+        await waitForModuleDeleteCompletion();
         router.refresh();
       } else {
         if (result.kind === "error") setError(result.message);
@@ -389,6 +457,7 @@ export function ModuleAssessmentClient({
           source,
           result,
         });
+        await waitForModuleDeleteCompletion();
         router.refresh();
       } else {
         if (result.kind === "error") setError(result.message);
@@ -674,15 +743,20 @@ export function ModuleAssessmentClient({
 
               <button
                 type="submit"
-                disabled={pending}
+                disabled={isAddingQuestion}
+                aria-busy={isAddingQuestion}
                 className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E] sm:text-sm cursor-pointer"
               >
-                {pending ? (
+                {isAddingQuestion ? (
                   <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+                ) : addedQuestionId ? (
+                  <Check className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
                 ) : (
                   <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
                 )}
-                <span>Add Question</span>
+                <span>
+                  {isAddingQuestion ? "Adding…" : addedQuestionId ? "Added" : "Add Question"}
+                </span>
               </button>
             </form>
 
@@ -729,10 +803,13 @@ export function ModuleAssessmentClient({
 
             {data.manualQuestions.length > 0 && (
               <ul className="mt-6 divide-y divide-[#EEF3E9] border-t border-[#EEF3E9] pt-4">
-                {data.manualQuestions.map((q) => (
+                {data.manualQuestions.map((q) => {
+                  const isDeleting = deletingQuestionIds.includes(q.id);
+                  return (
                   <li
                     key={q.id}
-                    className="flex items-start justify-between gap-3 py-3.5"
+                    aria-busy={isDeleting}
+                    className={`flex items-start justify-between gap-3 py-3.5 ${isDeleting ? "pq-module-delete-pending" : ""}`}
                   >
                     <input
                       type="checkbox"
@@ -779,20 +856,27 @@ export function ModuleAssessmentClient({
                       <button
                         type="button"
                         disabled={pending || deletingQuestionIds.length > 0 || deletingFlashcardIds.length > 0}
-                        aria-busy={deletingQuestionIds.includes(q.id)}
+                        aria-busy={isDeleting}
                         aria-label="Delete question"
                         onClick={() => handleDeleteQuestions([q.id])}
                         className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E8F1E3] text-[#245A1F] hover:bg-red-100 hover:text-red-700 cursor-pointer"
                       >
-                        {deletingQuestionIds.includes(q.id) ? (
+                        {isDeleting ? (
                           <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
                         ) : (
                           <Trash2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                         )}
                       </button>
                     </div>
+                    {isDeleting && (
+                      <ModuleDeleteProgress
+                        label="Deleting question…"
+                        complete={Boolean(awaitingQuestionRefresh?.deletedIds.includes(q.id))}
+                      />
+                    )}
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             )}
           </section>
@@ -836,16 +920,20 @@ export function ModuleAssessmentClient({
 
             <button
               type="submit"
-              disabled={pending}
-              aria-busy={pending}
+              disabled={isAddingFlashcard}
+              aria-busy={isAddingFlashcard}
               className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E] sm:text-sm cursor-pointer"
             >
-              {pending ? (
+              {isAddingFlashcard ? (
                 <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+              ) : addedFlashcardId ? (
+                <Check className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
               ) : (
                 <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
               )}
-              <span>Add Flashcard</span>
+              <span>
+                {isAddingFlashcard ? "Adding…" : addedFlashcardId ? "Added" : "Add Flashcard"}
+              </span>
             </button>
           </form>
 
@@ -892,10 +980,13 @@ export function ModuleAssessmentClient({
 
           {data.manualFlashcards.length > 0 && (
             <ul className="mt-6 divide-y divide-[#EEF3E9] border-t border-[#EEF3E9] pt-4">
-              {data.manualFlashcards.map((fc) => (
+              {data.manualFlashcards.map((fc) => {
+                const isDeleting = deletingFlashcardIds.includes(fc.id);
+                return (
                 <li
                   key={fc.id}
-                  className="flex items-start justify-between gap-3 py-3.5"
+                  aria-busy={isDeleting}
+                  className={`flex items-start justify-between gap-3 py-3.5 ${isDeleting ? "pq-module-delete-pending" : ""}`}
                 >
                   <input
                     type="checkbox"
@@ -918,19 +1009,26 @@ export function ModuleAssessmentClient({
                   <button
                     type="button"
                     disabled={pending || deletingQuestionIds.length > 0 || deletingFlashcardIds.length > 0}
-                    aria-busy={deletingFlashcardIds.includes(fc.id)}
+                    aria-busy={isDeleting}
                     aria-label="Delete flashcard"
                     onClick={() => handleDeleteFlashcards([fc.id])}
                     className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E8F1E3] text-[#245A1F] hover:bg-red-100 hover:text-red-700 cursor-pointer"
                   >
-                    {deletingFlashcardIds.includes(fc.id) ? (
+                    {isDeleting ? (
                       <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
                     ) : (
                       <Trash2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                     )}
                   </button>
+                    {isDeleting && (
+                      <ModuleDeleteProgress
+                        label="Deleting flashcard…"
+                        complete={Boolean(awaitingFlashcardRefresh?.deletedIds.includes(fc.id))}
+                      />
+                    )}
                 </li>
-              ))}
+                );
+              })}
             </ul>
           )}
         </section>

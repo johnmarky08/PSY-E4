@@ -1,10 +1,12 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
+  ArrowDown,
+  ArrowUp,
   Check,
   ClipboardList,
   Clock,
@@ -79,6 +81,59 @@ import {
 } from "@/lib/preview-store";
 import type { QuestionType } from "@/types/db";
 import { dialog } from "@/components/ui/Dialog";
+import type { ActionResult } from "@/lib/result";
+
+type AdminLabelKind = "category" | "subject" | "tag";
+type LabelSortMode = "alphabetical" | "newest";
+type LabelSortDirection = "ascending" | "descending";
+type LabelSortSettings = {
+  mode: LabelSortMode;
+  direction: LabelSortDirection;
+};
+
+function parseLabelNames(value: string) {
+  const seen = new Set<string>();
+  return value
+    .split(";")
+    .map((name) => name.trim())
+    .filter((name) => {
+      if (!name) return false;
+      const key = name.toLocaleLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
+function sortLabelRows<T extends { name: string; created_at?: string | null }>(
+  rows: readonly T[],
+  settings: LabelSortSettings,
+) {
+  return [...rows].sort((a, b) => {
+    let comparison: number;
+    if (settings.mode === "alphabetical") {
+      comparison = a.name.localeCompare(b.name, undefined, {
+        numeric: true,
+        sensitivity: "base",
+      });
+    } else {
+      const aCreatedAt = Date.parse(a.created_at ?? "");
+      const bCreatedAt = Date.parse(b.created_at ?? "");
+      comparison =
+        Number.isFinite(aCreatedAt) && Number.isFinite(bCreatedAt)
+          ? aCreatedAt - bCreatedAt
+          : 0;
+      if (comparison === 0) {
+        comparison = a.name.localeCompare(b.name, undefined, {
+          numeric: true,
+          sensitivity: "base",
+        });
+      }
+    }
+
+    return settings.direction === "ascending" ? comparison : -comparison;
+  });
+}
 
 function StatusBanner({
   status,
@@ -139,15 +194,22 @@ export function AdminLabelsClient({
   tags,
 }: {
   isPreviewMode: boolean;
-  categories: { id: string; name: string; slug: string; position: number }[];
+  categories: {
+    id: string;
+    name: string;
+    slug: string;
+    position: number;
+    created_at?: string;
+  }[];
   subjects: {
     id: string;
     category_id: string;
     name: string;
     slug: string;
     position: number;
+    created_at?: string;
   }[];
-  tags: { id: string; name: string; slug: string }[];
+  tags: { id: string; name: string; slug: string; created_at?: string }[];
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -171,6 +233,32 @@ export function AdminLabelsClient({
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([]);
   const [selectedSubjectIds, setSelectedSubjectIds] = useState<string[]>([]);
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
+  const [sortSettings, setSortSettings] = useState<Record<AdminLabelKind, LabelSortSettings>>({
+    category: { mode: "alphabetical", direction: "ascending" },
+    subject: { mode: "alphabetical", direction: "ascending" },
+    tag: { mode: "alphabetical", direction: "ascending" },
+  });
+  const [labelActivity, setLabelActivity] = useState<{
+    kind: AdminLabelKind;
+    phase: "loading" | "success";
+    expectedIds?: string[];
+    successMessage?: string;
+    successKind?: "ok" | "error";
+  } | null>(null);
+  const labelActivityTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const sortedCategories = useMemo(
+    () => sortLabelRows(categories, sortSettings.category),
+    [categories, sortSettings.category],
+  );
+  const sortedSubjects = useMemo(
+    () => sortLabelRows(subjects, sortSettings.subject),
+    [sortSettings.subject, subjects],
+  );
+  const sortedTags = useMemo(
+    () => sortLabelRows(tags, sortSettings.tag),
+    [sortSettings.tag, tags],
+  );
 
   const selectedCategoryCount = categories.filter((category) =>
     selectedCategoryIds.includes(category.id),
@@ -181,6 +269,178 @@ export function AdminLabelsClient({
   const selectedTagCount = tags.filter((tag) =>
     selectedTagIds.includes(tag.id),
   ).length;
+  const isAddingCategory =
+    labelActivity?.kind === "category" && labelActivity.phase === "loading";
+  const categoryAdded =
+    labelActivity?.kind === "category" && labelActivity.phase === "success";
+  const isAddingSubject =
+    labelActivity?.kind === "subject" && labelActivity.phase === "loading";
+  const subjectAdded =
+    labelActivity?.kind === "subject" && labelActivity.phase === "success";
+  const isAddingTag =
+    labelActivity?.kind === "tag" && labelActivity.phase === "loading";
+  const tagAdded =
+    labelActivity?.kind === "tag" && labelActivity.phase === "success";
+
+  useEffect(() => {
+    return () => {
+      if (labelActivityTimerRef.current) clearTimeout(labelActivityTimerRef.current);
+    };
+  }, []);
+
+  const showLabelAdded = useCallback((
+    kind: AdminLabelKind,
+    message: string,
+    statusKind: "ok" | "error" = "ok",
+  ) => {
+    if (labelActivityTimerRef.current) clearTimeout(labelActivityTimerRef.current);
+    setStatusMsg({ kind: statusKind, text: message });
+    setLabelActivity({ kind, phase: "success" });
+    labelActivityTimerRef.current = setTimeout(() => {
+      setLabelActivity((current) =>
+        current?.kind === kind && current.phase === "success" ? null : current,
+      );
+      labelActivityTimerRef.current = null;
+    }, 1400);
+  }, []);
+
+  useEffect(() => {
+    if (labelActivity?.phase !== "loading" || !labelActivity.expectedIds?.length) return;
+    const renderedIds =
+      labelActivity.kind === "category"
+        ? categories.map((category) => category.id)
+        : labelActivity.kind === "subject"
+          ? subjects.map((subject) => subject.id)
+          : tags.map((tag) => tag.id);
+    if (!labelActivity.expectedIds.every((id) => renderedIds.includes(id))) return;
+    const frame = window.requestAnimationFrame(() => {
+      showLabelAdded(
+        labelActivity.kind,
+        labelActivity.successMessage ?? "Label added.",
+        labelActivity.successKind,
+      );
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [categories, labelActivity, showLabelAdded, subjects, tags]);
+
+  function addLabels(
+    kind: AdminLabelKind,
+    names: string[],
+    action: (name: string, index: number) => Promise<ActionResult<{ id: string }>>,
+    onSuccess: (failedNames: string[]) => void,
+  ) {
+    if (labelActivityTimerRef.current) clearTimeout(labelActivityTimerRef.current);
+    setStatusMsg(null);
+    setLabelActivity({ kind, phase: "loading" });
+    startTransition(async () => {
+      const expectedIds: string[] = [];
+      const failures: { name: string; message: string }[] = [];
+      for (const [index, name] of names.entries()) {
+        try {
+          const result = await action(name, index);
+          if (result.ok) {
+            expectedIds.push(result.data.id);
+          } else {
+            failures.push({ name, message: result.message });
+          }
+        } catch (error) {
+          failures.push({
+            name,
+            message: error instanceof Error ? error.message : `Could not add ${name}.`,
+          });
+        }
+      }
+
+      if (expectedIds.length === 0) {
+        setLabelActivity(null);
+        const failureDetails = failures
+          .slice(0, 3)
+          .map(({ name, message }) => `${name}: ${message}`)
+          .join("; ");
+        const omittedFailures = failures.length > 3 ? `; and ${failures.length - 3} more failed` : "";
+        setStatusMsg({ kind: "error", text: `Could not add labels. ${failureDetails}${omittedFailures}` });
+        return;
+      }
+
+      onSuccess(failures.map(({ name }) => name));
+      const labelSingular = kind === "category" ? "category" : kind === "subject" ? "subject" : "tag";
+      const labelPlural = kind === "category" ? "categories" : kind === "subject" ? "subjects" : "tags";
+      const failureDetails = failures
+        .slice(0, 3)
+        .map(({ name, message }) => `${name}: ${message}`)
+        .join("; ");
+      const omittedFailures = failures.length > 3 ? `; and ${failures.length - 3} more failed` : "";
+      setLabelActivity({
+        kind,
+        phase: "loading",
+        expectedIds,
+        successMessage: failures.length > 0
+          ? `Added ${expectedIds.length} of ${names.length} ${labelPlural}. Failed: ${failureDetails}${omittedFailures}`
+          : `Added ${expectedIds.length} ${expectedIds.length === 1 ? labelSingular : labelPlural}.`,
+        successKind: failures.length > 0 ? "error" : "ok",
+      });
+      router.refresh();
+    });
+  }
+
+  function renderSortControls(kind: AdminLabelKind, label: string) {
+    const settings = sortSettings[kind];
+    const nextDirection =
+      settings.direction === "ascending" ? "descending" : "ascending";
+
+    return (
+      <div
+        role="group"
+        aria-label={`${label} sorting options`}
+        className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-[#EEF3E9] bg-[#F8FAF6] px-3 py-2"
+      >
+        <span className="text-xs font-semibold text-[#4b6043]">Sort by</span>
+        <AnimatedSelect
+          size="sm"
+          ariaLabel={`Sort ${label.toLowerCase()} by`}
+          value={settings.mode}
+          onChange={(value) => {
+            if (value !== "alphabetical" && value !== "newest") return;
+            setSortSettings((current) => ({
+              ...current,
+              [kind]: {
+                mode: value,
+                direction: value === "newest" ? "descending" : "ascending",
+              },
+            }));
+          }}
+          options={[
+            { value: "alphabetical", label: "Alphabetically" },
+            { value: "newest", label: "Newest" },
+          ]}
+        />
+        <button
+          type="button"
+          aria-label={`${label} sorted ${settings.direction}; switch to ${nextDirection}`}
+          aria-pressed={settings.direction === "ascending"}
+          title={
+            settings.direction === "ascending"
+              ? "Ascending: A-Z or oldest to newest. Click for descending."
+              : "Descending: Z-A or newest to oldest. Click for ascending."
+          }
+          onClick={() =>
+            setSortSettings((current) => ({
+              ...current,
+              [kind]: { ...current[kind], direction: nextDirection },
+            }))
+          }
+          className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-white px-3 text-xs font-semibold text-[#245A1F] transition-colors hover:border-[#87ab69] hover:bg-[#EEF3E9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9C78B]/60"
+        >
+          {settings.direction === "ascending" ? (
+            <ArrowUp className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
+          ) : (
+            <ArrowDown className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
+          )}
+          <span>{settings.direction === "ascending" ? "Ascending" : "Descending"}</span>
+        </button>
+      </div>
+    );
+  }
 
   useEffect(() => {
     if (!deletingLabels?.awaitingRefresh) return;
@@ -243,6 +503,10 @@ export function AdminLabelsClient({
     if (kind === "category") setSelectedCategoryIds(ids);
     else if (kind === "subject") setSelectedSubjectIds(ids);
     else setSelectedTagIds(ids);
+  }
+
+  function isLabelDeleting(kind: AdminLabelKind, id: string) {
+    return deletingLabels?.kind === kind && deletingLabels.ids.includes(id);
   }
 
   function confirmDeleteLabels(
@@ -319,6 +583,7 @@ export function AdminLabelsClient({
           failedIds: failures.map((failure) => failure.id),
           resultStatus,
         });
+        await waitForModuleDeleteCompletion();
         router.refresh();
       } else {
         setStatusMsg(resultStatus);
@@ -347,46 +612,63 @@ export function AdminLabelsClient({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (!catName.trim()) return;
-              if (isPreviewMode) {
-                setStatusMsg({ kind: "ok", text: "Category staged in preview." });
-                setCatName("");
+              const names = parseLabelNames(catName);
+              if (names.length === 0) {
+                setStatusMsg({ kind: "error", text: "Enter at least one category name." });
                 return;
               }
-              startTransition(async () => {
-                const res = await upsertCategory({
-                  name: catName.trim(),
-                  position: categories.length + 1,
-                });
-                if (!res.ok) setStatusMsg({ kind: "error", text: res.message });
-                else {
-                  setCatName("");
-                  setStatusMsg({ kind: "ok", text: "Category added." });
-                  router.refresh();
-                }
-              });
+              if (isPreviewMode) {
+                setCatName("");
+                showLabelAdded("category", `${names.length} ${names.length === 1 ? "category" : "categories"} staged in preview.`);
+                return;
+              }
+              addLabels(
+                "category",
+                names,
+                (name, index) => upsertCategory({
+                  name,
+                  position: categories.length + index + 1,
+                }),
+                (failedNames) => setCatName(failedNames.join("; ")),
+              );
             }}
             className="mt-4 flex gap-2"
           >
             <input
               type="text"
               required
-              maxLength={60}
-              placeholder="New category name..."
+              placeholder="New category; another category..."
               value={catName}
               onChange={(e) => setCatName(e.target.value)}
               className="min-h-10 min-w-0 flex-1 rounded-xl border border-[#c7ddb5] bg-white px-3.5 text-sm text-[#0F2E12]"
             />
             <button
               type="submit"
-              disabled={pending}
-              aria-busy={pending}
-              className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[#245A1F] px-3.5 text-xs font-semibold text-white cursor-pointer"
+              disabled={pending || isAddingCategory}
+              aria-busy={isAddingCategory}
+              className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[#245A1F] px-3.5 text-xs font-semibold text-white cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
-              <span>Add</span>
+              {isAddingCategory ? (
+                <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+              ) : categoryAdded ? (
+                <Check className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+              ) : (
+                <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+              )}
+              <span>
+                {isAddingCategory
+                  ? "Adding…"
+                  : categoryAdded
+                    ? "Added"
+                    : "Add"}
+              </span>
             </button>
           </form>
+          <p className="mt-1.5 text-[11px] text-[#606F49">
+            Separate text with semicolon:";" for multi-adding.
+          </p>
+
+          {renderSortControls("category", "Categories")}
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
             <label className="inline-flex min-h-8 items-center gap-2 text-xs font-semibold text-[#4b6043]">
@@ -422,10 +704,13 @@ export function AdminLabelsClient({
             )}
           </div>
           <ul className="divide-y divide-[#EEF3E9]">
-            {categories.map((c) => (
+            {sortedCategories.map((c) => {
+              const isDeleting = isLabelDeleting("category", c.id);
+              return (
               <li
                 key={c.id}
-                className="flex items-center justify-between gap-2 py-2.5 text-sm"
+                aria-busy={isDeleting}
+                className={`flex items-center justify-between gap-2 py-2.5 text-sm ${isDeleting ? "pq-module-delete-pending" : ""}`}
               >
                 <div className="flex min-w-0 flex-1 items-center gap-2">
                   <input
@@ -443,19 +728,26 @@ export function AdminLabelsClient({
                 <button
                   type="button"
                   disabled={pending || isPreviewMode || deletingLabels !== null}
-                  aria-busy={deletingLabels?.kind === "category" && deletingLabels.ids.includes(c.id)}
+                  aria-busy={isDeleting}
                   aria-label={`Delete ${c.name}`}
                   onClick={() => confirmDeleteLabels("category", [{ id: c.id, name: c.name }])}
                   className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#606F49] hover:bg-red-50 hover:text-red-700 cursor-pointer"
                 >
-                  {deletingLabels?.kind === "category" && deletingLabels.ids.includes(c.id) ? (
+                  {isDeleting ? (
                     <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
                   ) : (
                     <Trash2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                   )}
                 </button>
+                {isDeleting && (
+                  <ModuleDeleteProgress
+                    label="Deleting category…"
+                    complete={Boolean(deletingLabels?.awaitingRefresh)}
+                  />
+                )}
               </li>
-            ))}
+              );
+            })}
           </ul>
         </section>
 
@@ -469,25 +761,27 @@ export function AdminLabelsClient({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (!subName.trim() || !subCategoryId) return;
-              if (isPreviewMode) {
-                setStatusMsg({ kind: "ok", text: "Subject staged in preview." });
-                setSubName("");
+              const names = parseLabelNames(subName);
+              if (names.length === 0) {
+                setStatusMsg({ kind: "error", text: "Enter at least one subject name." });
                 return;
               }
-              startTransition(async () => {
-                const res = await upsertSubject({
+              if (!subCategoryId) return;
+              if (isPreviewMode) {
+                setSubName("");
+                showLabelAdded("subject", `${names.length} ${names.length === 1 ? "subject" : "subjects"} staged in preview.`);
+                return;
+              }
+              addLabels(
+                "subject",
+                names,
+                (name, index) => upsertSubject({
                   categoryId: subCategoryId,
-                  name: subName.trim(),
-                  position: subjects.length + 1,
-                });
-                if (!res.ok) setStatusMsg({ kind: "error", text: res.message });
-                else {
-                  setSubName("");
-                  setStatusMsg({ kind: "ok", text: "Subject added." });
-                  router.refresh();
-                }
-              });
+                  name,
+                  position: subjects.length + index + 1,
+                }),
+                (failedNames) => setSubName(failedNames.join("; ")),
+              );
             }}
             className="mt-4 space-y-2.5"
           >
@@ -506,23 +800,39 @@ export function AdminLabelsClient({
               <input
                 type="text"
                 required
-                maxLength={80}
-                placeholder="New subject name..."
+                placeholder="New subject; another subject..."
                 value={subName}
                 onChange={(e) => setSubName(e.target.value)}
                 className="min-h-10 min-w-0 flex-1 rounded-xl border border-[#c7ddb5] bg-white px-3.5 text-sm text-[#0F2E12]"
               />
               <button
                 type="submit"
-                disabled={pending || !subCategoryId}
-                aria-busy={pending}
-                className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[#245A1F] px-3.5 text-xs font-semibold text-white cursor-pointer"
+                disabled={pending || isAddingSubject || !subCategoryId}
+                aria-busy={isAddingSubject}
+                className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[#245A1F] px-3.5 text-xs font-semibold text-white cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
               >
-                <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
-                <span>Add</span>
+                {isAddingSubject ? (
+                  <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+                ) : subjectAdded ? (
+                  <Check className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+                ) : (
+                  <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+                )}
+                <span>
+                  {isAddingSubject
+                    ? "Adding…"
+                    : subjectAdded
+                      ? "Added"
+                      : "Add"}
+                </span>
               </button>
             </div>
           </form>
+          <p className="mt-1.5 text-[11px] text-[#606F49]">
+            Separate text with semicolon: ";" for multi-adding.
+          </p>
+
+          {renderSortControls("subject", "Subjects")}
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
             <label className="inline-flex min-h-8 items-center gap-2 text-xs font-semibold text-[#4b6043]">
@@ -558,12 +868,14 @@ export function AdminLabelsClient({
             )}
           </div>
           <ul className="divide-y divide-[#EEF3E9]">
-            {subjects.map((s) => {
+            {sortedSubjects.map((s) => {
               const cat = categories.find((c) => c.id === s.category_id);
+              const isDeleting = isLabelDeleting("subject", s.id);
               return (
                 <li
                   key={s.id}
-                  className="flex items-center justify-between gap-2 py-2.5 text-sm"
+                  aria-busy={isDeleting}
+                  className={`flex items-center justify-between gap-2 py-2.5 text-sm ${isDeleting ? "pq-module-delete-pending" : ""}`}
                 >
                   <input
                     type="checkbox"
@@ -586,17 +898,23 @@ export function AdminLabelsClient({
                   <button
                     type="button"
                     disabled={pending || isPreviewMode || deletingLabels !== null}
-                    aria-busy={deletingLabels?.kind === "subject" && deletingLabels.ids.includes(s.id)}
+                    aria-busy={isDeleting}
                     aria-label={`Delete ${s.name}`}
                     onClick={() => confirmDeleteLabels("subject", [{ id: s.id, name: s.name }])}
                     className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#606F49] hover:bg-red-50 hover:text-red-700 cursor-pointer"
                   >
-                    {deletingLabels?.kind === "subject" && deletingLabels.ids.includes(s.id) ? (
+                    {isDeleting ? (
                       <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
                     ) : (
                       <Trash2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                     )}
                   </button>
+                  {isDeleting && (
+                    <ModuleDeleteProgress
+                      label="Deleting subject…"
+                      complete={Boolean(deletingLabels?.awaitingRefresh)}
+                    />
+                  )}
                 </li>
               );
             })}
@@ -610,42 +928,60 @@ export function AdminLabelsClient({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (!tagName.trim()) return;
-            if (isPreviewMode) {
-              setStatusMsg({ kind: "ok", text: "Tag staged in preview." });
-              setTagName("");
+            const names = parseLabelNames(tagName);
+            if (names.length === 0) {
+              setStatusMsg({ kind: "error", text: "Enter at least one tag name." });
               return;
             }
-            startTransition(async () => {
-              const res = await upsertTag({ name: tagName.trim() });
-              if (!res.ok) setStatusMsg({ kind: "error", text: res.message });
-              else {
-                setTagName("");
-                router.refresh();
-              }
-            });
+            if (isPreviewMode) {
+              setTagName("");
+              showLabelAdded("tag", `${names.length} ${names.length === 1 ? "tag" : "tags"} staged in preview.`);
+              return;
+            }
+            addLabels(
+              "tag",
+              names,
+              (name) => upsertTag({ name }),
+              (failedNames) => setTagName(failedNames.join("; ")),
+            );
           }}
           className="mt-3 flex w-full max-w-md gap-2"
         >
           <input
             type="text"
             required
-            maxLength={40}
-            placeholder="Add tag..."
+            placeholder="Add tag; another tag..."
             value={tagName}
             onChange={(e) => setTagName(e.target.value)}
             className="min-h-10 min-w-0 flex-1 rounded-xl border border-[#c7ddb5] bg-white px-3.5 text-sm text-[#0F2E12]"
           />
           <button
             type="submit"
-            disabled={pending}
-            aria-busy={pending}
-            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[#245A1F] px-3.5 text-xs font-semibold text-white cursor-pointer sm:px-4"
+            disabled={pending || isAddingTag}
+            aria-busy={isAddingTag}
+            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[#245A1F] px-3.5 text-xs font-semibold text-white cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 sm:px-4"
           >
-            <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
-            <span>Add Tag</span>
+            {isAddingTag ? (
+              <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+            ) : tagAdded ? (
+              <Check className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+            ) : (
+              <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+            )}
+            <span>
+              {isAddingTag
+                ? "Adding…"
+                : tagAdded
+                  ? "Added"
+                  : "Add Tag"}
+            </span>
           </button>
         </form>
+        <p className="mt-1.5 text-[11px] text-[#606F49]">
+          Separate text with semicolon: ";" for multi-adding.
+        </p>
+
+        {renderSortControls("tag", "Tags")}
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
           <label className="inline-flex min-h-8 items-center gap-2 text-xs font-semibold text-[#4b6043]">
@@ -681,10 +1017,13 @@ export function AdminLabelsClient({
           )}
         </div>
         <div className="mt-2 flex flex-wrap gap-2">
-          {tags.map((t) => (
-            <span
+          {sortedTags.map((t) => {
+            const isDeleting = isLabelDeleting("tag", t.id);
+            return (
+            <div
               key={t.id}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#c7ddb5] bg-[#EEF3E9] py-1 pl-3 pr-1.5 text-xs font-semibold text-[#0F2E12]"
+              aria-busy={isDeleting}
+              className={`inline-flex items-center gap-1.5 rounded-full border border-[#c7ddb5] bg-[#EEF3E9] py-1 pl-3 pr-1.5 text-xs font-semibold text-[#0F2E12] ${isDeleting ? "pq-module-delete-pending" : ""}`}
             >
               <input
                 type="checkbox"
@@ -698,19 +1037,26 @@ export function AdminLabelsClient({
               <button
                 type="button"
                 disabled={pending || isPreviewMode || deletingLabels !== null}
-                aria-busy={deletingLabels?.kind === "tag" && deletingLabels.ids.includes(t.id)}
+                aria-busy={isDeleting}
                 aria-label={`Delete tag ${t.name}`}
                 onClick={() => confirmDeleteLabels("tag", [{ id: t.id, name: t.name }])}
                 className="flex h-5 w-5 items-center justify-center rounded-full text-[#4b6043] hover:bg-red-100 hover:text-red-700 cursor-pointer"
               >
-                {deletingLabels?.kind === "tag" && deletingLabels.ids.includes(t.id) ? (
+                {isDeleting ? (
                   <Loader2 className="h-3 w-3 animate-spin" strokeWidth={2} aria-hidden="true" />
                 ) : (
                   <Trash2 className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
                 )}
               </button>
-            </span>
-          ))}
+              {isDeleting && (
+                <ModuleDeleteProgress
+                  label="Deleting tag…"
+                  complete={Boolean(deletingLabels?.awaitingRefresh)}
+                />
+              )}
+            </div>
+            );
+          })}
         </div>
       </section>
     </div>
@@ -742,6 +1088,17 @@ export function AdminChallengesClient({
   const [pending, startTransition] = useTransition();
   const [deletingChallengeId, setDeletingChallengeId] = useState<string | null>(null);
   const [awaitingChallengeRefresh, setAwaitingChallengeRefresh] = useState(false);
+  const [creatingChallenge, setCreatingChallenge] = useState(false);
+  const [awaitingCreatedChallengeId, setAwaitingCreatedChallengeId] = useState<string | null>(null);
+  const [challengeCreated, setChallengeCreated] = useState(false);
+  const [savingTimerId, setSavingTimerId] = useState<string | null>(null);
+  const [awaitingTimerRender, setAwaitingTimerRender] = useState<{
+    id: string;
+    seconds: number;
+  } | null>(null);
+  const [savedTimerId, setSavedTimerId] = useState<string | null>(null);
+  const challengeSuccessTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const timerSuccessTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [status, setStatusMsg] = useState<{
     kind: "ok" | "error";
     text: string;
@@ -757,6 +1114,7 @@ export function AdminChallengesClient({
   const createTimeLimitSeconds = parseChallengeTimerInput(timeLimitText);
   const isCreateTimerValid = createTimeLimitSeconds !== null;
   const [timerDrafts, setTimerDrafts] = useState<Record<string, string>>({});
+  const isCreatingChallenge = creatingChallenge || awaitingCreatedChallengeId !== null;
 
   useEffect(() => {
     if (!deletingChallengeId || !awaitingChallengeRefresh) return;
@@ -775,19 +1133,70 @@ export function AdminChallengesClient({
     };
   }, [awaitingChallengeRefresh, challenges, deletingChallengeId]);
 
+  useEffect(() => {
+    if (
+      !awaitingCreatedChallengeId ||
+      !challenges.some((challenge) => challenge.id === awaitingCreatedChallengeId)
+    ) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      setAwaitingCreatedChallengeId(null);
+      setCreatingChallenge(false);
+      setChallengeCreated(true);
+      setStatusMsg({ kind: "ok", text: "Timed challenge created." });
+      challengeSuccessTimerRef.current = setTimeout(() => {
+        setChallengeCreated(false);
+        challengeSuccessTimerRef.current = null;
+      }, 1400);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [awaitingCreatedChallengeId, challenges]);
+
+  useEffect(() => {
+    if (!awaitingTimerRender) return;
+    const renderedTimer = challenges.find(
+      (challenge) =>
+        challenge.id === awaitingTimerRender.id &&
+        challenge.time_limit_seconds === awaitingTimerRender.seconds,
+    );
+    if (!renderedTimer) return;
+
+    const { id } = awaitingTimerRender;
+    const frame = window.requestAnimationFrame(() => {
+      setAwaitingTimerRender(null);
+      setSavingTimerId(null);
+      setSavedTimerId(id);
+      setStatusMsg({ kind: "ok", text: "Challenge default timer updated for new attempts." });
+      timerSuccessTimerRef.current = setTimeout(() => {
+        setSavedTimerId((current) => current === id ? null : current);
+        timerSuccessTimerRef.current = null;
+      }, 1400);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [awaitingTimerRender, challenges]);
+
+  useEffect(() => () => {
+    if (challengeSuccessTimerRef.current) clearTimeout(challengeSuccessTimerRef.current);
+    if (timerSuccessTimerRef.current) clearTimeout(timerSuccessTimerRef.current);
+  }, []);
+
   const saveChallengeTimer = (challengeId: string, rawValue: string) => {
     const timeLimitSeconds = parseChallengeTimerInput(rawValue);
     if (timeLimitSeconds === null) {
       setStatusMsg({ kind: "error", text: "Enter a default timer in mins:seconds from 01:00 to 60:00." });
       return;
     }
+    if (timerSuccessTimerRef.current) clearTimeout(timerSuccessTimerRef.current);
+    setSavedTimerId(null);
+    setSavingTimerId(challengeId);
     startTransition(async () => {
       const result = await updateChallengeTimer({ id: challengeId, timeLimitSeconds });
       if (!result.ok) {
+        setSavingTimerId(null);
         setStatusMsg({ kind: "error", text: result.message });
       } else {
-        setStatusMsg({ kind: "ok", text: "Challenge default timer updated for new attempts." });
         setTimerDrafts((current) => ({ ...current, [challengeId]: formatChallengeTimer(timeLimitSeconds) }));
+        setAwaitingTimerRender({ id: challengeId, seconds: timeLimitSeconds });
         router.refresh();
       }
     });
@@ -817,11 +1226,20 @@ export function AdminChallengesClient({
               return;
             }
             const timeLimitSeconds = createTimeLimitSeconds;
+            if (challengeSuccessTimerRef.current) clearTimeout(challengeSuccessTimerRef.current);
+            setChallengeCreated(false);
+            setStatusMsg(null);
             if (isPreviewMode) {
               setStatusMsg({ kind: "ok", text: "Challenge staged in preview." });
+              setChallengeCreated(true);
+              challengeSuccessTimerRef.current = setTimeout(() => {
+                setChallengeCreated(false);
+                challengeSuccessTimerRef.current = null;
+              }, 1400);
               setTitle("");
               return;
             }
+            setCreatingChallenge(true);
             startTransition(async () => {
               const res = await createChallenge({
                 title: title.trim(),
@@ -836,11 +1254,14 @@ export function AdminChallengesClient({
                 timeLimitSeconds,
                 isActive: true,
               });
-              if (!res.ok) setStatusMsg({ kind: "error", text: res.message });
+              if (!res.ok) {
+                setCreatingChallenge(false);
+                setStatusMsg({ kind: "error", text: res.message });
+              }
               else {
                 setTitle("");
                 setDescription("");
-                setStatusMsg({ kind: "ok", text: "Timed challenge created." });
+                setAwaitingCreatedChallengeId(res.data.id);
                 router.refresh();
               }
             });
@@ -950,11 +1371,20 @@ export function AdminChallengesClient({
 
           <button
             type="submit"
-            disabled={pending || selectedModIds.length === 0 || !isCreateTimerValid}
+            disabled={pending || isCreatingChallenge || selectedModIds.length === 0 || !isCreateTimerValid}
+            aria-busy={isCreatingChallenge}
             className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E] sm:text-sm cursor-pointer"
           >
-            <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
-            <span>Create Challenge</span>
+            {isCreatingChallenge ? (
+              <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+            ) : challengeCreated ? (
+              <Check className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+            ) : (
+              <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+            )}
+            <span>
+              {isCreatingChallenge ? "Creating…" : challengeCreated ? "Created" : "Create Challenge"}
+            </span>
           </button>
         </form>
       </section>
@@ -964,7 +1394,8 @@ export function AdminChallengesClient({
         {challenges.map((c) => (
           <article
             key={c.id}
-            className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card"
+            aria-busy={deletingChallengeId === c.id}
+            className={`rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card ${deletingChallengeId === c.id ? "pq-module-delete-pending" : ""}`}
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
@@ -1009,11 +1440,21 @@ export function AdminChallengesClient({
                 />
                 <button
                   type="button"
-                  disabled={pending || isPreviewMode}
+                  disabled={pending || savingTimerId === c.id || awaitingTimerRender?.id === c.id || isPreviewMode}
                   onClick={() => saveChallengeTimer(c.id, timerDrafts[c.id] ?? formatChallengeTimer(c.time_limit_seconds))}
+                  aria-busy={savingTimerId === c.id || awaitingTimerRender?.id === c.id}
                   className="inline-flex min-h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-[#245A1F] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E] disabled:opacity-50 cursor-pointer"
                 >
-                  Save Default
+                  {savingTimerId === c.id || awaitingTimerRender?.id === c.id ? (
+                    <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  ) : savedTimerId === c.id ? (
+                    <Check className="mr-1.5 h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
+                  ) : null}
+                  {savingTimerId === c.id || awaitingTimerRender?.id === c.id
+                    ? "Saving…"
+                    : savedTimerId === c.id
+                      ? "Saved"
+                      : "Save Default"}
                 </button>
               </div>
               <p
@@ -1077,6 +1518,7 @@ export function AdminChallengesClient({
                       }
                       waitingForRefresh = true;
                       setAwaitingChallengeRefresh(true);
+                      await waitForModuleDeleteCompletion();
                       router.refresh();
                     } finally {
                       if (!waitingForRefresh) setDeletingChallengeId(null);
@@ -1092,6 +1534,12 @@ export function AdminChallengesClient({
                 )}
               </button>
             </div>
+            {deletingChallengeId === c.id && (
+              <ModuleDeleteProgress
+                label="Deleting challenge…"
+                complete={awaitingChallengeRefresh}
+              />
+            )}
           </article>
         ))}
       </div>
@@ -1139,6 +1587,10 @@ export function AdminUsersClient({
     useState<PendingUserAction | null>(null);
   const [resetSuccessUserId, setResetSuccessUserId] = useState<string | null>(null);
   const resetSuccessTimerRef = useRef<number | null>(null);
+  const createUserSuccessTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [creatingUser, setCreatingUser] = useState(false);
+  const [awaitingCreatedUserId, setAwaitingCreatedUserId] = useState<string | null>(null);
+  const [userCreated, setUserCreated] = useState(false);
   const hasPendingUserAction = pendingUserAction !== null;
   const [status, setStatusMsg] = useState<{
     kind: "ok" | "error";
@@ -1205,7 +1657,24 @@ export function AdminUsersClient({
     if (resetSuccessTimerRef.current !== null) {
       window.clearTimeout(resetSuccessTimerRef.current);
     }
+    if (createUserSuccessTimerRef.current) clearTimeout(createUserSuccessTimerRef.current);
   }, []);
+
+  useEffect(() => {
+    if (!awaitingCreatedUserId || !users.some((user) => user.id === awaitingCreatedUserId)) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      setAwaitingCreatedUserId(null);
+      setCreatingUser(false);
+      setUserCreated(true);
+      setStatusMsg({ kind: "ok", text: "Account created." });
+      createUserSuccessTimerRef.current = setTimeout(() => {
+        setUserCreated(false);
+        createUserSuccessTimerRef.current = null;
+      }, 1400);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [awaitingCreatedUserId, users]);
 
   function handleDeleteUsers(userIds: string[]) {
     startTransition(async () => {
@@ -1307,10 +1776,19 @@ export function AdminUsersClient({
         <form
           onSubmit={(e) => {
             e.preventDefault();
+            setStatusMsg(null);
+            setUserCreated(false);
+            if (createUserSuccessTimerRef.current) clearTimeout(createUserSuccessTimerRef.current);
             if (isPreviewMode) {
               setStatusMsg({ kind: "ok", text: "Account staged in preview." });
+              setUserCreated(true);
+              createUserSuccessTimerRef.current = setTimeout(() => {
+                setUserCreated(false);
+                createUserSuccessTimerRef.current = null;
+              }, 1400);
               return;
             }
+            setCreatingUser(true);
             startTransition(async () => {
               const res = await createUser({
                 email: email.trim(),
@@ -1319,13 +1797,16 @@ export function AdminUsersClient({
                 password,
                 role,
               });
-              if (!res.ok) setStatusMsg({ kind: "error", text: res.message });
+              if (!res.ok) {
+                setCreatingUser(false);
+                setStatusMsg({ kind: "error", text: res.message });
+              }
               else {
                 setEmail("");
                 setUsername("");
                 setDisplayName("");
                 setPassword("");
-                setStatusMsg({ kind: "ok", text: "Account created." });
+                setAwaitingCreatedUserId(res.data.id);
                 router.refresh();
               }
             });
@@ -1378,12 +1859,24 @@ export function AdminUsersClient({
 
           <button
             type="submit"
-            disabled={pending || hasPendingUserAction}
-            aria-busy={pending}
+            disabled={pending || hasPendingUserAction || creatingUser || awaitingCreatedUserId !== null}
+            aria-busy={creatingUser || awaitingCreatedUserId !== null}
             className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[#245A1F] px-4 text-xs font-semibold text-white hover:bg-[#3F7A2E] sm:text-sm cursor-pointer"
           >
-            <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
-            <span>Create User</span>
+            {creatingUser || awaitingCreatedUserId !== null ? (
+              <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+            ) : userCreated ? (
+              <Check className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+            ) : (
+              <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+            )}
+            <span>
+              {creatingUser || awaitingCreatedUserId !== null
+                ? "Creating…"
+                : userCreated
+                  ? "Created"
+                  : "Create User"}
+            </span>
           </button>
         </form>
       </section>
@@ -1802,6 +2295,10 @@ export function AdminTrashClient({
   const [deletingModuleId, setDeletingModuleId] = useState<string | null>(null);
   const [completedDeleteModuleId, setCompletedDeleteModuleId] =
     useState<string | null>(null);
+  const [deletingSectionId, setDeletingSectionId] = useState<string | null>(null);
+  const [completedDeleteSectionId, setCompletedDeleteSectionId] = useState<string | null>(null);
+  const [purgingExpired, setPurgingExpired] = useState(false);
+  const [purgeExpiredComplete, setPurgeExpiredComplete] = useState(false);
   const [selectedModuleIds, setSelectedModuleIds] = useState<string[]>([]);
   const [selectedSectionIds, setSelectedSectionIds] = useState<string[]>([]);
   const [bulkDeletingModuleIds, setBulkDeletingModuleIds] = useState<string[]>([]);
@@ -2013,12 +2510,16 @@ export function AdminTrashClient({
           </div>
 
           {!isPreviewMode && (
-            <button
-              type="button"
-              disabled={pending}
-              aria-busy={pending}
-              onClick={() =>
-                startTransition(async () => {
+            <div
+              aria-busy={purgingExpired}
+              className={`relative inline-flex ${purgingExpired ? "pq-module-delete-pending" : ""}`}
+            >
+              <button
+                type="button"
+                disabled={pending || purgingExpired}
+                aria-busy={purgingExpired}
+                onClick={() =>
+                  startTransition(async () => {
                   const ok = await dialog.confirm({
                     title: "Purge Expired Items?",
                     message: "Every trashed module and section past the retention window will be permanently deleted. This can't be undone.",
@@ -2026,21 +2527,47 @@ export function AdminTrashClient({
                     tone: "danger",
                   });
                   if (!ok) return;
-                  const res = await purgeExpired();
-                  if (res.ok) {
+                  setPurgingExpired(true);
+                  setPurgeExpiredComplete(false);
+                  try {
+                    const res = await purgeExpired();
+                    if (!res.ok) {
+                      setStatusMsg({ kind: "error", text: res.message });
+                      return;
+                    }
+                    setPurgeExpiredComplete(true);
+                    await waitForModuleDeleteCompletion();
                     setStatusMsg({
                       kind: "ok",
                       text: `Purged ${res.data.purged} expired item(s).`,
                     });
                     invalidateRenderedRoutes();
                     router.refresh();
+                  } catch (error) {
+                    setStatusMsg({
+                      kind: "error",
+                      text: error instanceof Error ? error.message : "Could not purge expired items.",
+                    });
+                  } finally {
+                    setPurgingExpired(false);
+                    setPurgeExpiredComplete(false);
                   }
-                })
-              }
-              className="rounded-xl border border-[#c7ddb5] bg-[#F8FAF6] px-3.5 py-1.5 text-xs font-semibold text-[#0F2E12] hover:bg-[#EEF3E9] cursor-pointer"
-            >
-              Purge Expired Items
-            </button>
+                  })
+                }
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-[#F8FAF6] px-3.5 py-1.5 text-xs font-semibold text-[#0F2E12] hover:bg-[#EEF3E9] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+              >
+                {purgingExpired && (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                )}
+                {purgingExpired ? "Purging…" : "Purge Expired Items"}
+              </button>
+              {purgingExpired && (
+                <ModuleDeleteProgress
+                  label="Purging expired items…"
+                  complete={purgeExpiredComplete}
+                />
+              )}
+            </div>
           )}
         </div>
 
@@ -2157,12 +2684,15 @@ export function AdminTrashClient({
                 <ul className="mt-2 divide-y divide-[#EEF3E9]">
                   {localSections.map((s) => {
                     const isBulkDeleting = bulkDeletingSectionIds.includes(s.id);
-                    const isBulkComplete = bulkCompletedSectionIds.includes(s.id);
+                    const isDeleting = deletingSectionId === s.id || isBulkDeleting;
+                    const isDeleteComplete =
+                      completedDeleteSectionId === s.id ||
+                      bulkCompletedSectionIds.includes(s.id);
                     return (
                     <li
                       key={s.id}
-                      aria-busy={isBulkDeleting}
-                      className={`flex flex-wrap items-center justify-between gap-3 py-3 ${isBulkDeleting ? "pq-module-delete-pending" : ""}`}
+                      aria-busy={isDeleting}
+                      className={`flex flex-wrap items-center justify-between gap-3 py-3 ${isDeleting ? "pq-module-delete-pending" : ""}`}
                     >
                       <div className="flex min-w-0 items-start gap-3">
                         <input type="checkbox" checked={selectedSectionIds.includes(s.id)} disabled={pending || isBulkDeleting} onChange={() => setSelectedSectionIds((current) => current.includes(s.id) ? current.filter((id) => id !== s.id) : [...current, s.id])} aria-label={`Select ${s.title ?? "Untitled section"} for permanent deletion`} className="mt-1 h-4 w-4 shrink-0 rounded accent-[#245A1F]" />
@@ -2174,7 +2704,7 @@ export function AdminTrashClient({
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
-                          disabled={pending}
+                          disabled={pending || isDeleting}
                           onClick={() =>
                             startTransition(async () => {
                               const res = await restoreSection(s.id);
@@ -2200,7 +2730,7 @@ export function AdminTrashClient({
                         </button>
                         <button
                           type="button"
-                          disabled={pending}
+                          disabled={pending || isDeleting}
                           onClick={() =>
                             startTransition(async () => {
                               const ok = await dialog.confirm({
@@ -2210,20 +2740,29 @@ export function AdminTrashClient({
                                 tone: "danger",
                               });
                               if (!ok) return;
-                              const res = await purgeSection(s.id);
-                              if (!res.ok) {
-                                setStatusMsg({
-                                  kind: "error",
-                                  text: res.message,
-                                });
-                                return;
+                              setDeletingSectionId(s.id);
+                              setCompletedDeleteSectionId(null);
+                              try {
+                                const res = await purgeSection(s.id);
+                                if (!res.ok) {
+                                  setStatusMsg({
+                                    kind: "error",
+                                    text: res.message,
+                                  });
+                                  return;
+                                }
+                                setCompletedDeleteSectionId(s.id);
+                                await waitForModuleDeleteCompletion();
+                                setLocalSections((prev) =>
+                                  prev.filter((x) => x.id !== s.id),
+                                );
+                                setSelectedSectionIds((prev) => prev.filter((id) => id !== s.id));
+                                invalidateRenderedRoutes();
+                                router.refresh();
+                              } finally {
+                                setDeletingSectionId(null);
+                                setCompletedDeleteSectionId(null);
                               }
-                              setLocalSections((prev) =>
-                                prev.filter((x) => x.id !== s.id),
-                              );
-                              setSelectedSectionIds((prev) => prev.filter((id) => id !== s.id));
-                              invalidateRenderedRoutes();
-                              router.refresh();
                             })
                           }
                           className="inline-flex min-h-8 items-center rounded-lg bg-red-50 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 cursor-pointer"
@@ -2231,10 +2770,10 @@ export function AdminTrashClient({
                           Delete Forever
                         </button>
                       </div>
-                      {isBulkDeleting && (
+                      {isDeleting && (
                         <ModuleDeleteProgress
                           label="Deleting section forever…"
-                          complete={isBulkComplete}
+                          complete={isDeleteComplete}
                         />
                       )}
                     </li>
@@ -2270,6 +2809,13 @@ export function AdminSettingsClient({
     kind: "ok" | "error";
     text: string;
   } | null>(null);
+  const [awaitingSettingsRender, setAwaitingSettingsRender] = useState<{
+    domains: string[];
+    showRealNames: boolean;
+    retentionDays: number;
+  } | null>(null);
+  const [settingsSaved, setSettingsSaved] = useState(false);
+  const settingsSuccessTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [domainsText, setDomainsText] = useState(
     settings.allowed_email_domains.join(", "),
@@ -2280,6 +2826,32 @@ export function AdminSettingsClient({
   const [retentionDays, setRetentionDays] = useState(
     settings.trash_retention_days,
   );
+
+  useEffect(() => {
+    if (!awaitingSettingsRender) return;
+    const renderedDomains = [...settings.allowed_email_domains].sort();
+    const expectedDomains = [...awaitingSettingsRender.domains].sort();
+    const rendered =
+      JSON.stringify(renderedDomains) === JSON.stringify(expectedDomains) &&
+      settings.leaderboard_show_real_names === awaitingSettingsRender.showRealNames &&
+      settings.trash_retention_days === awaitingSettingsRender.retentionDays;
+    if (!rendered) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      setAwaitingSettingsRender(null);
+      setSettingsSaved(true);
+      setStatusMsg({ kind: "ok", text: "Platform settings updated." });
+      settingsSuccessTimerRef.current = setTimeout(() => {
+        setSettingsSaved(false);
+        settingsSuccessTimerRef.current = null;
+      }, 1400);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [awaitingSettingsRender, settings]);
+
+  useEffect(() => () => {
+    if (settingsSuccessTimerRef.current) clearTimeout(settingsSuccessTimerRef.current);
+  }, []);
 
   return (
     <div className="space-y-5">
@@ -2334,13 +2906,19 @@ export function AdminSettingsClient({
 
         <button
           type="button"
-          disabled={pending}
-          aria-busy={pending}
           onClick={() => {
             if (isPreviewMode) {
               setStatusMsg({ kind: "ok", text: "Settings saved in preview." });
+              setSettingsSaved(true);
+              if (settingsSuccessTimerRef.current) clearTimeout(settingsSuccessTimerRef.current);
+              settingsSuccessTimerRef.current = setTimeout(() => {
+                setSettingsSaved(false);
+                settingsSuccessTimerRef.current = null;
+              }, 1400);
               return;
             }
+            setSettingsSaved(false);
+            setStatusMsg(null);
             startTransition(async () => {
               const domains = domainsText
                 .split(",")
@@ -2362,17 +2940,29 @@ export function AdminSettingsClient({
               if (failed && !failed.ok) {
                 setStatusMsg({ kind: "error", text: failed.message });
               } else {
-                setStatusMsg({ kind: "ok", text: "Platform settings updated." });
+                setAwaitingSettingsRender({
+                  domains,
+                  showRealNames,
+                  retentionDays,
+                });
                 router.refresh();
               }
             });
           }}
-          className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E] sm:text-sm cursor-pointer"
+          disabled={pending || awaitingSettingsRender !== null}
+          aria-busy={pending || awaitingSettingsRender !== null}
+          className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E] disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm cursor-pointer"
         >
-          {pending && (
+          {pending || awaitingSettingsRender !== null ? (
             <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
-          )}
-          Save Settings
+          ) : settingsSaved ? (
+            <Check className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+          ) : null}
+          {pending || awaitingSettingsRender !== null
+            ? "Saving…"
+            : settingsSaved
+              ? "Saved"
+              : "Save Settings"}
         </button>
       </section>
     </div>

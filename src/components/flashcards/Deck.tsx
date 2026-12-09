@@ -207,11 +207,31 @@ export function Deck({
         : effectiveModules.find((module) => module.slug === pendingModuleSlug)?.title ??
           "selected module";
   const [makerOpen, setMakerOpen] = useState(false);
+  const [awaitingCreatedCardKey, setAwaitingCreatedCardKey] = useState<string | null>(null);
+  const [cardCreatedSuccess, setCardCreatedSuccess] = useState(false);
+  const cardSuccessTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [makerType, setMakerType] = useState<UserFlashcardType>("basic");
   const [makerFront, setMakerFront] = useState("");
   const [makerBack, setMakerBack] = useState("");
   const [makerChoicesText, setMakerChoicesText] = useState("");
   const [makerExplanation, setMakerExplanation] = useState("");
+
+  useEffect(() => {
+    if (!awaitingCreatedCardKey || !queue.some((item) => item.key === awaitingCreatedCardKey)) return;
+    const frame = window.requestAnimationFrame(() => {
+      setAwaitingCreatedCardKey(null);
+      setCardCreatedSuccess(true);
+      cardSuccessTimerRef.current = setTimeout(() => {
+        setCardCreatedSuccess(false);
+        cardSuccessTimerRef.current = null;
+      }, 1400);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [awaitingCreatedCardKey, queue]);
+
+  useEffect(() => () => {
+    if (cardSuccessTimerRef.current) clearTimeout(cardSuccessTimerRef.current);
+  }, []);
   const [makerModuleId, setMakerModuleId] = useState(() =>
     selectedModuleSlugOrAll === "all" || selectedModuleSlugOrAll === "mine"
       ? "mine"
@@ -621,6 +641,7 @@ export function Deck({
 
       setAnswerState(EMPTY_CARD_ANSWER_STATE);
       setQueue((current) => [created, ...current.filter((item) => item.key !== created.key)]);
+      setAwaitingCreatedCardKey(created.key);
       setFlipped(false);
       setMessage(null);
       setMakerOpen(false);
@@ -723,20 +744,34 @@ export function Deck({
             aria-expanded={makerOpen}
             aria-controls="custom-flashcard-maker"
             onClick={() => {
+              if (cardSuccessTimerRef.current) clearTimeout(cardSuccessTimerRef.current);
+              setCardCreatedSuccess(false);
               setMakerError(null);
               setMakerOpen((open) => !open);
             }}
-            aria-label={makerOpen ? "Close flashcard maker" : "Create flashcard"}
+            aria-label={
+              makerOpen
+                ? "Close flashcard maker"
+                : cardCreatedSuccess
+                  ? "Flashcard created; create another"
+                  : "Create flashcard"
+            }
             className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-white/20 bg-[#163B19] px-3.5 py-2 text-xs font-semibold text-[#DCEBCA] transition-all active:scale-[0.98] hover:border-[#A9C78B]/60 hover:bg-[#245A1F] hover:text-white cursor-pointer"
           >
-            <Plus
-              className={`h-4 w-4 transition-transform duration-300 ease-out ${
-                makerOpen ? "rotate-45" : "rotate-0"
-              }`}
-              strokeWidth={2.1}
-              aria-hidden="true"
-            />
-            <span>{makerOpen ? "Close maker" : "Create flashcard"}</span>
+            {cardCreatedSuccess && !makerOpen ? (
+              <Check className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+            ) : (
+              <Plus
+                className={`h-4 w-4 transition-transform duration-300 ease-out ${
+                  makerOpen ? "rotate-45" : "rotate-0"
+                }`}
+                strokeWidth={2.1}
+                aria-hidden="true"
+              />
+            )}
+            <span>
+              {makerOpen ? "Close maker" : cardCreatedSuccess ? "Flashcard created" : "Create flashcard"}
+            </span>
           </button>
         </div>
 

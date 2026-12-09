@@ -140,14 +140,14 @@ export async function getReaderModule(ctx: ViewerContext, slugOrId: { slug?: str
 
 export async function getLabels(ctx: ViewerContext) {
   const [c, s, t] = await Promise.all([
-    ctx.supabase.from("categories").select("id, name, slug, position").order("position").order("name"),
-    ctx.supabase.from("subjects").select("id, category_id, name, slug, position").order("position").order("name"),
-    ctx.supabase.from("tags").select("id, name, slug").order("name"),
+    ctx.supabase.from("categories").select("id, name, slug, position, created_at").order("position").order("name"),
+    ctx.supabase.from("subjects").select("id, category_id, name, slug, position, created_at").order("position").order("name"),
+    ctx.supabase.from("tags").select("id, name, slug, created_at").order("name"),
   ]);
   return {
-    categories: (c.data ?? []) as { id: string; name: string; slug: string; position: number }[],
-    subjects: (s.data ?? []) as { id: string; category_id: string; name: string; slug: string; position: number }[],
-    tags: (t.data ?? []) as { id: string; name: string; slug: string }[],
+    categories: (c.data ?? []) as { id: string; name: string; slug: string; position: number; created_at: string }[],
+    subjects: (s.data ?? []) as { id: string; category_id: string; name: string; slug: string; position: number; created_at: string }[],
+    tags: (t.data ?? []) as { id: string; name: string; slug: string; created_at: string }[],
   };
 }
 
