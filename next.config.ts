@@ -31,7 +31,7 @@ const csp = [
   "font-src 'self' data:",
   `connect-src 'self' ${supabaseOrigin} ${supabaseWs}${isDev ? " ws: wss:" : ""}`,
   "worker-src 'self' blob:",
-  `frame-src 'self' blob: data: ${supabaseOrigin}`,
+  `frame-src 'self' blob: data: ${supabaseOrigin} https://www.youtube-nocookie.com`,
   ...(isDev ? [] : ["frame-ancestors 'none'"]),
   "object-src 'none'",
   "base-uri 'self'",

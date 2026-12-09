@@ -24,6 +24,7 @@ async function AdminChrome({ children }: { children: React.ReactNode }) {
       <TutorialOnboardingGate
         shouldPrompt={!viewer.isPreviewMode && !viewer.profile.tutorial_prompt_completed}
         userId={viewer.profile.id}
+        role={viewer.profile.role}
       />
       {!viewer.isPreviewMode && <SessionWatcher />}
       <PageShell className="flex-1">

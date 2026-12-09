@@ -795,7 +795,7 @@ export function UserMenu({
           </div>
         </div>
       )}
-      <TutorialAccessModal open={tutorialOpen} onClose={closeTutorial} />
+      <TutorialAccessModal open={tutorialOpen} onClose={closeTutorial} role={profile.role} />
     </div>
   );
 }

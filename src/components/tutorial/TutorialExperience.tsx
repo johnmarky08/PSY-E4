@@ -15,16 +15,14 @@ import {
   ArrowRight,
   BookOpenCheck,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   CircleHelp,
+  Info,
   Loader2,
-  Monitor,
-  Smartphone,
   X,
 } from "lucide-react";
 import { completeTutorialOnboarding } from "@/actions/account";
 import { POST_LOGIN_LOGO_GATE_FINISHED_EVENT } from "@/components/ui/PsyE4Logo";
+import type { AppRole } from "@/types/db";
 import {
   DEFAULT_DARK_PALETTE,
   DEFAULT_LIGHT_PALETTE,
@@ -35,8 +33,7 @@ import {
   type ThemeModeKey,
 } from "@/lib/site-theme";
 
-type TutorialDevice = "mobile" | "desktop";
-type TutorialStep = "invite" | "choose" | "video" | "thanks";
+type TutorialStep = "invite" | "video" | "thanks";
 type TutorialMode = "first-login" | "profile";
 
 const noopSubscribe = () => () => {};
@@ -122,16 +119,16 @@ function useTutorialTheme(): TutorialTheme {
 }
 
 /**
- * Paste the mobile and desktop tutorial links here when the videos are ready.
+ * The role-specific tutorial links.
  * YouTube watch/share/embed links and Vimeo links are converted to safe embeds.
  */
-export const MOBILE_TUTORIAL_VIDEO_URL = "";
-export const DESKTOP_TUTORIAL_VIDEO_URL = "";
+export const ADMIN_TUTORIAL_VIDEO_URL = "https://youtu.be/ItVirFeCvOU";
+export const REGULAR_USER_TUTORIAL_VIDEO_URL = "https://youtu.be/90LF30Y7w0I";
 
-function tutorialEmbedUrl(device: TutorialDevice): string | null {
-  const raw = (device === "mobile"
-    ? MOBILE_TUTORIAL_VIDEO_URL
-    : DESKTOP_TUTORIAL_VIDEO_URL
+function tutorialEmbedUrl(role: AppRole): string | null {
+  const raw = (role === "admin"
+    ? ADMIN_TUTORIAL_VIDEO_URL
+    : REGULAR_USER_TUTORIAL_VIDEO_URL
   ).trim();
   if (!raw) return null;
 
@@ -179,16 +176,14 @@ function escapeTutorialText(value: string): string {
 }
 
 function VideoPlaceholderDocument({
-  device,
+  role,
   theme,
 }: {
-  device: TutorialDevice;
+  role: AppRole;
   theme: TutorialTheme;
 }) {
-  const title = device === "mobile" ? "Mobile tutorial" : "Desktop tutorial";
-  const description = device === "mobile"
-    ? "A quick guide to using PSY E4 on your phone or tablet."
-    : "A quick guide to using PSY E4 on a laptop or desktop computer.";
+  const title = role === "admin" ? "Admin tutorial" : "Regular user tutorial";
+  const description = "A quick guide to using PSY E4.";
   const cssVariables = [
     `--pq-page:${theme.page}`,
     `--pq-surface:${theme.surface}`,
@@ -224,10 +219,10 @@ function VideoPlaceholderDocument({
   return <iframe title={`${title} video placeholder`} srcDoc={srcDoc} sandbox="" className="h-full w-full border-0" />;
 }
 
-function TutorialVideoFrame({ device }: { device: TutorialDevice }) {
+function TutorialVideoFrame({ role }: { role: AppRole }) {
   const theme = useTutorialTheme();
-  const src = tutorialEmbedUrl(device);
-  const title = device === "mobile" ? "Mobile tutorial video" : "Desktop tutorial video";
+  const src = tutorialEmbedUrl(role);
+  const title = role === "admin" ? "Admin tutorial video" : "Regular user tutorial video";
 
   return (
     <div
@@ -244,7 +239,7 @@ function TutorialVideoFrame({ device }: { device: TutorialDevice }) {
           className="h-full w-full border-0"
         />
       ) : (
-        <VideoPlaceholderDocument device={device} theme={theme} />
+        <VideoPlaceholderDocument role={role} theme={theme} />
       )}
     </div>
   );
@@ -253,13 +248,14 @@ function TutorialVideoFrame({ device }: { device: TutorialDevice }) {
 function TutorialExperience({
   mode,
   onClose,
+  role,
 }: {
   mode: TutorialMode;
   onClose: () => void;
+  role: AppRole;
 }) {
   const isFirstLogin = mode === "first-login";
-  const [step, setStep] = useState<TutorialStep>(isFirstLogin ? "invite" : "choose");
-  const [device, setDevice] = useState<TutorialDevice | null>(null);
+  const [step, setStep] = useState<TutorialStep>(isFirstLogin ? "invite" : "video");
   const [saving, setSaving] = useState(false);
   const [dontShowAgain, setDontShowAgain] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -277,6 +273,8 @@ function TutorialExperience({
   const overlayRoot = useOverlayRoot();
   const titleId = useId();
   const descriptionId = useId();
+  const adminChaptersId = useId();
+  const [showAdminChapters, setShowAdminChapters] = useState(true);
 
   useEffect(() => {
     if (!portalReady) return;
@@ -361,30 +359,19 @@ function TutorialExperience({
     }
   };
 
-  const selectDevice = (selected: TutorialDevice) => {
-    setDevice(selected);
-    setSaveError(null);
-    setStep("video");
-  };
-
   if (!portalReady) return null;
 
   const isProfileModal = !isFirstLogin;
-  const currentDevice = device ?? "mobile";
   const title = step === "invite"
     ? "Welcome to PSY E4"
-    : step === "choose"
-      ? "Choose Your Device"
-      : step === "video"
-        ? `${currentDevice === "mobile" ? "Mobile" : "Desktop"} Tutorial`
-        : "Thanks for Joining Us";
+    : step === "video"
+      ? role === "admin" ? "Admin Tutorial" : "Regular User Tutorial"
+      : "Thanks for Joining Us";
   const subtitle = step === "invite"
     ? "Your psychology study workspace is ready. We’ll help you find your way around."
-    : step === "choose"
-      ? "We’ll show you the right walkthrough for your screen."
-      : step === "video"
-        ? "Follow along at your own pace. You can finish whenever you’re ready."
-        : "You’re all set to explore your study workspace.";
+    : step === "video"
+      ? "Follow along at your own pace. Select Done whenever you’re ready to continue."
+      : "You’re all set to explore your study workspace.";
 
   if (!overlayRoot) return null;
 
@@ -485,7 +472,7 @@ function TutorialExperience({
                 <button
                   ref={initialFocusRef}
                   type="button"
-                  onClick={() => setStep("choose")}
+                  onClick={() => setStep("video")}
                   disabled={saving}
                   className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#3F7A2E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#78A95B] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70 dark:bg-[#3F7A2E] dark:hover:bg-[#4C8B37] cursor-pointer"
                 >
@@ -508,65 +495,47 @@ function TutorialExperience({
             </div>
           )}
 
-          {step === "choose" && (
-            <div className="mx-auto max-w-xl">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <button
-                  ref={initialFocusRef}
-                  type="button"
-                  onClick={() => selectDevice("mobile")}
-                  className="group flex min-h-32 items-center gap-4 rounded-2xl border border-[#ddead1] bg-[#F8FAF6] p-4 text-left transition-all hover:-translate-y-0.5 hover:border-[#87ab69] hover:bg-[#F1F7EC] hover:shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E] dark:border-white/10 dark:bg-[#172B1A] dark:hover:border-[#5B9650] dark:hover:bg-[#1D3521] cursor-pointer"
-                >
-                  <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#d5e4ca] bg-white text-[#245A1F] shadow-2xs dark:border-white/10 dark:bg-[#102013] dark:text-[#9BE086]">
-                    <Smartphone className="h-7 w-7" strokeWidth={1.7} aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-base font-bold text-[#0F2E12] dark:text-[#F1F8EB]">Mobile</span>
-                    <span className="mt-1 block text-xs leading-relaxed text-[#606F49] dark:text-[#B7CCA6]">Phone or Tablet</span>
-                  </span>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-[#728359] transition-transform group-hover:translate-x-0.5 dark:text-[#A8C293]" aria-hidden="true" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => selectDevice("desktop")}
-                  className="group flex min-h-32 items-center gap-4 rounded-2xl border border-[#ddead1] bg-[#F8FAF6] p-4 text-left transition-all hover:-translate-y-0.5 hover:border-[#87ab69] hover:bg-[#F1F7EC] hover:shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E] dark:border-white/10 dark:bg-[#172B1A] dark:hover:border-[#5B9650] dark:hover:bg-[#1D3521] cursor-pointer"
-                >
-                  <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#d5e4ca] bg-white text-[#245A1F] shadow-2xs dark:border-white/10 dark:bg-[#102013] dark:text-[#9BE086]">
-                    <Monitor className="h-7 w-7" strokeWidth={1.7} aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-base font-bold text-[#0F2E12] dark:text-[#F1F8EB]">Desktop</span>
-                    <span className="mt-1 block text-xs leading-relaxed text-[#606F49] dark:text-[#B7CCA6]">Laptop or Desktop Computer</span>
-                  </span>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-[#728359] transition-transform group-hover:translate-x-0.5 dark:text-[#A8C293]" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-          )}
-
-          {step === "video" && device && (
+          {step === "video" && (
             <div className="mx-auto max-w-2xl">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <button
-                  ref={initialFocusRef}
-                  type="button"
-                  onClick={() => setStep("choose")}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-[#4b6043] transition-colors hover:bg-[#EEF3E9] hover:text-[#0F2E12] dark:text-[#CFE1B9] dark:hover:bg-white/8 dark:hover:text-white cursor-pointer"
-                >
-                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                  <span>Choose Another Device</span>
-                </button>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#d5e4ca] bg-[#F4F7F1] px-2.5 py-1 text-[11px] font-semibold text-[#365D2D] dark:border-white/10 dark:bg-[#1B311F] dark:text-[#DCEBCA]">
-                  {device === "mobile" ? <Smartphone className="h-3.5 w-3.5" aria-hidden="true" /> : <Monitor className="h-3.5 w-3.5" aria-hidden="true" />}
-                  {device === "mobile" ? "Mobile" : "Desktop"}
-                </span>
-              </div>
-              <TutorialVideoFrame device={device} />
+              {role === "admin" && (
+                <div className="mb-3 flex justify-end">
+                  <div className="relative">
+                    <button
+                      type="button"
+                      aria-label="Show admin tutorial sections"
+                      aria-expanded={showAdminChapters}
+                      aria-controls={adminChaptersId}
+                      onClick={() => setShowAdminChapters((open) => !open)}
+                      className="flex h-9 w-9 items-center justify-center rounded-full border border-[#ddead1] bg-[#F8FAF6] text-[#3F7A2E] transition-colors hover:bg-[#EEF3E9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E] dark:border-white/12 dark:bg-[#1B311F] dark:text-[#9BE086] dark:hover:bg-[#25452A]"
+                    >
+                      <Info className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    {showAdminChapters && (
+                      <div
+                        id={adminChaptersId}
+                        role="region"
+                        aria-label="Admin tutorial sections"
+                        className="absolute right-0 top-full z-20 mt-2 w-64 rounded-xl border border-[#ddead1] bg-white p-3 text-xs text-[#0F2E12] shadow-overlay dark:border-white/12 dark:bg-[#132516] dark:text-[#ECF6E5]"
+                      >
+                        <p className="mb-2 font-bold">Video sections</p>
+                        <ul className="space-y-2">
+                          <li className="flex justify-between gap-3">
+                            <span>Regular Interface</span>
+                            <span className="shrink-0 font-semibold">00:00 - 07:26</span>
+                          </li>
+                          <li className="flex justify-between gap-3">
+                            <span>Admin Console</span>
+                            <span className="shrink-0 font-semibold">07:27 - 21:11</span>
+                          </li>
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+              <TutorialVideoFrame role={role} />
               <p className="mt-3 text-center text-xs leading-relaxed text-[#606F49] dark:text-[#B7CCA6]">
-                {tutorialEmbedUrl(device)
-                  ? "Take your time. Select Done whenever you’re ready to continue."
-                  : "The video is not linked yet. This preview will be replaced when you add the tutorial link."}
+                Take your time. Select Done whenever you’re ready to continue.
               </p>
             </div>
           )}
@@ -594,7 +563,7 @@ function TutorialExperience({
 
           {saveError && (
             <div className="mx-auto mt-4 flex max-w-xl flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-3 text-xs text-amber-950 dark:border-amber-200/20 dark:bg-amber-950/25 dark:text-amber-100">
-              <p role="alert" className="min-w-0 flex-1">{saveError} Your tutorial choice could not be saved.</p>
+              <p role="alert" className="min-w-0 flex-1">{saveError} Your tutorial progress could not be saved.</p>
               <button
                 type="button"
                 onClick={() => setStep("thanks")}
@@ -607,22 +576,10 @@ function TutorialExperience({
         </div>
 
         {step !== "thanks" && step !== "invite" && (
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-[#EEF3E9] bg-[#FCFDFB] px-5 py-3 dark:border-white/10 dark:bg-[#102013] sm:px-7">
-            {step === "video" ? (
-              <button
-                type="button"
-                onClick={() => setStep("choose")}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-[#4b6043] transition-colors hover:bg-[#EEF3E9] dark:text-[#CFE1B9] dark:hover:bg-white/8 cursor-pointer"
-              >
-                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                <span>Back</span>
-              </button>
-            ) : (
-              <span className="text-[11px] font-medium text-[#728359] dark:text-[#A8C293]">Select a device to continue</span>
-            )}
-
+          <div className="flex shrink-0 justify-end gap-2 border-t border-[#EEF3E9] bg-[#FCFDFB] px-5 py-3 dark:border-white/10 dark:bg-[#102013] sm:px-7">
             {isFirstLogin ? (
               <button
+                ref={initialFocusRef}
                 type="button"
                 onClick={() => void finishFirstLogin()}
                 disabled={saving}
@@ -633,7 +590,7 @@ function TutorialExperience({
               </button>
             ) : (
               <button
-                ref={step === "choose" ? initialFocusRef : undefined}
+                ref={initialFocusRef}
                 type="button"
                 onClick={requestClose}
                 className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E] dark:bg-[#3F7A2E] dark:hover:bg-[#4C8B37] cursor-pointer"
@@ -654,9 +611,11 @@ function TutorialExperience({
 export function TutorialOnboardingGate({
   shouldPrompt,
   userId,
+  role,
 }: {
   shouldPrompt: boolean;
   userId: string;
+  role: AppRole;
 }) {
   const [ready, setReady] = useState(false);
   const sessionDismissalKey = tutorialPromptDismissedSessionKey(userId);
@@ -722,17 +681,19 @@ export function TutorialOnboardingGate({
     setReady(false);
   }, [sessionDismissalKey]);
   if (!shouldPrompt || !ready) return null;
-  return <TutorialExperience mode="first-login" onClose={close} />;
+  return <TutorialExperience mode="first-login" onClose={close} role={role} />;
 }
 
 /** Modal entry point used by the profile dropdown on every later visit. */
 export function TutorialAccessModal({
   open,
   onClose,
+  role,
 }: {
   open: boolean;
   onClose: () => void;
+  role: AppRole;
 }) {
   if (!open) return null;
-  return <TutorialExperience mode="profile" onClose={onClose} />;
+  return <TutorialExperience mode="profile" onClose={onClose} role={role} />;
 }

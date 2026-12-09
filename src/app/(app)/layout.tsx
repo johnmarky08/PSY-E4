@@ -27,6 +27,7 @@ async function AuthedAppChrome({ children }: { children: React.ReactNode }) {
           <TutorialOnboardingGate
             shouldPrompt={!viewer.isPreviewMode && !profile.tutorial_prompt_completed}
             userId={profile.id}
+            role={profile.role}
           />
         )}
         {profile && !viewer.isPreviewMode && (
