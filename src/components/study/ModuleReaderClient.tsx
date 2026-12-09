@@ -160,10 +160,8 @@ export function ModuleReaderClient({
     toggleFullscreen: toggleReaderFullscreen,
   } = useFullscreenSurface(readerSurfaceRef);
 
-  // Section jumps must stop below everything pinned at the top: the site header (not
-  // in fullscreen) and the sticky "Reading Progress" bar, whose heights change with
-  // screen size and wrapping. Measure them and expose the offset to the headings'
-  // scroll-margin-top, so scrollIntoView lands the "Section 01" label just below the bar.
+  // Section jumps must stop below the site header and sticky "Reading Progress"
+  // bar, whose height can change with screen size and wrapping.
   const readerStickyBarRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const surface = readerSurfaceRef.current;
@@ -175,7 +173,10 @@ export function ModuleReaderClient({
         ? 0
         : parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--pq-header-h")) || 56;
       const barH = bar?.offsetHeight ?? 0;
-      surface.style.setProperty("--pq-reader-anchor-offset", `${Math.round(headerH + barH + 16)}px`);
+      surface.style.setProperty(
+        "--pq-reader-anchor-offset",
+        `${Math.round(headerH + barH + 16)}px`,
+      );
     };
     update();
     const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
@@ -422,6 +423,7 @@ export function ModuleReaderClient({
   const [termModalVisible, setTermModalVisible] = useState(false);
   const termModalCloseTimerRef = useRef<number | null>(null);
   const [showGlossary, setShowGlossary] = useState(false);
+  const [mobileTocExpanded, setMobileTocExpanded] = useState(false);
   const wideViewport = useSyncExternalStore(
     subscribeToFullscreenTocBreakpoint,
     getFullscreenTocBreakpoint,
@@ -1181,7 +1183,7 @@ export function ModuleReaderClient({
           <aside
             data-sr="left" suppressHydrationWarning
             aria-label="Module sections"
-            className={`pq-subtle-panel-scrollbar min-w-0 rounded-3xl border p-4 shadow-card transition-colors duration-250 sm:p-5 lg:sticky lg:top-22 lg:col-span-4 lg:max-h-[calc(100dvh-6.5rem)] lg:overflow-y-auto lg:overscroll-contain ${
+            className={`pq-subtle-panel-scrollbar min-w-0 rounded-3xl border p-4 shadow-card transition-colors duration-250 max-sm:hidden sm:p-5 lg:sticky lg:top-22 lg:col-span-4 lg:max-h-[calc(100dvh-6.5rem)] lg:overflow-y-auto lg:overscroll-contain ${
               darkReader
                 ? "border-white/10 bg-[#142517] text-[#E6F2DC]"
                 : "border-[#ddead1] bg-white text-[#0F2E12]"
@@ -1918,6 +1920,59 @@ export function ModuleReaderClient({
           </div>
         </div>
       </div>
+
+      {hydrated &&
+        !isFullscreen &&
+        !isFallbackFullscreen &&
+        overlayRoot &&
+        sections.length > 0 &&
+        createPortal(
+          <FullscreenSectionNavigation
+            sections={sections}
+            activeIndex={activeIndex}
+            expanded={mobileTocExpanded}
+            darkSurface={darkReader}
+            onToggle={() => setMobileTocExpanded((expanded) => !expanded)}
+            onJump={jumpToSection}
+            mobileOnly
+            expandedContent={
+              effectiveModule.keyTerms.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileTocExpanded(false);
+                    toggleGlossary();
+                  }}
+                  aria-expanded={showGlossary}
+                  className={`mb-2 flex min-h-10 w-full items-center justify-between rounded-xl border px-3 text-xs font-semibold transition-colors ${
+                    showGlossary
+                      ? "border-[#245A1F] bg-[#245A1F] text-white"
+                      : darkReader
+                        ? "border-white/10 bg-[#1B311F] text-[#DCEBCA]"
+                        : "border-[#ddead1] bg-white text-[#245A1F]"
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <BookMarked className="h-4 w-4" aria-hidden="true" />
+                    <span>Key Terms in Module</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="rounded-full bg-[#245A1F] px-2 py-0.5 text-[10.5px] font-bold text-white">
+                      {effectiveModule.keyTerms.length}
+                    </span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 transition-transform duration-250 ease-[var(--pq-ease-out)] ${
+                        showGlossary ? "rotate-180" : ""
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </span>
+                </button>
+              ) : null
+            }
+          />,
+          overlayRoot,
+        )}
 
       {/* PORTALED ANIMATED KEY-TERM DEFINITION & CONTEXT MODAL */}
       {hydrated &&

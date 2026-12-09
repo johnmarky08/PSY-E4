@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight, List } from "lucide-react";
+import type { ReactNode } from "react";
 import type { EnrichedReaderModule } from "@/lib/data/study";
 
 type ReaderSection = EnrichedReaderModule["sections"][number];
@@ -13,6 +14,8 @@ export function FullscreenSectionNavigation({
   darkSurface,
   onToggle,
   onJump,
+  mobileOnly = false,
+  expandedContent,
 }: {
   sections: ReaderSection[];
   activeIndex: number;
@@ -20,6 +23,8 @@ export function FullscreenSectionNavigation({
   darkSurface: boolean;
   onToggle: () => void;
   onJump: (index: number) => void;
+  mobileOnly?: boolean;
+  expandedContent?: ReactNode;
 }) {
   const labelColor = darkSurface ? "text-[#E6F2DC]" : "text-[#19391D]";
   const railRef = useRef<HTMLElement | null>(null);
@@ -38,8 +43,8 @@ export function FullscreenSectionNavigation({
 
   return (
     <aside
-      aria-label="Fullscreen module sections"
-      className={`pq-reader-fullscreen-toc ${
+      aria-label={mobileOnly ? "Module sections" : "Fullscreen module sections"}
+      className={`pq-reader-fullscreen-toc ${mobileOnly ? "pq-reader-mobile-toc" : ""} ${
         darkSurface
           ? "border-white/10 bg-[#142517] text-[#E6F2DC]"
           : "border-[#ddead1] bg-[#F8FAF6] text-[#19391D]"
@@ -99,10 +104,11 @@ export function FullscreenSectionNavigation({
 
       {expanded ? (
         <nav
-          id="pq-reader-fullscreen-toc-list"
-          aria-label="Jump to section"
+          id={mobileOnly ? "pq-reader-mobile-toc-list" : "pq-reader-fullscreen-toc-list"}
+          aria-label={expandedContent ? "Module contents and section navigation" : "Jump to section"}
           className="pq-scroll-y min-h-0 flex-1 overflow-y-auto px-2 py-2"
         >
+          {expandedContent}
           <ol className="space-y-1">
             {sections.map((section, index) => {
               const selected = index === activeIndex;

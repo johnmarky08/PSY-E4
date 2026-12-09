@@ -2056,6 +2056,10 @@ html.dark .pq-flip-card-face p {
   .pq-admin-mobile-section-panel {
     transform: none !important;
   }
+
+  .pq-reader-mobile-toc {
+    transition: none !important;
+  }
 }
 
 
@@ -2159,6 +2163,75 @@ html.dark .pq-reader-toc-current {
 }
 
 @media (max-width: 639px) {
+  .pq-reader-mobile-toc {
+    display: flex;
+    position: fixed;
+    top: auto;
+    right: auto;
+    bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    z-index: 60;
+    width: min(20rem, calc(100vw - max(1.5rem, env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px))));
+    height: min(60dvh, 28rem);
+    max-height: min(60dvh, 28rem);
+    min-width: 0;
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+    border-width: 1px;
+    border-radius: 1.25rem;
+    box-shadow: 0 12px 36px rgba(6, 20, 8, 0.3);
+    transform: translateX(-50%);
+    transition:
+      bottom 340ms var(--pq-ease-out),
+      width 180ms var(--pq-ease-out),
+      height 180ms var(--pq-ease-out),
+      border-radius 180ms var(--pq-ease-out);
+  }
+
+  body:has(.pq-mobile-bottom-nav[data-nav-shown="true"]) .pq-reader-mobile-toc {
+    bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .pq-reader-mobile-toc .pq-reader-toc-expand-desktop {
+    display: none;
+  }
+
+  .pq-reader-mobile-toc .pq-reader-toc-expand-mobile {
+    display: inline-flex;
+  }
+
+  .pq-reader-mobile-toc[data-open="false"] {
+    width: 56px;
+    height: 56px;
+    max-height: 56px;
+    border-radius: 1rem;
+  }
+
+  .pq-reader-mobile-toc[data-open="false"] .pq-reader-toc-rail {
+    display: none;
+  }
+
+  .pq-reader-mobile-toc[data-open="false"] > div:first-child {
+    height: 100%;
+    min-height: 0;
+    justify-content: center;
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .pq-reader-mobile-toc[data-open="false"] > div:first-child > button {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  .pq-reader-mobile-toc[data-open="false"] > div:not(:first-child) {
+    display: none;
+  }
+
   :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-fullscreen-layout {
     gap: 0.5rem;
   }
