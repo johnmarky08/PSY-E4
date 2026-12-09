@@ -69,7 +69,10 @@ import { splitSections } from "@/lib/content/split-sections";
 import { suggestTerms } from "@/lib/content/suggest-terms";
 import { compressAndUpload } from "@/lib/images/compress";
 import { moduleImageUrl } from "@/lib/images/url";
-import { isModuleImagePath, stripInvalidImages } from "@/lib/content/image-paths";
+import {
+  isModuleImagePath,
+  stripInvalidImages,
+} from "@/lib/content/image-paths";
 import type { DifficultyLevel, ExamPeriod } from "@/types/db";
 import { MODULE_CHARACTER_LIMIT, moduleExtensions } from "./extensions";
 
@@ -285,7 +288,9 @@ function SectionBodyEditor({
   onRefreshTerms: () => void;
 }) {
   const picRef = useRef<HTMLInputElement>(null);
-  const insertPictureRef = useRef<(file: File) => Promise<void>>(async () => {});
+  const insertPictureRef = useRef<(file: File) => Promise<void>>(
+    async () => {},
+  );
   const [showKeyTerms, setShowKeyTerms] = useState(true);
   const [newGlossaryTerm, setNewGlossaryTerm] = useState("");
   const [newGlossaryDef, setNewGlossaryDef] = useState("");
@@ -297,7 +302,9 @@ function SectionBodyEditor({
     definition: string;
   } | null>(null);
   const [glossaryAdded, setGlossaryAdded] = useState(false);
-  const glossarySuccessTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const glossarySuccessTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
   const [pendingTermOp, startTermTransition] = useTransition();
   const canEditContent = editable && !zoomPanMode && !reorderInProgress;
   const canManageSection = editable && !reorderInProgress;
@@ -320,14 +327,18 @@ function SectionBodyEditor({
     editorProps: {
       // Pasted / dropped image files go through the normal upload pipeline.
       handlePaste: (_view, event) => {
-        const file = Array.from(event.clipboardData?.files ?? []).find((f) => f.type.startsWith("image/"));
+        const file = Array.from(event.clipboardData?.files ?? []).find((f) =>
+          f.type.startsWith("image/"),
+        );
         if (!file) return false;
         event.preventDefault();
         void insertPictureRef.current(file);
         return true;
       },
       handleDrop: (_view, event) => {
-        const file = Array.from((event as DragEvent).dataTransfer?.files ?? []).find((f) => f.type.startsWith("image/"));
+        const file = Array.from(
+          (event as DragEvent).dataTransfer?.files ?? [],
+        ).find((f) => f.type.startsWith("image/"));
         if (!file) return false;
         event.preventDefault();
         void insertPictureRef.current(file);
@@ -390,9 +401,13 @@ function SectionBodyEditor({
     return () => window.cancelAnimationFrame(frame);
   }, [awaitingGlossaryRender, sectionSavedTerms]);
 
-  useEffect(() => () => {
-    if (glossarySuccessTimerRef.current) clearTimeout(glossarySuccessTimerRef.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (glossarySuccessTimerRef.current)
+        clearTimeout(glossarySuccessTimerRef.current);
+    },
+    [],
+  );
 
   const glossaryEntries = useMemo(
     () =>
@@ -407,10 +422,10 @@ function SectionBodyEditor({
     const known = savedTerms
       .map((t) => t.normalized)
       .concat(detectedBold.map((d) => d.normalized));
-    return suggestTerms(
-      [{ id: section.id, content_text: plain }],
-      known,
-    ).slice(0, 6);
+    return suggestTerms([{ id: section.id, content_text: plain }], known).slice(
+      0,
+      6,
+    );
   }, [detectedBold, savedTerms, section.bodyDoc, section.id]);
 
   // Combine detected bold terms with saved term enabled flags
@@ -464,7 +479,10 @@ function SectionBodyEditor({
           }
         }
         // typing into an empty quote continues in bold
-        if (tr.selection.empty) tr.setStoredMarks(bold.create().addToSet(tr.storedMarks ?? $from.marks()));
+        if (tr.selection.empty)
+          tr.setStoredMarks(
+            bold.create().addToSet(tr.storedMarks ?? $from.marks()),
+          );
         return true;
       })
       .run();
@@ -549,7 +567,8 @@ function SectionBodyEditor({
     if (!newGlossaryTerm.trim() || !newGlossaryDef.trim()) return;
     setLocalMsg(null);
     setGlossaryAdded(false);
-    if (glossarySuccessTimerRef.current) clearTimeout(glossarySuccessTimerRef.current);
+    if (glossarySuccessTimerRef.current)
+      clearTimeout(glossarySuccessTimerRef.current);
 
     if (isPreviewMode) {
       setNewGlossaryTerm("");
@@ -604,7 +623,11 @@ function SectionBodyEditor({
     <article
       onPointerDown={onSectionPointerDown}
       className={`relative rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card transition-[opacity,border-color,box-shadow,transform] duration-150 motion-reduce:transition-none sm:p-7 ${
-        zoomPanMode ? "cursor-grab select-none active:cursor-grabbing" : editable ? "cursor-grab active:cursor-grabbing" : ""
+        zoomPanMode
+          ? "cursor-grab select-none active:cursor-grabbing"
+          : editable
+            ? "cursor-grab active:cursor-grabbing"
+            : ""
       } ${
         isDragging
           ? "z-10 border-[#3F7A2E] opacity-70 shadow-lg pq-section-drag-highlight"
@@ -635,7 +658,11 @@ function SectionBodyEditor({
             }`}
           >
             <span>{numLabel}</span>
-            <ArrowLeftRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            <ArrowLeftRight
+              className="h-4 w-4"
+              strokeWidth={2}
+              aria-hidden="true"
+            />
           </button>
         ) : (
           <span className="text-xs font-bold uppercase tracking-[0.14em] text-[#245A1F]">
@@ -663,7 +690,11 @@ function SectionBodyEditor({
                 }}
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#ddead1] bg-[#F8FAF6] text-[#4b6043] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
               >
-                <GripVertical className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                <GripVertical
+                  className="h-4 w-4"
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
               </button>
               <button
                 type="button"
@@ -672,7 +703,11 @@ function SectionBodyEditor({
                 onClick={onMoveUp}
                 className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#ddead1] bg-white text-[#4b6043] transition-colors hover:bg-[#EEF3E9] disabled:opacity-35 cursor-pointer"
               >
-                <ArrowUp className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                <ArrowUp
+                  className="h-4 w-4"
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
               </button>
 
               <button
@@ -682,7 +717,11 @@ function SectionBodyEditor({
                 onClick={onMoveDown}
                 className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#ddead1] bg-white text-[#4b6043] transition-colors hover:bg-[#EEF3E9] disabled:opacity-35 cursor-pointer"
               >
-                <ArrowDown className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                <ArrowDown
+                  className="h-4 w-4"
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
               </button>
 
               <button
@@ -692,7 +731,11 @@ function SectionBodyEditor({
                 onClick={onDelete}
                 className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E8F1E3] text-[#245A1F] transition-colors hover:bg-red-100 hover:text-red-700 disabled:opacity-35 cursor-pointer"
               >
-                <Trash2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                <Trash2
+                  className="h-4 w-4"
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
               </button>
             </>
           )}
@@ -702,420 +745,505 @@ function SectionBodyEditor({
       <fieldset
         disabled={!canEditContent}
         className={`m-0 w-full min-w-0 border-0 p-0 ${
-          zoomPanMode || reorderInProgress ? "pointer-events-none select-none" : ""
+          zoomPanMode || reorderInProgress
+            ? "pointer-events-none select-none"
+            : ""
         }`}
       >
-      {/* HEADING * */}
-      <div className="mt-4">
-        <label className="block text-xs font-semibold text-[#4b6043] sm:text-sm">
-          Heading *
-        </label>
-        <input
-          type="text"
-          required
-          disabled={!editable}
-          maxLength={200}
-          placeholder="Section heading"
-          value={section.heading}
-          onChange={(e) => onChange({ ...section, heading: e.target.value })}
-          className="mt-1.5 min-h-11 w-full rounded-xl border border-[#c7ddb5] bg-white px-3.5 py-2.5 text-sm font-medium text-[#0F2E12] focus:border-[#245A1F] focus:outline-none focus:ring-2 focus:ring-[#245A1F]/15"
-        />
-      </div>
-
-      {/* SUBHEADING */}
-      <div className="mt-3.5">
-        <label className="block text-xs font-semibold text-[#4b6043] sm:text-sm">
-          Subheading
-        </label>
-        <input
-          type="text"
-          disabled={!editable}
-          maxLength={200}
-          placeholder="Optional"
-          value={section.subheading}
-          onChange={(e) => onChange({ ...section, subheading: e.target.value })}
-          className="mt-1.5 min-h-11 w-full rounded-xl border border-[#c7ddb5] bg-white px-3.5 py-2.5 text-sm text-[#0F2E12] placeholder:text-[#606F49] focus:border-[#245A1F] focus:outline-none focus:ring-2 focus:ring-[#245A1F]/15"
-        />
-      </div>
-
-      {/* SECTION BODY TIPTAP EDITOR WITH SOFT SAGE TOOLBAR (Module Editor.png) */}
-      <div className="mt-4">
-        <span className="block text-xs font-semibold text-[#4b6043] sm:text-sm">
-          Section Body
-        </span>
-
-        <div className="mt-1.5 rounded-2xl border border-[#c7ddb5] bg-white focus-within:border-[#245A1F]">
-          <div
-            role="toolbar"
-            aria-label="Section formatting"
-            className="flex flex-wrap items-center gap-1.5 rounded-t-2xl border-b border-[#ddead1] bg-[#E4EFE0] p-2"
-          >
-            {(
-              [
-                {
-                  key: "bold",
-                  label: "Bold",
-                  hint: "Bold (Ctrl+B) — creates a key term",
-                  icon: <Bold className="h-4 w-4" strokeWidth={2.3} aria-hidden="true" />,
-                  run: () => editor?.chain().focus().toggleBold().run(),
-                },
-                {
-                  key: "italic",
-                  label: "Italic",
-                  hint: "Italic (Ctrl+I)",
-                  icon: <Italic className="h-4 w-4" strokeWidth={2} aria-hidden="true" />,
-                  run: () => editor?.chain().focus().toggleItalic().run(),
-                },
-                {
-                  key: "underline",
-                  label: "Underline",
-                  hint: "Underline (Ctrl+U)",
-                  icon: <UnderlineIcon className="h-4 w-4" strokeWidth={2} aria-hidden="true" />,
-                  run: () => editor?.chain().focus().toggleUnderline().run(),
-                },
-                {
-                  key: "bulletList",
-                  label: "Bullet List",
-                  hint: "Bullet list",
-                  icon: <List className="h-4 w-4" strokeWidth={2} aria-hidden="true" />,
-                  run: () => editor?.chain().focus().toggleBulletList().run(),
-                },
-                {
-                  key: "orderedList",
-                  label: "Numbered List",
-                  hint: "Numbered list",
-                  icon: <ListOrdered className="h-4 w-4" strokeWidth={2} aria-hidden="true" />,
-                  run: () => editor?.chain().focus().toggleOrderedList().run(),
-                },
-                {
-                  key: "blockquote",
-                  label: "Quote",
-                  hint: "Quote (text is bolded automatically)",
-                  icon: <Quote className="h-4 w-4" strokeWidth={2} aria-hidden="true" />,
-                  run: () => toggleQuote(),
-                },
-              ] as const
-            ).map((b) => (
-              <span key={b.key} className="group relative inline-flex">
-                <button
-                  type="button"
-                  disabled={!editable}
-                  aria-label={b.hint}
-                  aria-pressed={editor?.isActive(b.key) ?? false}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={b.run}
-                  className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 ${
-                    editor?.isActive(b.key)
-                      ? "border-[#245A1F] bg-[#245A1F] text-white"
-                      : "border-[#c7ddb5] bg-white text-[#0F2E12] hover:bg-[#F4F7F1]"
-                  }`}
-                >
-                  {b.icon}
-                </button>
-                <span
-                  role="tooltip"
-                  className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#0F2E12] px-2 py-1 text-[11px] font-semibold text-white opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
-                >
-                  {b.label}
-                </span>
-              </span>
-            ))}
-          </div>
-
-          <div className="min-h-40 px-4 py-3 text-sm leading-relaxed text-[#233320] [&_.ProseMirror]:min-h-36 [&_.ProseMirror]:outline-none [&_.ProseMirror_p]:mb-3 [&_.ProseMirror_strong]:rounded [&_.ProseMirror_strong]:bg-[#E2F0DA] [&_.ProseMirror_strong]:px-1 [&_.ProseMirror_strong]:font-bold [&_.ProseMirror_strong]:text-[#0F2E12] [&_.ProseMirror_ul]:list-disc [&_.ProseMirror_ul]:pl-5 [&_.ProseMirror_ol]:list-decimal [&_.ProseMirror_ol]:pl-5 [&_.ProseMirror_blockquote]:my-3 [&_.ProseMirror_blockquote]:rounded-xl [&_.ProseMirror_blockquote]:border-l-4 [&_.ProseMirror_blockquote]:border-[#87ab69] [&_.ProseMirror_blockquote]:bg-[#F4F7F1] [&_.ProseMirror_blockquote]:px-4 [&_.ProseMirror_blockquote]:py-2 [&_.ProseMirror_blockquote]:italic [&_.ProseMirror_img]:my-3 [&_.ProseMirror_img]:max-h-96 [&_.ProseMirror_img]:rounded-xl">
-            <EditorContent editor={editor} />
-          </div>
+        {/* HEADING * */}
+        <div className="mt-4">
+          <label className="block text-xs font-semibold text-[#4b6043] sm:text-sm">
+            Heading *
+          </label>
+          <input
+            type="text"
+            required
+            disabled={!editable}
+            maxLength={200}
+            placeholder="Section heading"
+            value={section.heading}
+            onChange={(e) => onChange({ ...section, heading: e.target.value })}
+            className="mt-1.5 min-h-11 w-full rounded-xl border border-[#c7ddb5] bg-white px-3.5 py-2.5 text-sm font-medium text-[#0F2E12] focus:border-[#245A1F] focus:outline-none focus:ring-2 focus:ring-[#245A1F]/15"
+          />
         </div>
 
-        <p className="mt-2 text-xs text-[#606F49]">
-          Select text and use the toolbar. Click &ldquo;Review Terms&rdquo; after
-          making text bold.
-        </p>
+        {/* SUBHEADING */}
+        <div className="mt-3.5">
+          <label className="block text-xs font-semibold text-[#4b6043] sm:text-sm">
+            Subheading
+          </label>
+          <input
+            type="text"
+            disabled={!editable}
+            maxLength={200}
+            placeholder="Optional"
+            value={section.subheading}
+            onChange={(e) =>
+              onChange({ ...section, subheading: e.target.value })
+            }
+            className="mt-1.5 min-h-11 w-full rounded-xl border border-[#c7ddb5] bg-white px-3.5 py-2.5 text-sm text-[#0F2E12] placeholder:text-[#606F49] focus:border-[#245A1F] focus:outline-none focus:ring-2 focus:ring-[#245A1F]/15"
+          />
+        </div>
 
-        <button
-          type="button"
-          onClick={() => setShowKeyTerms((v) => !v)}
-          className="mt-2.5 inline-flex min-h-9 items-center rounded-xl border border-[#c7ddb5] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] cursor-pointer"
-        >
-          Review Terms
-        </button>
-      </div>
+        {/* SECTION BODY TIPTAP EDITOR WITH SOFT SAGE TOOLBAR (Module Editor.png) */}
+        <div className="mt-4">
+          <span className="block text-xs font-semibold text-[#4b6043] sm:text-sm">
+            Section Body
+          </span>
 
-      {/* KEY TERMS & GLOSSARY PANEL (Module Editor.png soft green card) */}
-      {showKeyTerms && (
-        <div className="mt-4 rounded-2xl border border-[#c7ddb5] bg-[#E8F1E3]/80 p-4 space-y-4">
-          {pendingTermOp && (
+          <div className="mt-1.5 rounded-2xl border border-[#c7ddb5] bg-white focus-within:border-[#245A1F]">
             <div
-              role="status"
-              aria-live="polite"
-              className="flex items-center gap-2 rounded-xl border border-[#ddead1] bg-white px-3 py-2 text-xs font-medium text-[#245A1F]"
+              role="toolbar"
+              aria-label="Section formatting"
+              className="flex flex-wrap items-center gap-1.5 rounded-t-2xl border-b border-[#ddead1] bg-[#E4EFE0] p-2"
             >
-              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" strokeWidth={2} aria-hidden="true" />
-              <span>Saving key-term changes…</span>
-            </div>
-          )}
-          <div>
-            <h3 className="text-xs font-bold text-[#0F2E12] sm:text-sm">
-              Key Terms
-            </h3>
-            <p className="mt-0.5 text-xs leading-relaxed text-[#4b6043]">
-              Untick bold text used only for emphasis. Glossary definitions
-              appear on flashcard backs.
-            </p>
-
-            {combinedBoldChips.length === 0 ? (
-              <p className="mt-2.5 text-xs italic text-[#606F49]">
-                Bold any psychology term in the section body above to extract it
-                automatically.
-              </p>
-            ) : (
-              <div className="mt-3 flex flex-wrap gap-2">
-                {combinedBoldChips.map((chip) => (
-                  <label
-                    key={chip.normalized}
-                    className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-[#c7ddb5] bg-white px-3 py-1.5 text-xs font-medium text-[#0F2E12] cursor-pointer"
+              {(
+                [
+                  {
+                    key: "bold",
+                    label: "Bold",
+                    hint: "Bold (Ctrl+B) — creates a key term",
+                    icon: (
+                      <Bold
+                        className="h-4 w-4"
+                        strokeWidth={2.3}
+                        aria-hidden="true"
+                      />
+                    ),
+                    run: () => editor?.chain().focus().toggleBold().run(),
+                  },
+                  {
+                    key: "italic",
+                    label: "Italic",
+                    hint: "Italic (Ctrl+I)",
+                    icon: (
+                      <Italic
+                        className="h-4 w-4"
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
+                    ),
+                    run: () => editor?.chain().focus().toggleItalic().run(),
+                  },
+                  {
+                    key: "underline",
+                    label: "Underline",
+                    hint: "Underline (Ctrl+U)",
+                    icon: (
+                      <UnderlineIcon
+                        className="h-4 w-4"
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
+                    ),
+                    run: () => editor?.chain().focus().toggleUnderline().run(),
+                  },
+                  {
+                    key: "bulletList",
+                    label: "Bullet List",
+                    hint: "Bullet list",
+                    icon: (
+                      <List
+                        className="h-4 w-4"
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
+                    ),
+                    run: () => editor?.chain().focus().toggleBulletList().run(),
+                  },
+                  {
+                    key: "orderedList",
+                    label: "Numbered List",
+                    hint: "Numbered list",
+                    icon: (
+                      <ListOrdered
+                        className="h-4 w-4"
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
+                    ),
+                    run: () =>
+                      editor?.chain().focus().toggleOrderedList().run(),
+                  },
+                  {
+                    key: "blockquote",
+                    label: "Quote",
+                    hint: "Quote (text is bolded automatically)",
+                    icon: (
+                      <Quote
+                        className="h-4 w-4"
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
+                    ),
+                    run: () => toggleQuote(),
+                  },
+                ] as const
+              ).map((b) => (
+                <span key={b.key} className="group relative inline-flex">
+                  <button
+                    type="button"
+                    disabled={!editable}
+                    aria-label={b.hint}
+                    aria-pressed={editor?.isActive(b.key) ?? false}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={b.run}
+                    className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 ${
+                      editor?.isActive(b.key)
+                        ? "border-[#245A1F] bg-[#245A1F] text-white"
+                        : "border-[#c7ddb5] bg-white text-[#0F2E12] hover:bg-[#F4F7F1]"
+                    }`}
                   >
-                    <input
-                      type="checkbox"
-                      checked={chip.enabled}
-                      disabled={pendingTermOp}
-                      onChange={(e) =>
-                        handleToggleTermEnabled(chip.savedId, e.target.checked)
-                      }
-                      className="h-3.5 w-3.5 rounded accent-[#245A1F] cursor-pointer"
-                    />
-                    <span>{chip.term}</span>
-                  </label>
-                ))}
-              </div>
-            )}
+                    {b.icon}
+                  </button>
+                  <span
+                    role="tooltip"
+                    className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#0F2E12] px-2 py-1 text-[11px] font-semibold text-white opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+                  >
+                    {b.label}
+                  </span>
+                </span>
+              ))}
+            </div>
+
+            <div className="min-h-40 px-4 py-3 text-sm leading-relaxed text-[#233320] [&_.ProseMirror]:min-h-36 [&_.ProseMirror]:outline-none [&_.ProseMirror_p]:mb-3 [&_.ProseMirror_strong]:rounded [&_.ProseMirror_strong]:bg-[#E2F0DA] [&_.ProseMirror_strong]:px-1 [&_.ProseMirror_strong]:font-bold [&_.ProseMirror_strong]:text-[#0F2E12] [&_.ProseMirror_ul]:list-disc [&_.ProseMirror_ul]:pl-5 [&_.ProseMirror_ol]:list-decimal [&_.ProseMirror_ol]:pl-5 [&_.ProseMirror_blockquote]:my-3 [&_.ProseMirror_blockquote]:rounded-xl [&_.ProseMirror_blockquote]:border-l-4 [&_.ProseMirror_blockquote]:border-[#87ab69] [&_.ProseMirror_blockquote]:bg-[#F4F7F1] [&_.ProseMirror_blockquote]:px-4 [&_.ProseMirror_blockquote]:py-2 [&_.ProseMirror_blockquote]:italic [&_.ProseMirror_img]:my-3 [&_.ProseMirror_img]:max-h-96 [&_.ProseMirror_img]:rounded-xl">
+              <EditorContent editor={editor} />
+            </div>
           </div>
 
-          {/* Glossary entries */}
-          <div>
-            <p className="text-xs font-semibold text-[#4b6043]">
-              Glossary Entries
-            </p>
+          <p className="mt-2 text-xs text-[#606F49]">
+            Select text and use the toolbar. Click &ldquo;Review Terms&rdquo;
+            after making text bold.
+          </p>
 
-            {glossaryEntries.length > 0 && (
-              <div className="mt-2 space-y-2.5">
-                {glossaryEntries.map((g) => (
-                  <div
-                    key={g.id}
-                    className="rounded-xl border border-[#c7ddb5] bg-white p-3 space-y-2"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-[#0F2E12]">
-                        {g.term}
+          <button
+            type="button"
+            onClick={() => setShowKeyTerms((v) => !v)}
+            className="mt-2.5 inline-flex min-h-9 items-center rounded-xl border border-[#c7ddb5] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] cursor-pointer"
+          >
+            Review Terms
+          </button>
+        </div>
+
+        {/* KEY TERMS & GLOSSARY PANEL (Module Editor.png soft green card) */}
+        {showKeyTerms && (
+          <div className="mt-4 rounded-2xl border border-[#c7ddb5] bg-[#E8F1E3]/80 p-4 space-y-4">
+            {pendingTermOp && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="flex items-center gap-2 rounded-xl border border-[#ddead1] bg-white px-3 py-2 text-xs font-medium text-[#245A1F]"
+              >
+                <Loader2
+                  className="h-3.5 w-3.5 shrink-0 animate-spin"
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
+                <span>Saving key-term changes…</span>
+              </div>
+            )}
+            <div>
+              <h3 className="text-xs font-bold text-[#0F2E12] sm:text-sm">
+                Key Terms
+              </h3>
+              <p className="mt-0.5 text-xs leading-relaxed text-[#4b6043]">
+                Untick bold text used only for emphasis. Glossary definitions
+                appear on flashcard backs.
+              </p>
+
+              {combinedBoldChips.length === 0 ? (
+                <p className="mt-2.5 text-xs italic text-[#606F49]">
+                  Bold any psychology term in the section body above to extract
+                  it automatically.
+                </p>
+              ) : (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {combinedBoldChips.map((chip) => (
+                    <label
+                      key={chip.normalized}
+                      className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-[#c7ddb5] bg-white px-3 py-1.5 text-xs font-medium text-[#0F2E12] cursor-pointer"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={chip.enabled}
+                        disabled={pendingTermOp}
+                        onChange={(e) =>
+                          handleToggleTermEnabled(
+                            chip.savedId,
+                            e.target.checked,
+                          )
+                        }
+                        className="h-3.5 w-3.5 rounded accent-[#245A1F] cursor-pointer"
+                      />
+                      <span>{chip.term}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Glossary entries */}
+            <div>
+              <p className="text-xs font-semibold text-[#4b6043]">
+                Glossary Entries
+              </p>
+
+              {glossaryEntries.length > 0 && (
+                <div className="mt-2 space-y-2.5">
+                  {glossaryEntries.map((g) => (
+                    <div
+                      key={g.id}
+                      className="rounded-xl border border-[#c7ddb5] bg-white p-3 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-[#0F2E12]">
+                          {g.term}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={`Remove definition for ${g.term}`}
+                          disabled={pendingTermOp}
+                          onClick={() => {
+                            if (isPreviewMode) return;
+                            startTermTransition(async () => {
+                              const ok = await dialog.confirm({
+                                title: "Remove Definition?",
+                                message:
+                                  g.source === "glossary"
+                                    ? `The glossary entry "${g.term}" will be deleted. Its flashcard loses this definition.`
+                                    : `The definition for "${g.term}" will be removed from its flashcard.`,
+                                confirmLabel: "Remove",
+                                tone: "danger",
+                              });
+                              if (!ok) return;
+                              if (g.source === "glossary") {
+                                await deleteTerm(g.id);
+                              } else {
+                                await updateTerm({
+                                  termId: g.id,
+                                  definition: null,
+                                });
+                              }
+                              onRefreshTerms();
+                            });
+                          }}
+                          className="flex h-7 w-7 items-center justify-center rounded-lg text-[#606F49] hover:bg-[#F4F7F1] hover:text-red-700 cursor-pointer"
+                        >
+                          <X
+                            className="h-3.5 w-3.5"
+                            strokeWidth={2}
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </div>
+                      <input
+                        type="text"
+                        defaultValue={g.definition ?? ""}
+                        placeholder="Definition shown on flashcard back..."
+                        onBlur={(e) => {
+                          const val = e.target.value.trim();
+                          if (isPreviewMode || val === (g.definition ?? ""))
+                            return;
+                          startTermTransition(async () => {
+                            await updateTerm({
+                              termId: g.id,
+                              definition: val || null,
+                            });
+                            onRefreshTerms();
+                          });
+                        }}
+                        className="min-h-9 w-full rounded-lg border border-[#ddead1] bg-[#FAFDF8] px-3 py-1.5 text-xs text-[#0F2E12] focus:border-[#245A1F] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {showAddGlossary ? (
+                <form
+                  onSubmit={handleAddGlossary}
+                  className="mt-2.5 space-y-2 rounded-xl border border-[#c7ddb5] bg-white p-3"
+                >
+                  <input
+                    type="text"
+                    required
+                    maxLength={120}
+                    placeholder="Term (e.g. superego)"
+                    value={newGlossaryTerm}
+                    onChange={(e) => setNewGlossaryTerm(e.target.value)}
+                    className="min-h-9 w-full rounded-lg border border-[#c7ddb5] px-3 py-1.5 text-xs text-[#0F2E12]"
+                  />
+                  <input
+                    type="text"
+                    required
+                    maxLength={600}
+                    placeholder="Clear student-facing definition..."
+                    value={newGlossaryDef}
+                    onChange={(e) => setNewGlossaryDef(e.target.value)}
+                    className="min-h-9 w-full rounded-lg border border-[#c7ddb5] px-3 py-1.5 text-xs text-[#0F2E12]"
+                  />
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="submit"
+                      disabled={
+                        pendingTermOp ||
+                        Boolean(awaitingGlossaryRender) ||
+                        glossaryAdded
+                      }
+                      aria-busy={
+                        pendingTermOp || Boolean(awaitingGlossaryRender)
+                      }
+                      className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-[#245A1F] px-3 py-1 text-xs font-semibold text-white cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {pendingTermOp || awaitingGlossaryRender ? (
+                        <Loader2
+                          className="h-3.5 w-3.5 animate-spin"
+                          aria-hidden="true"
+                        />
+                      ) : glossaryAdded ? (
+                        <Check
+                          className="h-3.5 w-3.5"
+                          strokeWidth={2.2}
+                          aria-hidden="true"
+                        />
+                      ) : null}
+                      <span>
+                        {pendingTermOp || awaitingGlossaryRender
+                          ? "Saving…"
+                          : glossaryAdded
+                            ? "Saved"
+                            : "Save Entry"}
                       </span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={
+                        pendingTermOp ||
+                        Boolean(awaitingGlossaryRender) ||
+                        glossaryAdded
+                      }
+                      onClick={() => setShowAddGlossary(false)}
+                      className="inline-flex min-h-8 items-center rounded-lg px-2.5 py-1 text-xs font-medium text-[#606F49] cursor-pointer disabled:opacity-50"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowAddGlossary(true)}
+                  className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-bold text-[#245A1F] hover:underline cursor-pointer"
+                >
+                  <Plus
+                    className="h-3.5 w-3.5"
+                    strokeWidth={2.3}
+                    aria-hidden="true"
+                  />
+                  <span>Add Glossary Term</span>
+                </button>
+              )}
+            </div>
+
+            {/* Possible terms to add */}
+            {suggestions.length > 0 && (
+              <div>
+                <p className="text-xs font-medium text-[#606F49]">
+                  Possible Terms to Add
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {suggestions.map((sug) => (
+                    <div
+                      key={sug.normalized}
+                      className="inline-flex items-center gap-1 rounded-full border border-[#c7ddb5] bg-white py-1 pl-3 pr-1.5 text-xs font-semibold text-[#245A1F]"
+                    >
                       <button
                         type="button"
-                        aria-label={`Remove definition for ${g.term}`}
                         disabled={pendingTermOp}
                         onClick={() => {
                           if (isPreviewMode) return;
                           startTermTransition(async () => {
-                            const ok = await dialog.confirm({
-                              title: "Remove Definition?",
-                              message:
-                                g.source === "glossary"
-                                  ? `The glossary entry "${g.term}" will be deleted. Its flashcard loses this definition.`
-                                  : `The definition for "${g.term}" will be removed from its flashcard.`,
-                              confirmLabel: "Remove",
-                              tone: "danger",
+                            await acceptSuggestion({
+                              moduleId,
+                              sectionId: section.id,
+                              term: sug.term,
+                              sentence: sug.sentence,
                             });
-                            if (!ok) return;
-                            if (g.source === "glossary") {
-                              await deleteTerm(g.id);
-                            } else {
-                              await updateTerm({ termId: g.id, definition: null });
-                            }
                             onRefreshTerms();
                           });
                         }}
-                        className="flex h-7 w-7 items-center justify-center rounded-lg text-[#606F49] hover:bg-[#F4F7F1] hover:text-red-700 cursor-pointer"
+                        className="inline-flex items-center gap-1 hover:underline cursor-pointer"
                       >
-                        <X className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                        <Plus
+                          className="h-3 w-3"
+                          strokeWidth={2.4}
+                          aria-hidden="true"
+                        />
+                        <span>{sug.term}</span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Dismiss ${sug.term}`}
+                        disabled={pendingTermOp}
+                        onClick={() => {
+                          if (isPreviewMode) return;
+                          startTermTransition(async () => {
+                            await dismissSuggestion({
+                              moduleId,
+                              sectionId: section.id,
+                              term: sug.term,
+                              sentence: sug.sentence,
+                            });
+                            onRefreshTerms();
+                          });
+                        }}
+                        className="rounded-full p-0.5 text-[#606F49] hover:bg-[#EEF3E9] cursor-pointer"
+                      >
+                        <X
+                          className="h-3 w-3"
+                          strokeWidth={2}
+                          aria-hidden="true"
+                        />
                       </button>
                     </div>
-                    <input
-                      type="text"
-                      defaultValue={g.definition ?? ""}
-                      placeholder="Definition shown on flashcard back..."
-                      onBlur={(e) => {
-                        const val = e.target.value.trim();
-                        if (isPreviewMode || val === (g.definition ?? "")) return;
-                        startTermTransition(async () => {
-                          await updateTerm({
-                            termId: g.id,
-                            definition: val || null,
-                          });
-                          onRefreshTerms();
-                        });
-                      }}
-                      className="min-h-9 w-full rounded-lg border border-[#ddead1] bg-[#FAFDF8] px-3 py-1.5 text-xs text-[#0F2E12] focus:border-[#245A1F] focus:bg-white focus:outline-none"
-                    />
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             )}
 
-            {showAddGlossary ? (
-              <form
-                onSubmit={handleAddGlossary}
-                className="mt-2.5 space-y-2 rounded-xl border border-[#c7ddb5] bg-white p-3"
-              >
-                <input
-                  type="text"
-                  required
-                  maxLength={120}
-                  placeholder="Term (e.g. superego)"
-                  value={newGlossaryTerm}
-                  onChange={(e) => setNewGlossaryTerm(e.target.value)}
-                  className="min-h-9 w-full rounded-lg border border-[#c7ddb5] px-3 py-1.5 text-xs text-[#0F2E12]"
-                />
-                <input
-                  type="text"
-                  required
-                  maxLength={600}
-                  placeholder="Clear student-facing definition..."
-                  value={newGlossaryDef}
-                  onChange={(e) => setNewGlossaryDef(e.target.value)}
-                  className="min-h-9 w-full rounded-lg border border-[#c7ddb5] px-3 py-1.5 text-xs text-[#0F2E12]"
-                />
-                <div className="flex items-center gap-2">
-                  <button
-                    type="submit"
-                    disabled={pendingTermOp || Boolean(awaitingGlossaryRender) || glossaryAdded}
-                    aria-busy={pendingTermOp || Boolean(awaitingGlossaryRender)}
-                    className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-[#245A1F] px-3 py-1 text-xs font-semibold text-white cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {pendingTermOp || awaitingGlossaryRender ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                    ) : glossaryAdded ? (
-                      <Check className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
-                    ) : null}
-                    <span>
-                      {pendingTermOp || awaitingGlossaryRender
-                        ? "Saving…"
-                        : glossaryAdded
-                          ? "Saved"
-                          : "Save Entry"}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={pendingTermOp || Boolean(awaitingGlossaryRender) || glossaryAdded}
-                    onClick={() => setShowAddGlossary(false)}
-                    className="inline-flex min-h-8 items-center rounded-lg px-2.5 py-1 text-xs font-medium text-[#606F49] cursor-pointer disabled:opacity-50"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setShowAddGlossary(true)}
-                className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-bold text-[#245A1F] hover:underline cursor-pointer"
-              >
-                <Plus className="h-3.5 w-3.5" strokeWidth={2.3} aria-hidden="true" />
-                <span>Add Glossary Term</span>
-              </button>
+            {localMsg && (
+              <p className="text-xs font-medium text-[#245A1F]">{localMsg}</p>
             )}
           </div>
+        )}
 
-          {/* Possible terms to add */}
-          {suggestions.length > 0 && (
-            <div>
-              <p className="text-xs font-medium text-[#606F49]">
-                Possible Terms to Add
-              </p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {suggestions.map((sug) => (
-                  <div
-                    key={sug.normalized}
-                    className="inline-flex items-center gap-1 rounded-full border border-[#c7ddb5] bg-white py-1 pl-3 pr-1.5 text-xs font-semibold text-[#245A1F]"
-                  >
-                    <button
-                      type="button"
-                      disabled={pendingTermOp}
-                      onClick={() => {
-                        if (isPreviewMode) return;
-                        startTermTransition(async () => {
-                          await acceptSuggestion({
-                            moduleId,
-                            sectionId: section.id,
-                            term: sug.term,
-                            sentence: sug.sentence,
-                          });
-                          onRefreshTerms();
-                        });
-                      }}
-                      className="inline-flex items-center gap-1 hover:underline cursor-pointer"
-                    >
-                      <Plus className="h-3 w-3" strokeWidth={2.4} aria-hidden="true" />
-                      <span>{sug.term}</span>
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`Dismiss ${sug.term}`}
-                      disabled={pendingTermOp}
-                      onClick={() => {
-                        if (isPreviewMode) return;
-                        startTermTransition(async () => {
-                          await dismissSuggestion({
-                            moduleId,
-                            sectionId: section.id,
-                            term: sug.term,
-                            sentence: sug.sentence,
-                          });
-                          onRefreshTerms();
-                        });
-                      }}
-                      className="rounded-full p-0.5 text-[#606F49] hover:bg-[#EEF3E9] cursor-pointer"
-                    >
-                      <X className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {localMsg && (
-            <p className="text-xs font-medium text-[#245A1F]">{localMsg}</p>
-          )}
-        </div>
-      )}
-
-      {/* ADD PICTURE BUTTON (Module Editor.png bottom of section card) */}
-      <div className="mt-4">
-        <input
-          ref={picRef}
-          type="file"
-          accept="image/*"
-          hidden
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) void handleInsertPicture(f);
-            e.target.value = "";
-          }}
-        />
-        <button
-          type="button"
-          disabled={!editable}
-          onClick={() => picRef.current?.click()}
-          className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-[#c7ddb5] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] disabled:opacity-45 cursor-pointer"
-        >
-          <ImageIcon
-            className="h-4 w-4 text-[#245A1F]"
-            strokeWidth={2}
-            aria-hidden="true"
+        {/* ADD PICTURE BUTTON (Module Editor.png bottom of section card) */}
+        <div className="mt-4">
+          <input
+            ref={picRef}
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void handleInsertPicture(f);
+              e.target.value = "";
+            }}
           />
-          <span>Add Picture</span>
-        </button>
-      </div>
+          <button
+            type="button"
+            disabled={!editable}
+            onClick={() => picRef.current?.click()}
+            className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-[#c7ddb5] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] disabled:opacity-45 cursor-pointer"
+          >
+            <ImageIcon
+              className="h-4 w-4 text-[#245A1F]"
+              strokeWidth={2}
+              aria-hidden="true"
+            />
+            <span>Add Picture</span>
+          </button>
+        </div>
       </fieldset>
     </article>
   );
@@ -1148,7 +1276,11 @@ function LockNotice({
       className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-950 sm:text-sm"
     >
       <span className="inline-flex items-center gap-2">
-        <Lock className="h-4 w-4 shrink-0 text-amber-700" strokeWidth={2} aria-hidden="true" />
+        <Lock
+          className="h-4 w-4 shrink-0 text-amber-700"
+          strokeWidth={2}
+          aria-hidden="true"
+        />
         <span>{text}</span>
       </span>
       <div className="flex items-center gap-2">
@@ -1204,14 +1336,24 @@ type DesktopSectionPointerDrag = {
   started: boolean;
 };
 
-function hasTextSelectionAtTarget(target: EventTarget | null, section: HTMLElement) {
+function hasTextSelectionAtTarget(
+  target: EventTarget | null,
+  section: HTMLElement,
+) {
   if (!(target instanceof Element) || !section.contains(target)) return false;
 
-  if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
+  if (
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement
+  ) {
     try {
       const selectionStart = target.selectionStart;
       const selectionEnd = target.selectionEnd;
-      if (selectionStart !== null && selectionEnd !== null && selectionStart !== selectionEnd) {
+      if (
+        selectionStart !== null &&
+        selectionEnd !== null &&
+        selectionStart !== selectionEnd
+      ) {
         return true;
       }
     } catch {
@@ -1220,7 +1362,8 @@ function hasTextSelectionAtTarget(target: EventTarget | null, section: HTMLEleme
   }
 
   const selection = window.getSelection();
-  if (!selection || selection.isCollapsed || selection.rangeCount === 0) return false;
+  if (!selection || selection.isCollapsed || selection.rangeCount === 0)
+    return false;
   try {
     return selection.getRangeAt(0).intersectsNode(target);
   } catch {
@@ -1287,7 +1430,8 @@ export function ModuleEditor({
   const lockLocked = !lock.held && !lock.checking;
   useEffect(() => {
     const el = lockNoticeRef.current;
-    if (!lockLocked || !el || typeof IntersectionObserver === "undefined") return;
+    if (!lockLocked || !el || typeof IntersectionObserver === "undefined")
+      return;
     const io = new IntersectionObserver(([entry]) =>
       setLockNoticeVisible(entry?.isIntersecting ?? true),
     );
@@ -1315,9 +1459,13 @@ export function ModuleEditor({
     "save" | "publish" | null
   >(null);
   const [publishSuccess, setPublishSuccess] = useState(false);
-  const publishSuccessTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const publishSuccessTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
   const [zoomPanMode, setZoomPanMode] = useState(false);
-  const [zoomPanOrientation, setZoomPanOrientation] = useState<"portrait" | "landscape">("portrait");
+  const [zoomPanOrientation, setZoomPanOrientation] = useState<
+    "portrait" | "landscape"
+  >("portrait");
   const [zoomPanNotice, setZoomPanNotice] = useState<string | null>(null);
   const [zoomPanPercent, setZoomPanPercent] = useState(100);
   const zoomPanOwnsFullscreenRef = useRef(false);
@@ -1332,13 +1480,22 @@ export function ModuleEditor({
   const zoomPanPanRef = useRef({ x: 0, y: 0 });
   const zoomPanPointersRef = useRef(new Map<number, ZoomPanPoint>());
   const zoomPanGestureRef = useRef<ZoomPanGesture | null>(null);
-  const zoomPanTapCandidateRef = useRef<{ pointerId: number; sectionId: string } | null>(null);
+  const zoomPanTapCandidateRef = useRef<{
+    pointerId: number;
+    sectionId: string;
+  } | null>(null);
   const [sectionToSwapId, setSectionToSwapId] = useState<string | null>(null);
   const [draggedSectionId, setDraggedSectionId] = useState<string | null>(null);
-  const [dropTargetSectionId, setDropTargetSectionId] = useState<string | null>(null);
-  const desktopSectionPointerDragRef = useRef<DesktopSectionPointerDrag | null>(null);
+  const [dropTargetSectionId, setDropTargetSectionId] = useState<string | null>(
+    null,
+  );
+  const desktopSectionPointerDragRef = useRef<DesktopSectionPointerDrag | null>(
+    null,
+  );
   const suppressSectionClickRef = useRef(false);
-  const [sectionToScrollTo, setSectionToScrollTo] = useState<string | null>(null);
+  const [sectionToScrollTo, setSectionToScrollTo] = useState<string | null>(
+    null,
+  );
   const sectionRefs = useRef(new Map<string, HTMLDivElement>());
 
   // Structured Module Details form state (Module Editor.png)
@@ -1365,9 +1522,7 @@ export function ModuleEditor({
     initialMeta.year_levels ?? [1],
   );
   // Exam periods aren't used by the course anymore: no UI, existing values are kept as-is.
-  const [examPeriods] = useState<ExamPeriod[]>(
-    initialMeta.exam_periods ?? [],
-  );
+  const [examPeriods] = useState<ExamPeriod[]>(initialMeta.exam_periods ?? []);
   const [authorsInput, setAuthorsInput] = useState(
     (initialMeta.authors ?? []).join(", "),
   );
@@ -1387,7 +1542,9 @@ export function ModuleEditor({
   const [showQuickSubjectCreator, setShowQuickSubjectCreator] = useState(false);
   const [quickCreatePending, setQuickCreatePending] = useState(false);
   const [quickCreateSuccess, setQuickCreateSuccess] = useState(false);
-  const quickCreateSuccessTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const quickCreateSuccessTimerRef = useRef<ReturnType<
+    typeof setTimeout
+  > | null>(null);
   const [quickCreateExpected, setQuickCreateExpected] = useState<{
     categoryId: string | null;
     subjectId: string | null;
@@ -1398,7 +1555,9 @@ export function ModuleEditor({
     if (!quickCreateExpected) return;
     const categoryReady =
       !quickCreateExpected.categoryId ||
-      categories.some((category) => category.id === quickCreateExpected.categoryId);
+      categories.some(
+        (category) => category.id === quickCreateExpected.categoryId,
+      );
     const subjectReady =
       !quickCreateExpected.subjectId ||
       subjects.some((subject) => subject.id === quickCreateExpected.subjectId);
@@ -1418,14 +1577,19 @@ export function ModuleEditor({
     return () => window.cancelAnimationFrame(frame);
   }, [categories, quickCreateExpected, subjects]);
 
-  useEffect(() => () => {
-    if (quickCreateSuccessTimerRef.current) clearTimeout(quickCreateSuccessTimerRef.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (quickCreateSuccessTimerRef.current)
+        clearTimeout(quickCreateSuccessTimerRef.current);
+    },
+    [],
+  );
 
   async function handleQuickCreate() {
     if (quickCreatePending) return;
 
-    if (quickCreateSuccessTimerRef.current) clearTimeout(quickCreateSuccessTimerRef.current);
+    if (quickCreateSuccessTimerRef.current)
+      clearTimeout(quickCreateSuccessTimerRef.current);
     setQuickCreateSuccess(false);
     setFeedback(null);
     setQuickCreatePending(true);
@@ -1490,7 +1654,10 @@ export function ModuleEditor({
     } catch (error) {
       setFeedback({
         kind: "error",
-        text: error instanceof Error ? error.message : "Could not create the category or subject.",
+        text:
+          error instanceof Error
+            ? error.message
+            : "Could not create the category or subject.",
       });
       if (createdCategoryId || createdSubjectId) {
         waitingForRefresh = true;
@@ -1550,14 +1717,17 @@ export function ModuleEditor({
     if (
       sectionAddActivity?.phase !== "loading" ||
       !sectionDrafts.some((section) => section.id === sectionAddActivity.id)
-    ) return;
+    )
+      return;
 
     const addedId = sectionAddActivity.id;
     const frame = window.requestAnimationFrame(() => {
       setSectionAddActivity({ id: addedId, phase: "success" });
       sectionAddTimerRef.current = setTimeout(() => {
         setSectionAddActivity((current) =>
-          current?.id === addedId && current.phase === "success" ? null : current,
+          current?.id === addedId && current.phase === "success"
+            ? null
+            : current,
         );
         sectionAddTimerRef.current = null;
       }, 1400);
@@ -1565,9 +1735,12 @@ export function ModuleEditor({
     return () => window.cancelAnimationFrame(frame);
   }, [sectionAddActivity, sectionDrafts]);
 
-  useEffect(() => () => {
-    if (sectionAddTimerRef.current) clearTimeout(sectionAddTimerRef.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (sectionAddTimerRef.current) clearTimeout(sectionAddTimerRef.current);
+    },
+    [],
+  );
 
   // Claim concurrency edit lock on open, heartbeat every 30s, release on unload.
   // The heartbeat also re-claims a lock that was released meanwhile, so a single
@@ -1717,7 +1890,8 @@ export function ModuleEditor({
   const persist = useCallback(
     (publishTarget?: "draft" | "published") => {
       setPublishSuccess(false);
-      if (publishSuccessTimerRef.current) clearTimeout(publishSuccessTimerRef.current);
+      if (publishSuccessTimerRef.current)
+        clearTimeout(publishSuccessTimerRef.current);
       setFeedback(null);
       if (!title.trim()) {
         setFeedback({ kind: "error", text: "Module title is required." });
@@ -1742,7 +1916,10 @@ export function ModuleEditor({
       } catch (err) {
         setFeedback({
           kind: "error",
-          text: err instanceof ContentValidationError ? err.message : "This content could not be validated.",
+          text:
+            err instanceof ContentValidationError
+              ? err.message
+              : "This content could not be validated.",
         });
         return;
       }
@@ -1767,9 +1944,7 @@ export function ModuleEditor({
           .filter(Boolean),
       };
 
-      setActionInProgress(
-        publishTarget === "published" ? "publish" : "save",
-      );
+      setActionInProgress(publishTarget === "published" ? "publish" : "save");
       startTransition(async () => {
         try {
           if (isPreviewMode) {
@@ -1923,7 +2098,8 @@ export function ModuleEditor({
 
     const frame = window.requestAnimationFrame(() => {
       setPublishSuccess(true);
-      if (publishSuccessTimerRef.current) clearTimeout(publishSuccessTimerRef.current);
+      if (publishSuccessTimerRef.current)
+        clearTimeout(publishSuccessTimerRef.current);
       publishSuccessTimerRef.current = setTimeout(() => {
         setPublishSuccess(false);
         publishSuccessTimerRef.current = null;
@@ -1932,9 +2108,13 @@ export function ModuleEditor({
     return () => window.cancelAnimationFrame(frame);
   }, [feedback]);
 
-  useEffect(() => () => {
-    if (publishSuccessTimerRef.current) clearTimeout(publishSuccessTimerRef.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (publishSuccessTimerRef.current)
+        clearTimeout(publishSuccessTimerRef.current);
+    },
+    [],
+  );
 
   function addSection() {
     const id = crypto.randomUUID();
@@ -1953,20 +2133,25 @@ export function ModuleEditor({
     ]);
   }
 
-
   function reorderSection(
     sourceId: string,
     targetId: string,
     insertAfter: boolean,
   ) {
     if (!lock.held) return;
-    const sourceIndex = sectionDrafts.findIndex((section) => section.id === sourceId);
-    const targetIndex = sectionDrafts.findIndex((section) => section.id === targetId);
+    const sourceIndex = sectionDrafts.findIndex(
+      (section) => section.id === sourceId,
+    );
+    const targetIndex = sectionDrafts.findIndex(
+      (section) => section.id === targetId,
+    );
     if (sourceIndex < 0 || targetIndex < 0 || sourceId === targetId) return;
 
     const rawInsertionIndex = targetIndex + (insertAfter ? 1 : 0);
     const insertionIndex =
-      sourceIndex < rawInsertionIndex ? rawInsertionIndex - 1 : rawInsertionIndex;
+      sourceIndex < rawInsertionIndex
+        ? rawInsertionIndex - 1
+        : rawInsertionIndex;
     if (sourceIndex === insertionIndex) return;
 
     setDirty(true);
@@ -1990,7 +2175,13 @@ export function ModuleEditor({
     sectionId: string,
     event: React.PointerEvent<HTMLElement>,
   ) {
-    if (!lock.held || zoomPanMode || event.pointerType === "touch" || event.button !== 0) return;
+    if (
+      !lock.held ||
+      zoomPanMode ||
+      event.pointerType === "touch" ||
+      event.button !== 0
+    )
+      return;
     desktopSectionPointerDragRef.current = {
       pointerId: event.pointerId,
       sectionId,
@@ -2007,11 +2198,17 @@ export function ModuleEditor({
 
     if (!drag.started) {
       const sourceSection = sectionRefs.current.get(drag.sectionId);
-      if (!sourceSection || hasTextSelectionAtTarget(drag.startTarget, sourceSection)) {
+      if (
+        !sourceSection ||
+        hasTextSelectionAtTarget(drag.startTarget, sourceSection)
+      ) {
         desktopSectionPointerDragRef.current = null;
         return;
       }
-      if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 7) return;
+      if (
+        Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 7
+      )
+        return;
 
       drag.started = true;
       if (!event.currentTarget.hasPointerCapture(event.pointerId)) {
@@ -2022,11 +2219,14 @@ export function ModuleEditor({
 
     event.preventDefault();
     const hit = document.elementFromPoint(event.clientX, event.clientY);
-    const dropTarget = hit instanceof Element
-      ? hit.closest<HTMLElement>("[data-pq-section-id]")
-      : null;
+    const dropTarget =
+      hit instanceof Element
+        ? hit.closest<HTMLElement>("[data-pq-section-id]")
+        : null;
     const nextDropTargetId = dropTarget?.dataset.pqSectionId ?? null;
-    setDropTargetSectionId(nextDropTargetId === drag.sectionId ? null : nextDropTargetId);
+    setDropTargetSectionId(
+      nextDropTargetId === drag.sectionId ? null : nextDropTargetId,
+    );
   }
 
   function handleSectionPointerUp(event: React.PointerEvent<HTMLDivElement>) {
@@ -2040,9 +2240,10 @@ export function ModuleEditor({
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
     const hit = document.elementFromPoint(event.clientX, event.clientY);
-    const dropTarget = hit instanceof Element
-      ? hit.closest<HTMLElement>("[data-pq-section-id]")
-      : null;
+    const dropTarget =
+      hit instanceof Element
+        ? hit.closest<HTMLElement>("[data-pq-section-id]")
+        : null;
     const targetId = dropTarget?.dataset.pqSectionId;
     if (lock.held && dropTarget && targetId && targetId !== drag.sectionId) {
       reorderSection(
@@ -2060,7 +2261,9 @@ export function ModuleEditor({
     }, 0);
   }
 
-  function handleSectionPointerCancel(event: React.PointerEvent<HTMLDivElement>) {
+  function handleSectionPointerCancel(
+    event: React.PointerEvent<HTMLDivElement>,
+  ) {
     const drag = desktopSectionPointerDragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
     desktopSectionPointerDragRef.current = null;
@@ -2074,7 +2277,9 @@ export function ModuleEditor({
     }, 0);
   }
 
-  function handleSectionPointerLeave(event: React.PointerEvent<HTMLDivElement>) {
+  function handleSectionPointerLeave(
+    event: React.PointerEvent<HTMLDivElement>,
+  ) {
     const drag = desktopSectionPointerDragRef.current;
     if (drag && drag.pointerId === event.pointerId && !drag.started) {
       desktopSectionPointerDragRef.current = null;
@@ -2123,7 +2328,9 @@ export function ModuleEditor({
     const destinationLabel = `SECTION ${String(destinationIndex + 1).padStart(2, "0")}`;
     setDirty(true);
     setSectionDrafts((prev) => {
-      const fromIndex = prev.findIndex((section) => section.id === sectionToSwapId);
+      const fromIndex = prev.findIndex(
+        (section) => section.id === sectionToSwapId,
+      );
       const toIndex = prev.findIndex((section) => section.id === sectionId);
       if (fromIndex < 0 || toIndex < 0) return prev;
 
@@ -2147,15 +2354,16 @@ export function ModuleEditor({
       // unscaled grid so additional cards reflow into view as they do on desktop.
       const layoutWidthScale = Math.max(1, 1 / nextScale);
       zoomPanCanvasRef.current.style.width = `${layoutWidthScale * 100}%`;
-      zoomPanCanvasRef.current.style.transform =
-        `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${nextScale})`;
+      zoomPanCanvasRef.current.style.transform = `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${nextScale})`;
     }
   }
 
   function enterZoomPanMode() {
     zoomPanFocusPendingRef.current = true;
     zoomPanReturnFocusRef.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     zoomPanPointersRef.current.clear();
     zoomPanGestureRef.current = null;
     zoomPanTapCandidateRef.current = null;
@@ -2166,7 +2374,9 @@ export function ModuleEditor({
     applyZoomPanTransform(1, { x: 0, y: 0 });
     setZoomPanPercent(100);
     setZoomPanNotice(null);
-    const currentOrientation = window.screen.orientation?.type.startsWith("landscape")
+    const currentOrientation = window.screen.orientation?.type.startsWith(
+      "landscape",
+    )
       ? "landscape"
       : "portrait";
     setZoomPanOrientation(currentOrientation);
@@ -2200,7 +2410,9 @@ export function ModuleEditor({
     }
   }, [isFullscreen, toggleEditorFullscreen]);
 
-  async function chooseZoomPanOrientation(orientation: "portrait" | "landscape") {
+  async function chooseZoomPanOrientation(
+    orientation: "portrait" | "landscape",
+  ) {
     setZoomPanNotice(null);
     const screenOrientation = window.screen.orientation as ScreenOrientation & {
       lock?: (orientation: "portrait" | "landscape") => Promise<void>;
@@ -2220,7 +2432,9 @@ export function ModuleEditor({
       }
       await screenOrientation.lock(orientation);
       setZoomPanOrientation(orientation);
-      setZoomPanNotice(`${orientation === "landscape" ? "Landscape" : "Portrait"} view selected.`);
+      setZoomPanNotice(
+        `${orientation === "landscape" ? "Landscape" : "Portrait"} view selected.`,
+      );
     } catch {
       setZoomPanOrientation(orientation);
       setZoomPanNotice(
@@ -2299,13 +2513,19 @@ export function ModuleEditor({
   }
 
   function handleZoomPanPointerDown(event: React.PointerEvent<HTMLDivElement>) {
-    if (!zoomPanMode || (event.pointerType !== "touch" && event.button !== 0)) return;
+    if (!zoomPanMode || (event.pointerType !== "touch" && event.button !== 0))
+      return;
     const target = event.target instanceof Element ? event.target : null;
-    const isSwapControl = Boolean(target?.closest("[data-pq-section-swap-control]"));
+    const isSwapControl = Boolean(
+      target?.closest("[data-pq-section-swap-control]"),
+    );
     const viewport = zoomPanViewportRef.current;
     if (!viewport) return;
     const bounds = viewport.getBoundingClientRect();
-    const point = { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+    const point = {
+      x: event.clientX - bounds.left,
+      y: event.clientY - bounds.top,
+    };
     const pointers = zoomPanPointersRef.current;
     pointers.set(event.pointerId, point);
 
@@ -2313,9 +2533,10 @@ export function ModuleEditor({
       const sectionId = target
         ?.closest("[data-pq-section-id]")
         ?.getAttribute("data-pq-section-id");
-      zoomPanTapCandidateRef.current = !isSwapControl && sectionId
-        ? { pointerId: event.pointerId, sectionId }
-        : null;
+      zoomPanTapCandidateRef.current =
+        !isSwapControl && sectionId
+          ? { pointerId: event.pointerId, sectionId }
+          : null;
       const pan = zoomPanPanRef.current;
       zoomPanGestureRef.current = {
         kind: isSwapControl ? "pending-control" : "pan",
@@ -2325,17 +2546,24 @@ export function ModuleEditor({
         startPanX: pan.x,
         startPanY: pan.y,
       };
-      if (!isSwapControl) event.currentTarget.setPointerCapture(event.pointerId);
+      if (!isSwapControl)
+        event.currentTarget.setPointerCapture(event.pointerId);
     } else if (pointers.size >= 2) {
       zoomPanTapCandidateRef.current = null;
       const [first, second] = Array.from(pointers.values());
       if (!first || !second) return;
-      const midpoint = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
+      const midpoint = {
+        x: (first.x + second.x) / 2,
+        y: (first.y + second.y) / 2,
+      };
       const scale = zoomPanScaleRef.current;
       const pan = zoomPanPanRef.current;
       zoomPanGestureRef.current = {
         kind: "pinch",
-        startDistance: Math.max(1, Math.hypot(second.x - first.x, second.y - first.y)),
+        startDistance: Math.max(
+          1,
+          Math.hypot(second.x - first.x, second.y - first.y),
+        ),
         startScale: scale,
         anchorX: (midpoint.x - pan.x) / scale,
         anchorY: (midpoint.y - pan.y) / scale,
@@ -2391,15 +2619,21 @@ export function ModuleEditor({
     } else if (gesture?.kind === "pinch" && pointers.size >= 2) {
       const [first, second] = Array.from(pointers.values());
       if (!first || !second) return;
-      const distance = Math.max(1, Math.hypot(second.x - first.x, second.y - first.y));
+      const distance = Math.max(
+        1,
+        Math.hypot(second.x - first.x, second.y - first.y),
+      );
       const scale = Math.min(
         ZOOM_PAN_MAX_SCALE,
         Math.max(
           ZOOM_PAN_MIN_SCALE,
-          gesture.startScale * distance / gesture.startDistance,
+          (gesture.startScale * distance) / gesture.startDistance,
         ),
       );
-      const midpoint = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
+      const midpoint = {
+        x: (first.x + second.x) / 2,
+        y: (first.y + second.y) / 2,
+      };
       applyZoomPanTransform(scale, {
         x: midpoint.x - gesture.anchorX * scale,
         y: midpoint.y - gesture.anchorY * scale,
@@ -2433,14 +2667,19 @@ export function ModuleEditor({
     if (tapCandidate?.pointerId === event.pointerId) {
       zoomPanTapCandidateRef.current = null;
     }
-    if (endedSectionTap && tapCandidate && releasedSectionId === tapCandidate.sectionId) {
+    if (
+      endedSectionTap &&
+      tapCandidate &&
+      releasedSectionId === tapCandidate.sectionId
+    ) {
       handleSectionSwapTap(tapCandidate.sectionId);
     }
     pointers.delete(event.pointerId);
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
-    if (wasPinching) setZoomPanPercent(Math.round(zoomPanScaleRef.current * 100));
+    if (wasPinching)
+      setZoomPanPercent(Math.round(zoomPanScaleRef.current * 100));
 
     if (pointers.size === 1) {
       const [pointerId, point] = Array.from(pointers.entries())[0] ?? [];
@@ -2468,7 +2707,9 @@ export function ModuleEditor({
     finishZoomPanPointer(event);
   }
 
-  function handleZoomPanPointerCancel(event: React.PointerEvent<HTMLDivElement>) {
+  function handleZoomPanPointerCancel(
+    event: React.PointerEvent<HTMLDivElement>,
+  ) {
     if (!zoomPanMode) return;
     finishZoomPanPointer(event, false);
   }
@@ -2483,7 +2724,8 @@ export function ModuleEditor({
     zoomPanFocusPendingRef.current = false;
     const previousFocus = zoomPanReturnFocusRef.current;
     zoomPanReturnFocusRef.current = null;
-    if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
+    if (previousFocus?.isConnected)
+      previousFocus.focus({ preventScroll: true });
     else zoomPanEntryButtonRef.current?.focus({ preventScroll: true });
   }, [zoomPanMode]);
 
@@ -2510,8 +2752,13 @@ export function ModuleEditor({
         return;
       }
 
-      const focusIsOutsideDialog = !dialogElement?.contains(document.activeElement);
-      if (event.shiftKey && (document.activeElement === firstElement || focusIsOutsideDialog)) {
+      const focusIsOutsideDialog = !dialogElement?.contains(
+        document.activeElement,
+      );
+      if (
+        event.shiftKey &&
+        (document.activeElement === firstElement || focusIsOutsideDialog)
+      ) {
         event.preventDefault();
         lastElement.focus();
       } else if (
@@ -2539,7 +2786,10 @@ export function ModuleEditor({
       className={`pq-editor-fullscreen-root space-y-5 ${isFallbackFullscreen ? "pq-fullscreen-fallback" : ""}`}
     >
       {/* TOP DARK MOSS MODULE AUTHORING HEADER (Module Editor.png) */}
-      <section data-pq-page-header className="rounded-3xl border border-[#3F7A2E]/50 bg-[#0F2E12] p-5 text-white shadow-card sm:p-7">
+      <section
+        data-pq-page-header
+        className="rounded-3xl border border-[#3F7A2E]/50 bg-[#0F2E12] p-5 text-white shadow-card sm:p-7"
+      >
         <h1 className="text-2xl font-bold leading-tight text-white sm:text-3xl">
           {title.trim() || "Untitled module"}
         </h1>
@@ -2552,14 +2802,26 @@ export function ModuleEditor({
           <button
             type="button"
             onClick={() => void toggleEditorFullscreen()}
-            aria-label={isFullscreen ? "Exit fullscreen editor" : "Open module editor fullscreen"}
+            aria-label={
+              isFullscreen
+                ? "Exit fullscreen editor"
+                : "Open module editor fullscreen"
+            }
             title={isFullscreen ? "Exit fullscreen" : "Fullscreen editor"}
             className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#3F7A2E] bg-[#163B19] px-3.5 py-2 text-xs font-semibold text-[#DCEBCA] transition-colors hover:bg-[#1E4D1B] sm:text-sm cursor-pointer"
           >
             {isFullscreen ? (
-              <Minimize2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              <Minimize2
+                className="h-4 w-4"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
             ) : (
-              <Maximize2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              <Maximize2
+                className="h-4 w-4"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
             )}
             <span>{isFullscreen ? "Exit Fullscreen" : "Fullscreen"}</span>
           </button>
@@ -2571,7 +2833,6 @@ export function ModuleEditor({
             <Eye className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
             <span>Preview</span>
           </Link>
-
         </div>
 
         {/* Sub-navigation Tabs (Module Editor.png) */}
@@ -2582,28 +2843,28 @@ export function ModuleEditor({
       {!lock.held && !lock.checking && (
         <>
           <div ref={lockNoticeRef}>
-          <LockNotice
-            by={lock.by}
-            failed={lock.failed}
-            pending={pending}
-            onTakeOver={takeOver}
-            onRetry={() => void refreshLock()}
-          />
+            <LockNotice
+              by={lock.by}
+              failed={lock.failed}
+              pending={pending}
+              onTakeOver={takeOver}
+              onRetry={() => void refreshLock()}
+            />
           </div>
           {/* Floating copy pinned to the viewport so it is seen even when scrolled far down. */}
           {!lockNoticeVisible && (
-          <div className="pointer-events-none fixed inset-x-0 bottom-20 z-[60] flex justify-center px-3 sm:bottom-5">
-            <div className="pointer-events-auto w-full max-w-2xl shadow-lg">
-              <LockNotice
-                by={lock.by}
-                failed={lock.failed}
-                pending={pending}
-                onTakeOver={takeOver}
-                onRetry={() => void refreshLock()}
-                floating
-              />
+            <div className="pointer-events-none fixed inset-x-0 bottom-20 z-[60] flex justify-center px-3 sm:bottom-5">
+              <div className="pointer-events-auto w-full max-w-2xl shadow-lg">
+                <LockNotice
+                  by={lock.by}
+                  failed={lock.failed}
+                  pending={pending}
+                  onTakeOver={takeOver}
+                  onRetry={() => void refreshLock()}
+                  floating
+                />
+              </div>
             </div>
-          </div>
           )}
         </>
       )}
@@ -2622,7 +2883,8 @@ export function ModuleEditor({
                     sectionDrafts?: EditorSectionDraft[];
                   };
                   if (parsed.title) setTitle(parsed.title);
-                  if (parsed.subtitle !== undefined) setSubtitle(parsed.subtitle);
+                  if (parsed.subtitle !== undefined)
+                    setSubtitle(parsed.subtitle);
                   if (parsed.sectionDrafts?.length) {
                     setSectionDrafts(parsed.sectionDrafts);
                   }
@@ -2641,7 +2903,8 @@ export function ModuleEditor({
               onClick={async () => {
                 const ok = await dialog.confirm({
                   title: "Discard Local Draft?",
-                  message: "The unsaved draft found in this browser will be deleted. This can't be undone.",
+                  message:
+                    "The unsaved draft found in this browser will be deleted. This can't be undone.",
                   confirmLabel: "Discard Draft",
                   tone: "danger",
                 });
@@ -2829,11 +3092,23 @@ export function ModuleEditor({
                 className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-[#245A1F] px-3 py-1 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
               >
                 {quickCreatePending ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={2} aria-hidden="true" />
+                  <Loader2
+                    className="h-3.5 w-3.5 animate-spin"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
                 ) : quickCreateSuccess ? (
-                  <Check className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
+                  <Check
+                    className="h-3.5 w-3.5"
+                    strokeWidth={2.2}
+                    aria-hidden="true"
+                  />
                 ) : (
-                  <Plus className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                  <Plus
+                    className="h-3.5 w-3.5"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
                 )}
                 {quickCreatePending
                   ? "Creating…"
@@ -2983,7 +3258,8 @@ export function ModuleEditor({
               Cover Image
             </span>
             <span className="mt-0.5 block text-xs text-[#606F49]">
-              Shown as a 4:1 banner on the module card. Best at 1600 × 400 px; other shapes are cropped to fit.
+              Shown as a 4:1 banner on the module card. Best at 1600 × 400 px;
+              other shapes are cropped to fit.
             </span>
             <input
               ref={coverInputRef}
@@ -3067,23 +3343,27 @@ export function ModuleEditor({
             ? "fixed inset-0 z-[10001] flex h-[100dvh] min-h-0 flex-col gap-3 overflow-hidden bg-[#0B220E] p-3 text-white"
             : "space-y-4"
         }
-        style={zoomPanMode ? {
-          paddingTop: "max(0.75rem, env(safe-area-inset-top))",
-          paddingRight: "max(0.75rem, env(safe-area-inset-right))",
-          paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))",
-          paddingLeft: "max(0.75rem, env(safe-area-inset-left))",
-        } : undefined}
+        style={
+          zoomPanMode
+            ? {
+                paddingTop: "max(0.75rem, env(safe-area-inset-top))",
+                paddingRight: "max(0.75rem, env(safe-area-inset-right))",
+                paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))",
+                paddingLeft: "max(0.75rem, env(safe-area-inset-left))",
+              }
+            : undefined
+        }
       >
         {zoomPanMode ? (
           <div className="shrink-0 rounded-2xl border border-white/15 bg-[#123317] p-3 shadow-card">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h2 id="section-zoom-pan-heading" className="text-sm font-bold text-white">
+                <h2
+                  id="section-zoom-pan-heading"
+                  className="text-sm font-bold text-white"
+                >
                   Zoom and Pan Sections
                 </h2>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-[#CFE1B9]">
-                  Read-only view: click or tap two sections to swap them. Drag anywhere to pan; use the wheel or zoom controls, or pinch on touch screens. Text editing and selection are disabled.
-                </p>
               </div>
             </div>
             <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
@@ -3117,7 +3397,11 @@ export function ModuleEditor({
                   Landscape
                 </button>
               </div>
-              <div role="group" aria-label="Canvas zoom and exit controls" className="inline-flex max-w-full flex-wrap items-center gap-1.5">
+              <div
+                role="group"
+                aria-label="Canvas zoom and exit controls"
+                className="inline-flex max-w-full flex-wrap items-center gap-1.5"
+              >
                 <button
                   type="button"
                   aria-label="Zoom out"
@@ -3158,8 +3442,12 @@ export function ModuleEditor({
                   aria-label="Exit zoom and pan mode"
                   className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-white/20 bg-[#163B19] px-2.5 py-2 text-[11px] font-semibold text-[#DCEBCA] transition-colors hover:bg-[#245A1F] cursor-pointer"
                 >
-                  <Minimize2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                  <span>Exit Zoom</span>
+                  <Minimize2
+                    className="h-4 w-4"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                  <span>Exit Zoom & Pan</span>
                 </button>
               </div>
             </div>
@@ -3173,15 +3461,19 @@ export function ModuleEditor({
               }`}
             >
               {activeSectionToSwapId ? (
-                <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" strokeWidth={2.4} aria-hidden="true" />
+                <ArrowLeftRight
+                  className="h-3.5 w-3.5 shrink-0"
+                  strokeWidth={2.4}
+                  aria-hidden="true"
+                />
               ) : null}
               <span>
                 {!lock.held
                   ? "The edit lock is unavailable, so sections cannot be reordered. Panning and zooming are still available."
                   : activeSectionToSwapId
                     ? `${selectedSectionLabel ?? "Selected section"} selected. Tap or click another section to swap positions, or select it again to cancel.`
-                    : zoomPanNotice ??
-                      "Tap or click two sections to swap them. Drag to pan; scroll or use the controls to zoom, or pinch on touch screens. Press escape (esc) to exit zoom and pan mode."}
+                    : (zoomPanNotice ??
+                      "Tap or click two sections to swap them. Drag to pan; scroll or use the controls to zoom, or pinch on touch screens. Press escape (esc) to exit zoom and pan mode.")}
               </span>
             </p>
           </div>
@@ -3203,7 +3495,11 @@ export function ModuleEditor({
               onClick={enterZoomPanMode}
               className="pq-zoom-pan-entry inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#A9C78B]/45 bg-[#163B19] px-3.5 py-2 text-xs font-semibold text-[#DCEBCA] transition-colors hover:bg-[#245A1F] cursor-pointer"
             >
-              <Maximize2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              <Maximize2
+                className="h-4 w-4"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
               <span>Zoom &amp; Pan</span>
             </button>
           </div>
@@ -3219,17 +3515,24 @@ export function ModuleEditor({
           onKeyDown={handleZoomPanKeyDown}
           onClickCapture={(event) => {
             if (!zoomPanMode) return;
-            const target = event.target instanceof Element ? event.target : null;
+            const target =
+              event.target instanceof Element ? event.target : null;
             if (target?.closest("[data-pq-section-swap-control]")) return;
             event.preventDefault();
             event.stopPropagation();
           }}
           role={zoomPanMode ? "region" : undefined}
-          aria-label={zoomPanMode ? "Read-only module sections canvas. Tap or click a section to swap; drag to pan." : undefined}
+          aria-label={
+            zoomPanMode
+              ? "Read-only module sections canvas. Tap or click a section to swap; drag to pan."
+              : undefined
+          }
           tabIndex={zoomPanMode ? 0 : undefined}
-          className={zoomPanMode
-            ? "relative min-h-0 flex-1 cursor-grab overflow-hidden rounded-2xl border border-white/15 bg-[#F3F6F0] touch-none overscroll-contain select-none active:cursor-grabbing"
-            : "min-w-0"}
+          className={
+            zoomPanMode
+              ? "relative min-h-0 flex-1 cursor-grab overflow-hidden rounded-2xl border border-white/15 bg-[#F3F6F0] touch-none overscroll-contain select-none active:cursor-grabbing"
+              : "min-w-0"
+          }
         >
           <div
             ref={zoomPanCanvasRef}
@@ -3265,7 +3568,9 @@ export function ModuleEditor({
                   isSelectedForSwap={activeSectionToSwapId === sec.id}
                   selectedSectionLabel={selectedSectionLabel}
                   onSelectForSwap={() => handleSectionSwapTap(sec.id)}
-                  onSectionPointerDown={(event) => handleSectionPointerDown(sec.id, event)}
+                  onSectionPointerDown={(event) =>
+                    handleSectionPointerDown(sec.id, event)
+                  }
                   canMoveUp={idx > 0}
                   canMoveDown={idx < sectionDrafts.length - 1}
                   canDelete={sectionDrafts.length > 1}
@@ -3303,14 +3608,15 @@ export function ModuleEditor({
                     });
                     if (!ok) return;
                     setDirty(true);
-                    setSectionDrafts((prev) => prev.filter((s) => s.id !== sec.id));
+                    setSectionDrafts((prev) =>
+                      prev.filter((s) => s.id !== sec.id),
+                    );
                   }}
                   onRefreshTerms={() => router.refresh()}
                 />
               </div>
             ))}
           </div>
-
         </div>
       </section>
       {actionTarget
@@ -3345,9 +3651,17 @@ export function ModuleEditor({
                   className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#c7ddb5] bg-white px-3 py-2 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] disabled:cursor-not-allowed disabled:opacity-55 cursor-pointer"
                 >
                   {pending && actionInProgress === "save" ? (
-                    <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+                    <Loader2
+                      className="h-4 w-4 animate-spin"
+                      strokeWidth={2}
+                      aria-hidden="true"
+                    />
                   ) : !dirty ? (
-                    <Check className="h-4 w-4 text-[#245A1F]" strokeWidth={2.2} aria-hidden="true" />
+                    <Check
+                      className="h-4 w-4 text-[#245A1F]"
+                      strokeWidth={2.2}
+                      aria-hidden="true"
+                    />
                   ) : null}
                   <span>
                     {pending && actionInProgress === "save"
@@ -3366,10 +3680,18 @@ export function ModuleEditor({
                   className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E] disabled:cursor-not-allowed disabled:opacity-55 cursor-pointer"
                 >
                   {pending && actionInProgress === "publish" && (
-                    <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+                    <Loader2
+                      className="h-4 w-4 animate-spin"
+                      strokeWidth={2}
+                      aria-hidden="true"
+                    />
                   )}
                   {!pending && publishSuccess && (
-                    <Check className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+                    <Check
+                      className="h-4 w-4"
+                      strokeWidth={2.2}
+                      aria-hidden="true"
+                    />
                   )}
                   <span>
                     {pending && actionInProgress === "publish"
@@ -3391,11 +3713,23 @@ export function ModuleEditor({
                     className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#F4F7F1] px-3 py-2 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#E4EFE0] disabled:cursor-not-allowed disabled:opacity-55 cursor-pointer"
                   >
                     {sectionAddActivity?.phase === "loading" ? (
-                      <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+                      <Loader2
+                        className="h-4 w-4 animate-spin"
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
                     ) : sectionAddActivity?.phase === "success" ? (
-                      <Check className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+                      <Check
+                        className="h-4 w-4"
+                        strokeWidth={2.2}
+                        aria-hidden="true"
+                      />
                     ) : (
-                      <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+                      <Plus
+                        className="h-4 w-4"
+                        strokeWidth={2.2}
+                        aria-hidden="true"
+                      />
                     )}
                     <span>
                       {sectionAddActivity?.phase === "loading"

@@ -664,8 +664,8 @@ export function AdminLabelsClient({
               </span>
             </button>
           </form>
-          <p className="mt-1.5 text-[11px] text-[#606F49">
-            Separate text with semicolon:";" for multi-adding.
+          <p className="mt-1.5 text-[11px] text-[#606F49]">
+            Separate text with semicolon: &quot;;&quot; for multi-adding.
           </p>
 
           {renderSortControls("category", "Categories")}
@@ -829,7 +829,7 @@ export function AdminLabelsClient({
             </div>
           </form>
           <p className="mt-1.5 text-[11px] text-[#606F49]">
-            Separate text with semicolon: ";" for multi-adding.
+            Separate text with semicolon: &quot;;&quot; for multi-adding.
           </p>
 
           {renderSortControls("subject", "Subjects")}
@@ -978,7 +978,7 @@ export function AdminLabelsClient({
           </button>
         </form>
         <p className="mt-1.5 text-[11px] text-[#606F49]">
-          Separate text with semicolon: ";" for multi-adding.
+          Separate text with semicolon: &quot;;&quot; for multi-adding.
         </p>
 
         {renderSortControls("tag", "Tags")}
