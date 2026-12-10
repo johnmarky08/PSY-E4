@@ -234,7 +234,7 @@ function TutorialVideoFrame({ role }: { role: AppRole }) {
           title={title}
           src={src}
           referrerPolicy="strict-origin-when-cross-origin"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share"
           allowFullScreen
           className="h-full w-full border-0"
         />
