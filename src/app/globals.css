@@ -2375,6 +2375,13 @@ html.dark :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fa
   display: inline-flex;
 }
 
+/* The workspace sheet is `relative z-10`, which traps the fixed zoom-and-pan
+   overlay below the sticky mobile header (z-50) and bottom nav (z-40). Lift the
+   sheet above the app chrome while the overlay is open. */
+.pq-admin-workspace-sheet:has([data-pq-section-workspace][role="dialog"]) {
+  z-index: 10001;
+}
+
 .pq-zoom-pan-orientation-control {
   display: none;
 }

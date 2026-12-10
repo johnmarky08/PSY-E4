@@ -274,7 +274,7 @@ function TutorialExperience({
   const titleId = useId();
   const descriptionId = useId();
   const tutorialInfoId = useId();
-  const [showTutorialInfo, setShowTutorialInfo] = useState(true);
+  const [showTutorialInfo, setShowTutorialInfo] = useState(false);
 
   useEffect(() => {
     if (!portalReady) return;
@@ -497,50 +497,53 @@ function TutorialExperience({
 
           {step === "video" && (
             <div className="mx-auto max-w-2xl">
-              <div className="mb-3 flex justify-end">
-                <div className="relative">
-                  <button
-                    type="button"
-                    aria-label="Show tutorial information"
-                    aria-expanded={showTutorialInfo}
-                    aria-controls={tutorialInfoId}
-                    onClick={() => setShowTutorialInfo((open) => !open)}
-                    className="flex h-9 w-9 items-center justify-center rounded-full border border-[#ddead1] bg-[#F8FAF6] text-[#3F7A2E] transition-colors hover:bg-[#EEF3E9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E] dark:border-white/12 dark:bg-[#1B311F] dark:text-[#9BE086] dark:hover:bg-[#25452A]"
+              {/* The info panel floats over the video at every size and stays mounted
+                  so it can fade in and out; `invisible` keeps it out of tab order when closed. */}
+              <div className="relative mb-3 flex flex-col items-end">
+                <button
+                  type="button"
+                  aria-label={showTutorialInfo ? "Hide tutorial information" : "Show tutorial information"}
+                  aria-expanded={showTutorialInfo}
+                  aria-controls={tutorialInfoId}
+                  onClick={() => setShowTutorialInfo((open) => !open)}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#ddead1] bg-[#F8FAF6] text-[#3F7A2E] transition-colors hover:bg-[#EEF3E9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E] dark:border-white/12 dark:bg-[#1B311F] dark:text-[#9BE086] dark:hover:bg-[#25452A] cursor-pointer"
+                >
+                  <Info className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <div
+                    id={tutorialInfoId}
+                    role="region"
+                    aria-label="Tutorial information"
+                    aria-hidden={!showTutorialInfo}
+                    className={`absolute right-0 top-full z-20 mt-2 w-[min(18rem,100%)] origin-top-right rounded-xl border border-[#ddead1] bg-white p-3 text-xs text-[#0F2E12] shadow-overlay transition-[opacity,transform,visibility] duration-200 ease-out motion-reduce:transition-none dark:border-white/12 dark:bg-[#132516] dark:text-[#ECF6E5] ${
+                      showTutorialInfo
+                        ? "visible translate-y-0 scale-100 opacity-100"
+                        : "pointer-events-none invisible -translate-y-1 scale-[0.98] opacity-0"
+                    }`}
                   >
-                    <Info className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                  {showTutorialInfo && (
-                    <div
-                      id={tutorialInfoId}
-                      role="region"
-                      aria-label="Tutorial information"
-                      className="absolute right-0 top-full z-20 mt-2 w-72 rounded-xl border border-[#ddead1] bg-white p-3 text-xs text-[#0F2E12] shadow-overlay dark:border-white/12 dark:bg-[#132516] dark:text-[#ECF6E5]"
+                    {role === "admin" && (
+                      <>
+                        <p className="mb-2 font-bold">Video sections</p>
+                        <ul className="space-y-2">
+                          <li className="flex justify-between gap-3">
+                            <span>Regular Interface</span>
+                            <span className="shrink-0 font-semibold">00:00 - 07:26</span>
+                          </li>
+                          <li className="flex justify-between gap-3">
+                            <span>Admin Console</span>
+                            <span className="shrink-0 font-semibold">07:27 - 21:11</span>
+                          </li>
+                        </ul>
+                      </>
+                    )}
+                    <a
+                      href={role === "admin" ? ADMIN_TUTORIAL_VIDEO_URL : REGULAR_USER_TUTORIAL_VIDEO_URL}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={`${role === "admin" ? "mt-3 border-t border-[#EEF3E9] pt-3 dark:border-white/10 " : ""}block font-semibold text-[#245A1F] underline underline-offset-2 dark:text-[#9BE086]`}
                     >
-                      {role === "admin" && (
-                        <>
-                          <p className="mb-2 font-bold">Video sections</p>
-                          <ul className="space-y-2">
-                            <li className="flex justify-between gap-3">
-                              <span>Regular Interface</span>
-                              <span className="shrink-0 font-semibold">00:00 - 07:26</span>
-                            </li>
-                            <li className="flex justify-between gap-3">
-                              <span>Admin Console</span>
-                              <span className="shrink-0 font-semibold">07:27 - 21:11</span>
-                            </li>
-                          </ul>
-                        </>
-                      )}
-                      <a
-                        href={role === "admin" ? ADMIN_TUTORIAL_VIDEO_URL : REGULAR_USER_TUTORIAL_VIDEO_URL}
-                        target="_blank"
-                        rel="noreferrer"
-                        className={`${role === "admin" ? "mt-3 border-t border-[#EEF3E9] pt-3 dark:border-white/10 " : ""}block font-semibold text-[#245A1F] underline underline-offset-2 dark:text-[#9BE086]`}
-                      >
-                        Open in YouTube for more precise chapters and timestamps
-                      </a>
-                    </div>
-                  )}
+                      Open in YouTube for more precise chapters and timestamps
+                    </a>
                 </div>
               </div>
               <TutorialVideoFrame role={role} />

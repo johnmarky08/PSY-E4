@@ -3078,9 +3078,6 @@ export function ModuleEditor({
                 <h2 id="section-zoom-pan-heading" className="text-sm font-bold text-white">
                   Zoom and Pan Sections
                 </h2>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-[#CFE1B9]">
-                  Read-only view: click or tap two sections to swap them. Drag anywhere to pan; use the wheel or zoom controls, or pinch on touch screens. Text editing and selection are disabled.
-                </p>
               </div>
             </div>
             <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
@@ -3156,7 +3153,7 @@ export function ModuleEditor({
                   className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-white/20 bg-[#163B19] px-2.5 py-2 text-[11px] font-semibold text-[#DCEBCA] transition-colors hover:bg-[#245A1F] cursor-pointer"
                 >
                   <Minimize2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                  <span>Exit Zoom</span>
+                  <span>Exit Zoom &amp; Pan</span>
                 </button>
               </div>
             </div>
